@@ -1,0 +1,81 @@
+import os, tempfile, unittest
+from decimal import Decimal as D
+from extractos.numbers import parse_amount, parse_date, looks_like_amount, guess_decimal_sep
+from extractos.parser import parse_pdf
+from extractos.export import to_csv, to_xlsx
+from tests import fixtures as F
+
+
+class Numbers(unittest.TestCase):
+    def test_amounts(self):
+        self.assertEqual(parse_amount("1.234,56", ","), D("1234.56"))
+        self.assertEqual(parse_amount("1,234.56", "."), D("1234.56"))
+        self.assertEqual(parse_amount("-1.234,56", ","), D("-1234.56"))
+        self.assertEqual(parse_amount("1.234,56-", ","), D("-1234.56"))
+        self.assertEqual(parse_amount("(1,234.56)", "."), D("-1234.56"))
+        self.assertEqual(parse_amount("$ 10,00".replace(" ", ""), ","), D("10.00"))
+        self.assertEqual(parse_amount("500,00 DB", ","), D("-500.00"))
+        self.assertEqual(parse_amount("500,00 CR", ","), D("500.00"))
+    def test_not_amounts(self):
+        for t in ["2026", "12.345", "0012345678", "31/10/26", "ABC"]:
+            self.assertFalse(looks_like_amount(t), t)
+    def test_sep(self):
+        self.assertEqual(guess_decimal_sep(["1.234,56", "10,00"]), ",")
+        self.assertEqual(guess_decimal_sep(["1,234.56", "10.00"]), ".")
+    def test_dates(self):
+        from datetime import date
+        self.assertEqual(parse_date("31/10/26"), date(2026, 10, 31))
+        self.assertEqual(parse_date("02 OCT", 2026), date(2026, 10, 2))
+        self.assertEqual(parse_date("05-sep-2026"), date(2026, 9, 5))
+        self.assertIsNone(parse_date("1.234,56"))
+
+
+class Pdfs(unittest.TestCase):
+    def check(self, fn, bank):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "s.pdf")
+            truth, opening = fn(p)
+            st = parse_pdf(p)
+            self.assertEqual(len(st.txns), len(truth))
+            for t, (ds, amt, bal) in zip(st.txns, truth):
+                self.assertEqual((t.amount, t.balance), (amt, bal), (t, ds))
+            self.assertEqual(st.opening, opening)
+            self.assertEqual(st.closing, truth[-1][2])
+            self.assertTrue(st.verified, st.warnings)
+            self.assertEqual(st.bank, bank)
+            csv_text = to_csv(st)
+            self.assertEqual(len(csv_text.strip().splitlines()), len(truth) + 1)
+            to_xlsx(st, os.path.join(d, "s.xlsx"))
+            return st
+    def test_ar(self):
+        st = self.check(F.ar_statement, "Galicia")
+        self.assertTrue(any("REF" in t.description for t in st.txns))   # continuation lines kept
+        self.assertTrue(len({t.page for t in st.txns}) > 1)
+    def test_mx(self): self.check(F.mx_statement, "Banorte")
+    def test_es(self): self.check(F.es_statement, "Santander (ES)")
+
+
+class Proof(unittest.TestCase):
+    def test_tampered_balance_is_flagged(self):
+        from extractos.parser import parse_lines
+        from extractos.parser import _lines
+        import pdfplumber
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "s.pdf"); F.es_statement(p)
+            with pdfplumber.open(p) as pdf: lines = _lines(pdf)
+            # corrupt one balance token
+            for _, ws in lines:
+                for w in ws:
+                    if w["text"] == "3.200,10": pass
+            n = 0
+            for _, ws in lines:
+                if ws and ws[0]["text"] == "05/10/2026":
+                    ws[-1]["text"] = "9.999,99"; n += 1
+            self.assertEqual(n, 1)
+            st = parse_lines(lines, "Banco Santander, S.A.")
+            self.assertFalse(st.verified)
+            self.assertTrue(any("no cuadran" in w for w in st.warnings))
+
+
+if __name__ == "__main__":
+    unittest.main()

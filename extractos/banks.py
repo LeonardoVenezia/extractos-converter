@@ -1,0 +1,48 @@
+"""Bank detection by keywords on the first page.
+
+IMPORTANT: these are detection hints only. The parser itself is layout-driven
+(column headers + running-balance proof), so an unknown bank still works. Per-bank
+profiles must be refined against real statements before being called supported.
+"""
+import re
+import unicodedata
+
+# name -> (country, keywords)
+BANKS = {
+    "Galicia": ("AR", ["banco galicia", "galicia"]),
+    "Santander (AR)": ("AR", ["santander argentina", "banco santander rio", "santander rio"]),
+    "BBVA (AR)": ("AR", ["bbva argentina", "banco frances"]),
+    "Macro": ("AR", ["banco macro"]),
+    "Nación": ("AR", ["banco de la nacion argentina", "banco nacion"]),
+    "Provincia": ("AR", ["banco provincia", "bapro"]),
+    "Mercado Pago": ("AR", ["mercado pago"]),
+    "BBVA (ES)": ("ES", ["bbva espana", "bbva.es"]),
+    "Santander (ES)": ("ES", ["banco santander, s.a", "santander.es"]),
+    "CaixaBank": ("ES", ["caixabank"]),
+    "Sabadell": ("ES", ["banco sabadell", "sabadell"]),
+    "BBVA (MX)": ("MX", ["bbva mexico", "bbva bancomer", "bancomer"]),
+    "Banorte": ("MX", ["banorte"]),
+    "Santander (MX)": ("MX", ["santander mexico", "banco santander (mexico)"]),
+    "Banamex": ("MX", ["banamex", "citibanamex"]),
+    "Banco de Chile": ("CL", ["banco de chile"]),
+    "Banco Estado": ("CL", ["bancoestado", "banco estado"]),
+    "BCI": ("CL", ["banco de credito e inversiones", "bci"]),
+    "Bancolombia": ("CO", ["bancolombia"]),
+    "Davivienda": ("CO", ["davivienda"]),
+}
+
+DECIMAL_HINT = {"AR": ",", "ES": ",", "CL": ",", "CO": ",", "MX": "."}
+
+
+def norm(s: str) -> str:
+    s = unicodedata.normalize("NFKD", s)
+    return "".join(c for c in s if not unicodedata.combining(c)).lower()
+
+
+def detect_bank(text: str) -> str:
+    t = norm(text)
+    for name, (_, kws) in BANKS.items():
+        for kw in kws:
+            if re.search(r"\b" + re.escape(kw), t):
+                return name
+    return "Desconocido"
