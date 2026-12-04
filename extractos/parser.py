@@ -87,11 +87,24 @@ def _first_date(words, year):
     return None, 0
 
 
-def parse_pdf(path: str, password: str = None) -> Statement:
-    with pdfplumber.open(path, password=password) as pdf:
-        lines = _lines(pdf)
-        first_text = " ".join(w["text"] for _, ws in lines[:40] for w in ws)
-    return parse_lines(lines, first_text)
+def parse_pdf(path: str, password: str = None, ocr: bool = True) -> Statement:
+    tmp = None
+    scanned = False
+    if ocr and password is None:
+        from .ocr import ensure_text
+        path, tmp, scanned = ensure_text(path)
+    try:
+        with pdfplumber.open(path, password=password) as pdf:
+            lines = _lines(pdf)
+            first_text = " ".join(w["text"] for _, ws in lines[:40] for w in ws)
+    finally:
+        if tmp:
+            import shutil
+            shutil.rmtree(tmp, ignore_errors=True)
+    st = parse_lines(lines, first_text)
+    if scanned:
+        st.warnings.append("PDF escaneado: leído por OCR, revisar descripciones")
+    return st
 
 
 def parse_lines(lines, first_text="") -> Statement:

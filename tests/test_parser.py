@@ -77,5 +77,22 @@ class Proof(unittest.TestCase):
             self.assertTrue(any("no cuadran" in w for w in st.warnings))
 
 
+@unittest.skipUnless(__import__("shutil").which("ocrmypdf"), "ocrmypdf no instalado")
+class Scanned(unittest.TestCase):
+    def test_scanned_ar_roundtrip(self):
+        import fitz
+        with tempfile.TemporaryDirectory() as d:
+            src, scan = os.path.join(d, "a.pdf"), os.path.join(d, "scan.pdf")
+            truth, opening = F.ar_statement(src)
+            doc, out = fitz.open(src), fitz.open()
+            for p in doc:
+                pg = out.new_page(width=p.rect.width, height=p.rect.height)
+                pg.insert_image(pg.rect, pixmap=p.get_pixmap(dpi=200))
+            out.save(scan)
+            st = parse_pdf(scan)
+            self.assertEqual([(t.amount, t.balance) for t in st.txns], [(a, b) for _, a, b in truth])
+            self.assertTrue(any("OCR" in w for w in st.warnings))
+
+
 if __name__ == "__main__":
     unittest.main()
