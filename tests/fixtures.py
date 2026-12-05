@@ -100,3 +100,33 @@ def es_statement(path):
     make(path, "Banco Santander, S.A. sintetico", ["Fecha", "Concepto", "Importe", "Saldo"], rows,
          [40, 110, 430, 520], [0, 0, 1, 1], dec, fmt(opening, dec), "SALDO ANTERIOR")
     return truth, opening
+
+
+def cl_statement(path):
+    """CL/CO-like: fecha operacion + fecha valor, Cargos/Abonos with '$' prefix, no thousand sep issues, DB/CR style absent."""
+    dec = ","
+    bal = D("1500000"); opening = bal
+    rows, truth = [], []
+    for i, (m, desc) in enumerate([(-45990, "COMPRA COMERCIO SANTIAGO"), (850000, "TRANSF DE TERCEROS"), (-120000, "GIRO CAJERO"), (-3500, "COMISION")] * 3):
+        m = D(str(m)); bal += m
+        d = f"{4 + i:02d}/10/2026"
+        rows.append((d, desc, [fmt(m, dec) if m < 0 else "", fmt(m, dec) if m > 0 else "", fmt(bal, dec)], None))
+        truth.append((d, m, bal))
+    make(path, "Banco de Chile sintetico", ["Fecha", "Descripcion", "Cargos", "Abonos", "Saldo"], rows,
+         [40, 110, 360, 440, 520], [0, 0, 1, 1, 1], dec, fmt(opening, dec), "SALDO INICIAL")
+    return truth, opening
+
+
+def crdb_statement(path):
+    """Single 'Importe' column with DB/CR suffix, dd-mmm-yy dates, Saldo with CR suffix."""
+    dec = ","
+    bal = D("9000.00"); opening = bal
+    rows, truth = [], []
+    for i, (m, desc) in enumerate([(-250.5, "PAGO TARJETA"), (3000, "DEPOSITO"), (-75.25, "IMPUESTO")] * 3):
+        m = D(str(m)); bal += m
+        d = f"{5 + i:02d}-oct-26"
+        rows.append((d, desc, [fmt(m, dec) + (" DB" if m < 0 else " CR"), fmt(bal, dec) + " CR"], None))
+        truth.append((d, m, bal))
+    make(path, "Banco Macro sintetico", ["Fecha", "Concepto", "Importe", "Saldo"], rows,
+         [40, 110, 430, 520], [0, 0, 1, 1], dec, fmt(opening, dec) + " CR", "SALDO ANTERIOR")
+    return truth, opening

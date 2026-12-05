@@ -53,6 +53,8 @@ class Pdfs(unittest.TestCase):
         self.assertTrue(len({t.page for t in st.txns}) > 1)
     def test_mx(self): self.check(F.mx_statement, "Banorte")
     def test_es(self): self.check(F.es_statement, "Santander (ES)")
+    def test_cl(self): self.check(F.cl_statement, "Banco de Chile")
+    def test_crdb(self): self.check(F.crdb_statement, "Macro")
 
 
 class Proof(unittest.TestCase):
