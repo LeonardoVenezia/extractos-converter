@@ -144,11 +144,11 @@ def parse_lines(lines, first_text="") -> Statement:
             am = [w for w in rest if looks_like_amount(w["text"])]
             desc = " ".join(w["text"] for w in rest if w not in am)
             if not am:
-                cur = {"date": d, "desc": desc, "cells": {}, "page": pno, "pending": True}
+                cur = {"date": d, "desc": desc, "cells": {}, "page": pno, "pending": True, "raw": text}
                 raw.append(cur)
                 continue
             cells = _assign(am, cols, dec)
-            cur = {"date": d, "desc": desc, "cells": cells, "page": pno}
+            cur = {"date": d, "desc": desc, "cells": cells, "page": pno, "raw": text}
             raw.append(cur)
         elif cur is not None and not NOISE_RE.search(norm(text)):
             if amounts and cur.get("pending"):
@@ -229,7 +229,7 @@ def _reconcile(raw, opening, dec):
             unsigned_unverified += 1
         if amt is None:
             continue
-        txns.append(Txn(r["date"], re.sub(r"\s+", " ", r["desc"]).strip(), amt, bal, r["page"], flags))
+        txns.append(Txn(r["date"], re.sub(r"\s+", " ", r["desc"]).strip(), amt, bal, r["page"], flags, r.get("raw", "")))
         prev = bal if bal is not None else (prev + amt if prev is not None else None)
     if unsigned_unverified:
         warnings.append(f"{unsigned_unverified} movimientos sin saldo ni signo explícito: signo no verificable")

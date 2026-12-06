@@ -12,6 +12,7 @@ class Txn:
     balance: Optional[Decimal] = None
     page: int = 0
     flags: List[str] = field(default_factory=list)
+    raw: str = ""                   # visible text of the source line(s), for repair/audit
 
 
 @dataclass

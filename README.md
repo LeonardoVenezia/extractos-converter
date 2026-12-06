@@ -9,6 +9,7 @@ Principio: **cada fila se prueba contra el saldo impreso**. Si no cuadra o no se
 - Fechas dd/mm/aa, `02 OCT`, `05-sep-2026`; descripciones en varias líneas; varias páginas.
 - Si el signo viene ambiguo, se corrige con la variación de saldo (`sign_fixed_by_balance`).
 - PDFs escaneados: OCR automático (ocrmypdf + tesseract, idioma spa si está instalado); queda como "no verificado" con advertencia aunque los saldos cuadren.
+- Reparación opcional (`extractos.repair.repair(st, ask)`): para filas que no cuadran, `ask` (cualquier función prompt->texto, sin proveedor fijo) propone el monto y solo se acepta si saldo anterior + monto = saldo impreso. Se envía solo el texto de la fila, nunca el extracto entero. Nota: como la prueba es el saldo, el modelo aporta la lectura del renglón, no la verdad.
 - Sin red. Sin LLM en el camino por defecto.
 
 Uso: `python -m extractos extracto.pdf -o salida.csv` (o `.xlsx`). Código de salida 2 si no quedó verificado.

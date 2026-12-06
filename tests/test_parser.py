@@ -96,5 +96,25 @@ class Scanned(unittest.TestCase):
             self.assertTrue(any("OCR" in w for w in st.warnings))
 
 
+class Repair(unittest.TestCase):
+    def _bad_stmt(self):
+        from extractos.parser import _lines, parse_lines
+        import pdfplumber
+        d = tempfile.mkdtemp(); p = os.path.join(d, "s.pdf"); F.es_statement(p)
+        with pdfplumber.open(p) as pdf: lines = _lines(pdf)
+        for _, ws in lines:
+            if ws and ws[0]["text"] == "05/10/2026": ws[-2]["text"] = "-9,99"
+        return parse_lines(lines, "Banco Santander, S.A.")
+    def test_accepts_only_proven_amount(self):
+        from extractos.repair import repair
+        st = self._bad_stmt(); self.assertFalse(st.verified)
+        self.assertEqual(repair(st, lambda p: "no se"), 0)          # garbage reply: nothing changes
+        self.assertEqual(repair(st, lambda p: '{"amount": "-1"}'), 0)   # wrong amount: balance rejects it
+        self.assertFalse(st.verified)
+        self.assertEqual(repair(st, lambda p: '{"amount": "-120.00"}'), 1)
+        self.assertTrue(st.verified, st.warnings)
+        self.assertIn("repaired_by_model", st.txns[2].flags)
+
+
 if __name__ == "__main__":
     unittest.main()
