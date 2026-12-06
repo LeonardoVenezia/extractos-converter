@@ -12,6 +12,8 @@ Principio: **cada fila se prueba contra el saldo impreso**. Si no cuadra o no se
 - Reparación opcional (`extractos.repair.repair(st, ask)`): para filas que no cuadran, `ask` (cualquier función prompt->texto, sin proveedor fijo) propone el monto y solo se acepta si saldo anterior + monto = saldo impreso. Se envía solo el texto de la fila, nunca el extracto entero. Nota: como la prueba es el saldo, el modelo aporta la lectura del renglón, no la verdad.
 - Sin red. Sin LLM en el camino por defecto.
 
+Web local: `python -m extractos.web 8080` (solo 127.0.0.1; límites por env MAX_MB=10, MAX_PAGES=10, DAILY_PAGES=30 por IP; el PDF se procesa en un temporal que se borra, nada se guarda ni se loguea). Para exponerlo en internet faltan HTTPS, proxy y control de abuso reales.
+
 Uso: `python -m extractos extracto.pdf -o salida.csv` (o `.xlsx`). Código de salida 2 si no quedó verificado.
 Tests: `python -m unittest` (usan PDFs sintéticos con datos inventados).
 
