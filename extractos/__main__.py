@@ -10,8 +10,14 @@ def main(argv=None):
     ap.add_argument("pdf")
     ap.add_argument("-o", "--out", help="archivo .csv o .xlsx (por defecto CSV a stdout)")
     ap.add_argument("--password")
+    ap.add_argument("--repair", choices=["gemini"], help="reparar filas que no cuadran con Gemini (GEMINI_API_KEY o GEMINI_API_KEY_FILE)")
     a = ap.parse_args(argv)
     st = parse_pdf(a.pdf, a.password)
+    if a.repair and not st.verified:
+        from .llm import gemini_ask
+        from .repair import repair
+        n = repair(st, gemini_ask)
+        print(f"reparadas por modelo: {n}", file=sys.stderr)
     if a.out and a.out.endswith(".xlsx"):
         to_xlsx(st, a.out)
     elif a.out:

@@ -11,7 +11,8 @@ Principio: **cada fila se prueba contra el saldo impreso**. Si no cuadra o no se
 - Si el signo viene ambiguo, se corrige con la variación de saldo (`sign_fixed_by_balance`).
 - PDFs escaneados: OCR automático (ocrmypdf + tesseract, idioma spa si está instalado); queda como "no verificado" con advertencia aunque los saldos cuadren.
 - Reparación opcional (`extractos.repair.repair(st, ask)`): para filas que no cuadran, `ask` (cualquier función prompt->texto, sin proveedor fijo) propone el monto y solo se acepta si saldo anterior + monto = saldo impreso. Se envía solo el texto de la fila, nunca el extracto entero. Nota: como la prueba es el saldo, el modelo aporta la lectura del renglón, no la verdad.
-- Sin red. Sin LLM en el camino por defecto.
+- LLM (Gemini, `--repair gemini`, modelo `gemini-3.5-flash-lite` por GEMINI_MODEL): solo corre si el extracto no verificó, con tope de 30 llamadas por proceso (LLM_MAX_CALLS). Probado en vivo: dado un renglón con montos leídos mal por OCR ("12O,00", "1.20,00") devolvió -120.00 y el saldo lo confirmó; con un renglón cuyo monto se lee bien pero no cuadra, el modelo lo copia y el saldo lo rechaza (queda marcado). Límite actual: si el monto está tan dañado que no se reconoce como número, la fila no llega a reparación.
+- Sin red ni LLM en el camino por defecto.
 
 Web local: `python -m extractos.web 8080` (solo 127.0.0.1; límites por env MAX_MB=10, MAX_PAGES=10, DAILY_PAGES=30 por IP; el PDF se procesa en un temporal que se borra, nada se guarda ni se loguea). Para exponerlo en internet faltan HTTPS, proxy y control de abuso reales.
 

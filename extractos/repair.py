@@ -29,7 +29,7 @@ def repair(st, ask, max_rows: int = 20):
                 reply = ask(PROMPT.format(raw=t.raw or t.description, prev=prev, bal=t.balance))
                 m = re.search(r"\{.*\}", reply, re.S)
                 amt = Decimal(str(json.loads(m.group(0))["amount"]))
-            except (ValueError, KeyError, TypeError, InvalidOperation, AttributeError):
+            except Exception:        # bad reply, network, cap reached: the row just stays flagged
                 amt = None
             if amt is not None and prev + amt == t.balance:
                 t.amount = amt
