@@ -6,8 +6,8 @@ from decimal import Decimal, InvalidOperation
 # Money needs a 2-digit decimal part: this avoids matching years, ids and counts.
 _SUFFIX = r"(?:\s?(?:CR|DB|C|D))?"
 AMOUNT_RE = re.compile(
-    r"^\(?[-+]?(?:US?\$|\$|€|S/)?[-+]?\d{1,3}(?:[.,' ]\d{3})*[.,]\d{2}[-+]?\)?" + _SUFFIX + r"$"
-    r"|^\(?[-+]?(?:US?\$|\$|€|S/)?[-+]?\d+[.,]\d{2}[-+]?\)?" + _SUFFIX + r"$",
+    r"^\(?[-+]?(?:U\$S|US?\$|\$|€|S/)?[-+]?\d{1,3}(?:[.,' ]\d{3})*[.,]\d{2}[-+]?\)?" + _SUFFIX + r"$"
+    r"|^\(?[-+]?(?:U\$S|US?\$|\$|€|S/)?[-+]?\d+[.,]\d{2}[-+]?\)?" + _SUFFIX + r"$",
     re.I,
 )
 _DEC_TAIL = re.compile(r"([.,])\d{2}\)?[-+]?" + _SUFFIX + r"$", re.I)
@@ -48,7 +48,7 @@ def parse_amount(tok: str, dec: str = ",") -> Decimal:
         neg, t = True, t[1:]
     elif t.startswith("+"):
         t = t[1:]
-    t = re.sub(r"(US?\$|\$|€|S/)", "", t).strip()
+    t = re.sub(r"(U\$S|US?\$|\$|€|S/)", "", t).strip()
     if t.startswith("-"):
         neg, t = True, t[1:]
     grp = "." if dec == "," else ","

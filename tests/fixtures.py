@@ -179,3 +179,28 @@ def mx2_statement(path):
     c.drawString(10, y - 20, "Glosario de Abreviaturas")
     c.save()
     return truth, D("10000.00")
+
+
+def ar2_statement(path):
+    """AR-like (own synthetic): Credito before Debito, '$ ' as a separate token, negative balance ('-$ 1.234,56'),
+    Origen column text, dd/mm/aaaa dates."""
+    c = canvas.Canvas(path, pagesize=A4)
+    W, H = A4
+    c.setFont("Helvetica-Bold", 11); c.drawString(40, H - 40, "Banco Santander Argentina - Resumen sintetico")
+    y = H - 90; c.setFont("Helvetica-Bold", 8)
+    for t, x in [("Fecha", 40), ("Descripcion", 100), ("Origen", 250), ("Creditos", 340), ("Debitos", 410), ("Saldo", 490)]:
+        c.drawString(x, y, t)
+    y -= 16; c.setFont("Helvetica", 8)
+    c.drawString(40, y, "Saldo anterior"); c.drawRightString(560, y, "$ 1.000,00"); y -= 14
+    bal = D("1000.00"); truth = []
+    for i, (m, desc, org) in enumerate([(-2500, "COMPRA DEBITO", "Comercio"), (4000, "TRANSFERENCIA", "Banco X"), (-3000.55, "PAGO SERVICIO", "Link"), (150.05, "REINTEGRO", "Promo")]):
+        m = D(str(m)); bal += m; d = f"{10 + i:02d}/11/2026"; truth.append((d, m, bal))
+        c.drawString(40, y, d); c.drawString(100, y, desc); c.drawString(250, y, org)
+        a = fmt(m, ",")
+        if m > 0: c.drawString(335, y, "$"); c.drawRightString(385, y, a)
+        else: c.drawString(405, y, "$"); c.drawRightString(455, y, a)
+        s = fmt(bal, ",")
+        c.drawString(485, y, "-$" if bal < 0 else "$"); c.drawRightString(560, y, s)
+        y -= 14
+    c.save()
+    return truth, D("1000.00")

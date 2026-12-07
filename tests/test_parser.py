@@ -61,6 +61,9 @@ class Pdfs(unittest.TestCase):
         self.assertEqual(len(st.txns), 7)
         self.assertIn("cubierto_por_saldo_posterior", st.txns[0].flags)
         self.assertNotIn("Glosario", " ".join(t.description for t in st.txns))
+    def test_ar2_credit_first_currency_symbol_negative_balance(self):
+        st = self.check(F.ar2_statement, "Santander (AR)")
+        self.assertEqual(st.txns[0].balance, D("-1500.00"))
     def test_crdb(self): self.check(F.crdb_statement, "Macro")
 
 

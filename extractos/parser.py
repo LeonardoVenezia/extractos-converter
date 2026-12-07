@@ -56,7 +56,7 @@ def _merge_currency(words):
     res, i = [], 0
     while i < len(words):
         w = words[i]
-        if w["text"] in ("$", "US$", "U$S", "€", "S/") and i + 1 < len(words):
+        if re.fullmatch(r"[-+(]?(?:\$|US\$|U\$S|€|S/)", w["text"]) and i + 1 < len(words):
             n = words[i + 1]
             res.append({**n, "text": w["text"] + n["text"], "x0": w["x0"]})
             i += 2
