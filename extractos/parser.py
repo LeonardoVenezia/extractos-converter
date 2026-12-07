@@ -23,10 +23,13 @@ KIND_WORDS = {
                "ingresos", "entradas", "haber", "depositos/abonos"},
     "balance": {"saldo", "saldos"},
     "amount": {"importe", "monto", "importes"},
+    "balance_op": {"operacion"},            # BBVA-style: saldo operacion (ignored) vs liquidacion
 }
-OPENING_RE = re.compile(r"saldo\s+(anterior|inicial|apertura|previo)|saldo\s+al\s+inicio|opening balance", re.I)
-CLOSING_RE = re.compile(r"saldo\s+(final|al\s+cierre|nuevo|al\s+corte)|total\s+saldo|closing balance", re.I)
+KIND_WORDS["balance"] |= {"liquidacion"}
+OPENING_RE = re.compile(r"saldo\s+(de\s+liquidaci[oó]n\s+)?(anterior|inicial|apertura|previo)|saldo\s+al\s+inicio|opening balance", re.I)
+CLOSING_RE = re.compile(r"saldo\s+(de\s+liquidaci[oó]n\s+)?(final|al\s+cierre|nuevo|al\s+corte)|total\s+saldo|closing balance", re.I)
 NOISE_RE = re.compile(r"p[aá]gina\s+\d|page\s+\d|^\d+\s*/\s*\d+$|continua|continúa|resumen\s+de\s+cuenta", re.I)
+END_RE = re.compile(r"glosario|abreviaturas|total\s+de\s+movimientos|informaci[oó]n\s+fiscal|cuadro\s+resumen", re.I)
 TOL = 3.0
 
 
@@ -118,7 +121,11 @@ def parse_lines(lines, first_text="") -> Statement:
     raw, warnings = [], []
     opening = closing = None
     cur = None
+    last_page = 0
+    in_head = False
     for pno, ws in lines:
+        if pno != last_page:
+            last_page, in_head = pno, True      # page header: skip until the column header or a dated row
         ws = _merge_currency(ws)
         text = " ".join(w["text"] for w in ws)
         amounts = [w for w in ws if looks_like_amount(w["text"])]
@@ -127,7 +134,9 @@ def parse_lines(lines, first_text="") -> Statement:
         if not amounts and d is None and len(kinds) >= 2 and ("balance" in kinds or "debit" in kinds
                                                              or "amount" in kinds or "credit" in kinds):
             cols = {k: (w["x0"], w["x1"]) for k, w in kinds.items()}
-            cur = None
+            if cur is None or not cur.get("pending"):
+                cur = None
+            in_head = False
             continue
         if OPENING_RE.search(norm(text)) and amounts:
             opening = parse_amount(amounts[-1]["text"], dec)
@@ -137,6 +146,13 @@ def parse_lines(lines, first_text="") -> Statement:
             closing = parse_amount(amounts[-1]["text"], dec)
             cur = None
             continue
+        if END_RE.search(norm(text)) and d is None:
+            cur = None
+            in_head = False
+            continue
+        if in_head and d is None:
+            continue
+        in_head = False
         if d is not None and (amounts or cur is None or True):
             rest = ws[used:]
             if rest and parse_date(rest[0]["text"], year) and not looks_like_amount(rest[0]["text"]):
@@ -157,9 +173,8 @@ def parse_lines(lines, first_text="") -> Statement:
                 cur["desc"] += " " + " ".join(w["text"] for w in ws if w not in amounts)
             elif not amounts and not kinds:
                 cur["desc"] += " " + text
-        else:
-            if NOISE_RE.search(norm(text)):
-                cur = None
+        elif NOISE_RE.search(norm(text)) and cur is not None and not cur.get("pending"):
+            cur = None
 
     raw = [r for r in raw if r["cells"]]
     txns, warns = _reconcile(raw, opening, dec)
@@ -174,17 +189,18 @@ def parse_lines(lines, first_text="") -> Statement:
 def _assign(am, cols, dec):
     """Map amount tokens to columns by header x-position; fallback by order."""
     cells = {}
-    usable = {k: v for k, v in cols.items() if k in ("debit", "credit", "balance", "amount")}
+    usable = {k: v for k, v in cols.items() if k in ("debit", "credit", "balance", "balance_op", "amount")}
     if usable:
         for w in am:
             xc = (w["x0"] + w["x1"]) / 2
-
-            def dist(h):
-                hc = (h[0] + h[1]) / 2
-                return min(abs(xc - hc), abs(w["x1"] - h[1]), abs(w["x0"] - h[0]))
-
-            k = min(usable, key=lambda k: dist(usable[k]))
+            hit = [k for k, h in usable.items() if w["x0"] <= h[1] + 2 and w["x1"] >= h[0] - 2]
+            if len(hit) == 1:                       # overlaps exactly one header: unambiguous
+                k = hit[0]
+            else:                                   # right/left alignment mismatch: last header starting left of the centre
+                left = [k for k, h in usable.items() if h[0] - 2 <= xc]
+                k = max(left, key=lambda k: usable[k][0]) if left else min(usable, key=lambda k: usable[k][0])
             cells[k] = w["text"]
+        cells.pop("balance_op", None)
         return cells
     if len(am) >= 2:
         cells["balance"] = am[-1]["text"]
@@ -219,7 +235,7 @@ def _reconcile(raw, opening, dec):
             if amt is None:
                 amt, flags = delta, flags + ["amount_from_balance"]
             elif delta == amt:
-                pass
+                flags = [f for f in flags if f != "sign_inferred"]
             elif delta == -amt and amt != 0:
                 amt = delta
                 flags.append("sign_fixed_by_balance")
@@ -231,6 +247,18 @@ def _reconcile(raw, opening, dec):
             continue
         txns.append(Txn(r["date"], re.sub(r"\s+", " ", r["desc"]).strip(), amt, bal, r["page"], flags, r.get("raw", "")))
         prev = bal if bal is not None else (prev + amt if prev is not None else None)
+    # rows without their own balance are proven by the next checkpoint that matches
+    pending = []
+    for t in txns:
+        if t.balance is None:
+            pending.append(t)
+        else:
+            ok = not any(f.startswith("balance_mismatch") for f in t.flags)
+            for q in pending:
+                q.flags.append("cubierto_por_saldo_posterior" if ok else "sin_prueba")
+            pending = []
+    for q in pending:
+        q.flags.append("sin_prueba")
     if unsigned_unverified:
         warnings.append(f"{unsigned_unverified} movimientos sin saldo ni signo explícito: signo no verificable")
     bad = sum(1 for t in txns for f in t.flags if f.startswith("balance_mismatch"))

@@ -7,6 +7,7 @@ Principio: **cada fila se prueba contra el saldo impreso**. Si no cuadra o no se
 - Texto del PDF con coordenadas (pdfplumber), columnas por encabezado (Débito/Crédito/Cargos/Abonos/Importe/Saldo).
 - Formatos numéricos 1.234,56 (AR/ES/CL/CO) y 1,234.56 (MX), signo con `-`, `-` final, paréntesis, DB/CR.
 - Fechas dd/mm/aa, `02 OCT`, `05-sep-2026`; descripciones en varias líneas; varias páginas.
+- Saldo impreso solo en algunas filas (estilo BBVA México, con columnas saldo operación/liquidación): las filas intermedias quedan `cubierto_por_saldo_posterior`; las del final sin saldo quedan `sin_prueba` y el extracto no se da por verificado. Filas partidas entre páginas y encabezados repetidos se manejan.
 - Si el signo viene ambiguo, se corrige con la variación de saldo (`sign_fixed_by_balance`).
 - PDFs escaneados: OCR automático (ocrmypdf + tesseract, idioma spa si está instalado); queda como "no verificado" con advertencia aunque los saldos cuadren.
 - Reparación opcional (`extractos.repair.repair(st, ask)`): para filas que no cuadran, `ask` (cualquier función prompt->texto, sin proveedor fijo) propone el monto y solo se acepta si saldo anterior + monto = saldo impreso. Se envía solo el texto de la fila, nunca el extracto entero. Nota: como la prueba es el saldo, el modelo aporta la lectura del renglón, no la verdad.

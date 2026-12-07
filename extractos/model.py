@@ -26,10 +26,7 @@ class Statement:
 
     @property
     def verified(self) -> bool:
-        """True only when every row is proven against a printed balance and nothing was flagged."""
-        return (
-            bool(self.txns)
-            and all(t.balance is not None for t in self.txns)
-            and not self.warnings
-            and not any(f.startswith("balance_mismatch") for t in self.txns for f in t.flags)
-        )
+        """True when no row is flagged and every row is proven by its own or a later printed balance."""
+        bad = ("balance_mismatch", "sin_prueba", "sin_saldo")
+        return bool(self.txns) and not self.warnings and not any(
+            f.startswith(bad) for t in self.txns for f in t.flags)

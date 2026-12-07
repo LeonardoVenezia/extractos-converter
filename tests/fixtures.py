@@ -130,3 +130,52 @@ def crdb_statement(path):
     make(path, "Banco Macro sintetico", ["Fecha", "Concepto", "Importe", "Saldo"], rows,
          [40, 110, 430, 520], [0, 0, 1, 1], dec, fmt(opening, dec) + " CR", "SALDO ANTERIOR")
     return truth, opening
+
+
+def mx2_statement(path):
+    """BBVA-MX-like (own synthetic): OPER/LIQ dates, Cargos/Abonos, two saldo columns,
+    saldo printed only on some rows, a row split across the page break, page header repeated, glossary at the end."""
+    c = canvas.Canvas(path, pagesize=A4)
+    W, H = A4
+
+    def head(n):
+        c.setFont("Helvetica-Bold", 11); c.drawString(46, H - 40, "BBVA MEXICO"); c.drawRightString(570, H - 40, f"PAGINA {n} / 2")
+        c.setFont("Helvetica", 9); c.drawString(46, H - 56, "Estado de Cuenta"); c.drawString(310, H - 70, "Periodo DEL 01/01/2026 AL 31/01/2026")
+        c.drawString(310, H - 84, "No. de Cuenta 0000000000")
+        y = H - 120
+        c.setFont("Helvetica-Bold", 8)
+        for t, x in [("OPER", 18), ("LIQ", 60), ("COD.", 90), ("DESCRIPCION", 125), ("CARGOS", 330), ("ABONOS", 400), ("OPERACION", 465)]:
+            c.drawString(x, y, t)
+        c.drawString(540, y, "LIQUIDACION"); c.setFont("Helvetica", 8)
+        return y - 18
+
+    y = head(1)
+    c.drawString(310, H - 98, "Saldo de Liquidacion Inicial"); c.drawRightString(594, H - 98, "10,000.00")
+    bal = D("10000.00")
+    rows = [("05/ENE", "N06", "NOMINA", D("5000.00"), False, "ABONO NOMINA MN 00"),
+            ("05/ENE", "W02", "PAGO TARJETA", D("-1250.50"), True, "COMPRA MN 00"),
+            ("07/ENE", "W41", "SPEI ENVIADO", D("-2000.00"), False, "FACTURA 1042"),
+            ("07/ENE", "W02", "TIENDA ELECTRONICA", D("-349.99"), True, None),   # printed on page 2
+            ("10/ENE", "W02", "SPEI RECIBIDO", D("3200.00"), True, "Ref. 0001"),
+            ("12/ENE", "N48", "COMISION", D("-50.00"), False, None),
+            ("12/ENE", "N49", "IVA COMISION", D("-8.00"), True, "MN 00")]
+    truth = []
+    for i, (d, cod, desc, m, show_bal, extra) in enumerate(rows):
+        bal += m; truth.append((d, m, bal))
+        if i == 3:
+            c.drawString(10, y, d); c.drawString(53, y, d); c.drawString(90, y, cod); c.drawString(125, y, "MERCADO PAGO *")
+            c.setFont("Helvetica", 7); c.drawString(40, 30, "continua"); c.showPage(); y = head(2); c.setFont("Helvetica", 8)
+            c.drawString(125, y, desc)
+        else:
+            c.drawString(10, y, d); c.drawString(53, y, d); c.drawString(90, y, cod); c.drawString(125, y, desc)
+        amt = fmt(m, ".")
+        (c.drawRightString(398, y, amt) if m < 0 else c.drawRightString(456, y, amt))
+        if show_bal:
+            c.drawRightString(526, y, fmt(bal, ".")); c.drawRightString(594, y, fmt(bal, "."))
+        y -= 12
+        if extra:
+            c.drawString(125, y, extra); y -= 12
+        y -= 6
+    c.drawString(10, y - 20, "Glosario de Abreviaturas")
+    c.save()
+    return truth, D("10000.00")

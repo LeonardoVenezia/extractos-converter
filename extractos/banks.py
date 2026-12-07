@@ -40,9 +40,12 @@ def norm(s: str) -> str:
 
 
 def detect_bank(text: str) -> str:
+    """Earliest keyword in the text wins: the bank name sits in the header, merchants come later."""
     t = norm(text)
+    best, best_pos = "Desconocido", None
     for name, (_, kws) in BANKS.items():
         for kw in kws:
-            if re.search(r"\b" + re.escape(kw), t):
-                return name
-    return "Desconocido"
+            m = re.search(r"\b" + re.escape(kw), t)
+            if m and (best_pos is None or m.start() < best_pos):
+                best, best_pos = name, m.start()
+    return best

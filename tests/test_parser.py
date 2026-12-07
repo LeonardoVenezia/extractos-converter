@@ -38,7 +38,9 @@ class Pdfs(unittest.TestCase):
             st = parse_pdf(p)
             self.assertEqual(len(st.txns), len(truth))
             for t, (ds, amt, bal) in zip(st.txns, truth):
-                self.assertEqual((t.amount, t.balance), (amt, bal), (t, ds))
+                self.assertEqual(t.amount, amt, (t, ds))
+                if t.balance is not None:
+                    self.assertEqual(t.balance, bal, (t, ds))
             self.assertEqual(st.opening, opening)
             self.assertEqual(st.closing, truth[-1][2])
             self.assertTrue(st.verified, st.warnings)
@@ -54,6 +56,11 @@ class Pdfs(unittest.TestCase):
     def test_mx(self): self.check(F.mx_statement, "Banorte")
     def test_es(self): self.check(F.es_statement, "Santander (ES)")
     def test_cl(self): self.check(F.cl_statement, "Banco de Chile")
+    def test_mx2_checkpoint_balances_and_page_split(self):
+        st = self.check(F.mx2_statement, "BBVA (MX)")
+        self.assertEqual(len(st.txns), 7)
+        self.assertIn("cubierto_por_saldo_posterior", st.txns[0].flags)
+        self.assertNotIn("Glosario", " ".join(t.description for t in st.txns))
     def test_crdb(self): self.check(F.crdb_statement, "Macro")
 
 
