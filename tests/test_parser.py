@@ -126,5 +126,40 @@ class Repair(unittest.TestCase):
         self.assertIn("repaired_by_model", st.txns[2].flags)
 
 
+class Garbled(unittest.TestCase):
+    def _lines(self, fn, ):
+        import pdfplumber
+        from extractos.parser import _lines
+        d = tempfile.mkdtemp(); p = os.path.join(d, "s.pdf"); fn(p)
+        with pdfplumber.open(p) as pdf:
+            return _lines(pdf)
+    def test_garbled_amount_with_balance_is_recovered_and_flagged(self):
+        from extractos.parser import parse_lines
+        L = self._lines(F.es_statement)
+        for _, ws in L:
+            if ws and ws[0]["text"] == "05/10/2026": ws[-2]["text"] = "12O,00"
+        st = parse_lines(L, "")
+        self.assertEqual(len(st.txns), 12)
+        self.assertEqual(st.txns[2].amount, D("-120.00"))
+        self.assertIn("amount_from_balance", st.txns[2].flags)
+    def test_garbled_amount_without_balance_is_never_dropped_silently(self):
+        from extractos.parser import parse_lines
+        L = self._lines(F.mx2_statement)
+        for _, ws in L:
+            for w in ws:
+                if w["text"] == "2,000.00": w["text"] = "2,OOO.00"
+        st = parse_lines(L, "BBVA MEXICO")
+        self.assertEqual(len(st.txns), 7)
+        self.assertFalse(st.verified)
+        self.assertIn("sin_prueba_monto_ilegible", st.txns[2].flags)
+    def test_wrong_column_is_not_masked_by_sign_fix(self):
+        from extractos.parser import parse_lines
+        L = self._lines(F.ar_statement)      # debit/credit columns: a sign error must stay a mismatch
+        for _, ws in L:
+            if ws and ws[0]["text"] == "01/10/26": ws[-2]["x0"] += 70; ws[-2]["x1"] += 70
+        st = parse_lines(L, "")
+        self.assertFalse(st.verified)
+
+
 if __name__ == "__main__":
     unittest.main()

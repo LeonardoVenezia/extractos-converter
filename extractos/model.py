@@ -27,6 +27,6 @@ class Statement:
     @property
     def verified(self) -> bool:
         """True when no row is flagged and every row is proven by its own or a later printed balance."""
-        bad = ("balance_mismatch", "sin_prueba", "sin_saldo")
+        bad = ("balance_mismatch", "sin_prueba", "sin_saldo")   # sin_prueba_monto_ilegible matches too
         return bool(self.txns) and not self.warnings and not any(
             f.startswith(bad) for t in self.txns for f in t.flags)

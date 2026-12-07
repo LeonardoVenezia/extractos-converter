@@ -176,7 +176,9 @@ def parse_lines(lines, first_text="") -> Statement:
         elif NOISE_RE.search(norm(text)) and cur is not None and not cur.get("pending"):
             cur = None
 
-    raw = [r for r in raw if r["cells"]]
+    for r in raw:
+        if not r["cells"]:
+            r["cells"] = {"unreadable": ""}          # dated row with no readable amount: keep it visible
     txns, warns = _reconcile(raw, opening, dec)
     warnings += warns
     if opening is None and txns and txns[0].balance is not None:
@@ -193,7 +195,7 @@ def _assign(am, cols, dec):
     if usable:
         for w in am:
             xc = (w["x0"] + w["x1"]) / 2
-            hit = [k for k, h in usable.items() if w["x0"] <= h[1] + 2 and w["x1"] >= h[0] - 2]
+            hit = [k for k, h in usable.items() if w["x0"] < h[1] + 2 and w["x1"] > h[0] + 1]
             if len(hit) == 1:                       # overlaps exactly one header: unambiguous
                 k = hit[0]
             else:                                   # right/left alignment mismatch: last header starting left of the centre
@@ -219,6 +221,9 @@ def _reconcile(raw, opening, dec):
         bal = parse_amount(c["balance"], dec) if "balance" in c else None
         flags = []
         amt = None
+        sign_mode = "amount" in c and "debit" not in c and "credit" not in c
+        if "unreadable" in c:
+            flags.append("sin_prueba_monto_ilegible")
         if "debit" in c or "credit" in c:
             amt = Decimal(0)
             if "credit" in c:
@@ -236,13 +241,15 @@ def _reconcile(raw, opening, dec):
                 amt, flags = delta, flags + ["amount_from_balance"]
             elif delta == amt:
                 flags = [f for f in flags if f != "sign_inferred"]
-            elif delta == -amt and amt != 0:
+            elif delta == -amt and amt != 0 and sign_mode:
                 amt = delta
                 flags.append("sign_fixed_by_balance")
             else:
                 flags.append(f"balance_mismatch:{delta}")
         elif bal is None and "sign_inferred" in flags:
             unsigned_unverified += 1
+        if amt is None and "unreadable" in c:
+            amt = Decimal(0)
         if amt is None:
             continue
         txns.append(Txn(r["date"], re.sub(r"\s+", " ", r["desc"]).strip(), amt, bal, r["page"], flags, r.get("raw", "")))
