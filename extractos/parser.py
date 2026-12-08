@@ -132,6 +132,7 @@ def parse_lines(lines, first_text="") -> Statement:
         amounts = [w for w in ws if looks_like_amount(w["text"])]
         kinds = _header_kinds(ws)
         d, used = _first_date(ws, year)
+        noyear = d is not None and parse_date(" ".join(w["text"] for w in ws[:used]), None) is None
         if not amounts and d is None and len(kinds) >= 2 and ("balance" in kinds or "debit" in kinds
                                                              or "amount" in kinds or "credit" in kinds):
             new = {k: (w["x0"], w["x1"]) for k, w in kinds.items()}
@@ -165,11 +166,11 @@ def parse_lines(lines, first_text="") -> Statement:
             am = [w for w in rest if looks_like_amount(w["text"])]
             desc = CUT_RE.sub("", " ".join(w["text"] for w in rest if w not in am)).strip()
             if not am:
-                cur = {"date": d, "desc": desc, "cells": {}, "page": pno, "pending": True, "raw": text}
+                cur = {"date": d, "desc": desc, "cells": {}, "page": pno, "pending": True, "raw": text, "noyear": noyear}
                 raw.append(cur)
                 continue
             cells = _assign(am, cols, dec)
-            cur = {"date": d, "desc": desc, "cells": cells, "page": pno, "raw": text}
+            cur = {"date": d, "desc": desc, "cells": cells, "page": pno, "raw": text, "noyear": noyear}
             raw.append(cur)
         elif cur is not None and not NOISE_RE.search(norm(text)):
             if amounts and cur.get("pending"):
@@ -181,6 +182,7 @@ def parse_lines(lines, first_text="") -> Statement:
         elif NOISE_RE.search(norm(text)) and cur is not None and not cur.get("pending"):
             cur = None
 
+    _fix_years(raw, years)
     for r in raw:
         if not r["cells"]:
             r["cells"] = {"unreadable": ""}          # dated row with no readable amount: keep it visible
@@ -191,6 +193,31 @@ def parse_lines(lines, first_text="") -> Statement:
     if closing is None and txns and txns[-1].balance is not None:
         closing = txns[-1].balance
     return Statement(bank, dec, opening, closing, txns, warnings)
+
+
+def _fix_years(raw, years):
+    """Dates printed without a year take the document year. If months run backwards by 6+ (Dec -> Jan) the year
+    steps forward from there. With a single year in the document it is taken as the END year (statement issue year),
+    so rows before the rollover get year-1. Descending statements are left untouched."""
+    rows = [r for r in raw if r.get("noyear")]
+    if len(rows) < 2:
+        return
+    ms = [r["date"].month for r in rows]
+    drops = [i for i in range(1, len(ms)) if ms[i - 1] - ms[i] >= 6]
+    if not drops or len(drops) > 1:
+        return
+    if sum(1 for i in range(1, len(ms)) if ms[i] - ms[i - 1] >= 6):
+        return                                                        # also climbs: not a clean ascending statement
+    ys = sorted(int(y) for y in years)
+    base_end = max(ys) if ys else rows[0]["date"].year
+    start_year = base_end - 1 if len(set(ys)) <= 1 else min(ys)
+    from datetime import date as _d
+    for i, r in enumerate(rows):
+        y = start_year if i < drops[0] else start_year + 1
+        try:
+            r["date"] = _d(y, r["date"].month, r["date"].day)
+        except ValueError:
+            pass
 
 
 def _assign(am, cols, dec):

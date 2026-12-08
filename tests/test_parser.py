@@ -72,6 +72,11 @@ class Pdfs(unittest.TestCase):
     def test_co_dates_without_year_and_branch_column(self):
         st = self.check(F.co_statement, "Bancolombia")
         self.assertEqual(st.txns[0].date.year, 2026)
+    def test_year_rollover_without_year_in_dates(self):
+        from datetime import date
+        st = self.check(F.co_rollover_statement, "Bancolombia")
+        self.assertEqual([t.date for t in st.txns],
+                         [date(2026, 12, 28), date(2026, 12, 30), date(2027, 1, 2), date(2027, 1, 3)])
     def test_crdb(self): self.check(F.crdb_statement, "Macro")
 
 

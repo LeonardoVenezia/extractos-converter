@@ -269,3 +269,25 @@ def co_statement(path):
         y -= 14
     c.save()
     return truth, D("1200000.00")
+
+
+def co_rollover_statement(path):
+    """Like co_statement but dates d/mm without year, running 28/12 -> 3/01; doc mentions only 2027 (issue year)."""
+    c = canvas.Canvas(path, pagesize=A4)
+    W, H = A4
+    c.setFont("Helvetica-Bold", 10); c.drawString(40, H - 40, "Bancolombia - extracto sintetico")
+    c.setFont("Helvetica", 8); c.drawString(40, H - 54, "Fecha de emision: 2027/01/05")
+    y = H - 100
+    c.setFont("Helvetica-Bold", 8)
+    for t, x in [("FECHA", 40), ("DESCRIPCION", 90), ("VALOR", 380), ("SALDO", 470)]:
+        c.drawString(x, y, t)
+    c.setFont("Helvetica", 8); y -= 16
+    c.drawString(40, y, "SALDO ANTERIOR"); c.drawRightString(520, y, "100,000.00"); y -= 14
+    bal = D("100000.00"); truth = []
+    for d, m, desc in [("28/12", D("-1000"), "COMPRA"), ("30/12", D("5000"), "ABONO"), ("2/01", D("-250.5"), "IVA"), ("3/01", D("-99"), "COMISION")]:
+        bal += m; truth.append((d, m, bal))
+        c.drawString(40, y, d); c.drawString(90, y, desc)
+        c.drawRightString(425, y, ("-" if m < 0 else "") + fmt(m, ".")); c.drawRightString(520, y, fmt(bal, "."))
+        y -= 14
+    c.save()
+    return truth, D("100000.00")
