@@ -69,6 +69,9 @@ class Pdfs(unittest.TestCase):
         self.assertEqual(st.opening, D("5000.00"))
         self.assertEqual(st.closing, D("6481.15"))
         self.assertNotIn("PERIODO", " ".join(t.description for t in st.txns))
+    def test_co_dates_without_year_and_branch_column(self):
+        st = self.check(F.co_statement, "Bancolombia")
+        self.assertEqual(st.txns[0].date.year, 2026)
     def test_crdb(self): self.check(F.crdb_statement, "Macro")
 
 

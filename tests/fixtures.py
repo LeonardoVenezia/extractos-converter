@@ -246,3 +246,26 @@ def mx3_statement(path):
         y -= 14
     c.save()
     return truth, D("5000.00")
+
+
+def co_statement(path):
+    """CO-like (own synthetic): dates 'd/mm' without year (year only in header), single 'Valor' column with sign,
+    'Saldo' column, 1,234.56 style, columns: FECHA DESCRIPCION SUCURSAL VALOR SALDO."""
+    c = canvas.Canvas(path, pagesize=A4)
+    W, H = A4
+    c.setFont("Helvetica-Bold", 10); c.drawString(40, H - 40, "Bancolombia - extracto sintetico")
+    c.setFont("Helvetica", 8); c.drawString(40, H - 54, "DESDE: 2026/10/01 HASTA: 2026/10/31")
+    y = H - 100
+    c.setFont("Helvetica-Bold", 8)
+    for t, x in [("FECHA", 40), ("DESCRIPCION", 90), ("SUCURSAL", 270), ("VALOR", 380), ("SALDO", 470)]:
+        c.drawString(x, y, t)
+    c.setFont("Helvetica", 8); y -= 16
+    c.drawString(40, y, "SALDO ANTERIOR"); c.drawRightString(520, y, "1,200,000.00"); y -= 14
+    bal = D("1200000.00"); truth = []
+    for i, (m, desc, br) in enumerate([(-35000, "COMPRA EN TIENDA", "CENTRO"), (2500000, "ABONO NOMINA", "BOGOTA"), (-4500.5, "IVA", "VIRTUAL"), (-120000, "RETIRO CAJERO", "NORTE")]):
+        m = D(str(m)); bal += m; d = f"{i + 5}/10"; truth.append((d, m, bal))
+        c.drawString(40, y, d); c.drawString(90, y, desc); c.drawString(270, y, br)
+        c.drawRightString(425, y, ("-" if m < 0 else "") + fmt(m, ".")); c.drawRightString(520, y, fmt(bal, "."))
+        y -= 14
+    c.save()
+    return truth, D("1200000.00")
