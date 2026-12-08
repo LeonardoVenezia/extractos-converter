@@ -77,6 +77,16 @@ class Pdfs(unittest.TestCase):
         st = self.check(F.co_rollover_statement, "Bancolombia")
         self.assertEqual([t.date for t in st.txns],
                          [date(2026, 12, 28), date(2026, 12, 30), date(2027, 1, 2), date(2027, 1, 3)])
+    def test_es2_operation_and_value_date(self):
+        st = self.check(F.es2_statement, "BBVA (ES)")
+        self.assertEqual(st.txns[0].date.day, 2)          # operation date kept, value date dropped
+    def test_card_statement_is_read_but_never_called_verified(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "c.pdf"); F.card_statement(p)
+            st = parse_pdf(p)
+            self.assertEqual([t.amount for t in st.txns], [D("-12500.40"), D("30000.00"), D("-9999.99")])
+            self.assertIn("Cuota 02/06", st.txns[0].description)
+            self.assertFalse(st.verified)
     def test_crdb(self): self.check(F.crdb_statement, "Macro")
 
 

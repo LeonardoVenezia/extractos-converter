@@ -291,3 +291,34 @@ def co_rollover_statement(path):
         y -= 14
     c.save()
     return truth, D("100000.00")
+
+
+def es2_statement(path):
+    """ES-like (own synthetic): F.OPERACION + F.VALOR (two dates), Concepto, Importe with sign, Saldo."""
+    dec = ","
+    bal = D("1000.00"); opening = bal
+    rows, truth = [], []
+    for i, (m, desc) in enumerate([(-30.5, "RECIBO LUZ"), (1500, "TRANSFERENCIA NOMINA"), (-12.99, "COMPRA ONLINE")] * 3):
+        m = D(str(m)); bal += m
+        d = f"{2 + i:02d}/11/2026"; v = f"{3 + i:02d}/11/2026"
+        rows.append((d + "  " + v, desc, [("-" if m < 0 else "") + fmt(m, dec), fmt(bal, dec)], None))
+        truth.append((d, m, bal))
+    make(path, "BBVA Espana - sintetico", ["F.Operacion F.Valor", "Concepto", "Importe", "Saldo"], rows,
+         [40, 150, 430, 520], [0, 0, 1, 1], dec, fmt(opening, dec), "SALDO ANTERIOR")
+    return truth, opening
+
+
+def card_statement(path):
+    """Credit card statement: no running balance; installments 'Cuota 02/06' inside the description."""
+    c = canvas.Canvas(path, pagesize=A4)
+    W, H = A4
+    c.setFont("Helvetica-Bold", 10); c.drawString(40, H - 40, "Banco Galicia - Resumen de tarjeta VISA (sintetico)")
+    y = H - 90; c.setFont("Helvetica-Bold", 8)
+    for t, x in [("Fecha", 40), ("Descripcion", 100), ("Pesos", 480)]:
+        c.drawString(x, y, t)
+    c.setFont("Helvetica", 8); y -= 16
+    for d, desc, m in [("03/11/26", "SUPERMERCADO COTO Cuota 02/06", D("-12500.40")), ("10/11/26", "PAGO MINIMO", D("30000.00")),
+                       ("15/11/26", "NETFLIX.COM", D("-9999.99"))]:
+        c.drawString(40, y, d); c.drawString(100, y, desc); c.drawRightString(540, y, fmt(m, ",") if m > 0 else "-" + fmt(m, ","))
+        y -= 14
+    c.save()

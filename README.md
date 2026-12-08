@@ -20,6 +20,7 @@ Uso: `python -m extractos extracto.pdf -o salida.csv` (o `.xlsx`). Código de sa
 Tests: `python -m unittest` (usan PDFs sintéticos con datos inventados).
 
 ## Estado
+Tarjetas de crédito (sin saldo corriente): se leen los movimientos pero quedan `sin_prueba` y nunca "verificado" (el signo de los pagos queda como `sign_inferred`).
 Fechas sin año: toman el año del documento; si los meses retroceden 6+ (dic→ene) el año avanza desde ahí (con un solo año en el documento se asume que es el año final/de emisión). Extractos en orden descendente no se ajustan.
 Prototipo del motor. Probado solo con PDFs sintéticos. Falta: extractos reales anonimizados por banco, perfiles por banco,
 fallback con LLM local para la "última milla", frontend web, límites por página.
