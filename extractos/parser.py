@@ -26,9 +26,10 @@ KIND_WORDS = {
     "balance_op": {"operacion"},            # BBVA-style: saldo operacion (ignored) vs liquidacion
 }
 KIND_WORDS["balance"] |= {"liquidacion"}
-OPENING_RE = re.compile(r"saldo\s+(de\s+liquidaci[oó]n\s+)?(anterior|inicial|apertura|previo)|saldo\s+al\s+inicio|opening balance", re.I)
+OPENING_RE = re.compile(r"saldo\s+final\s+del\s+per[ií]odo\s+anterior|saldo\s+(de\s+liquidaci[oó]n\s+)?(anterior|inicial|apertura|previo)|saldo\s+al\s+inicio|opening balance", re.I)
 CLOSING_RE = re.compile(r"saldo\s+(de\s+liquidaci[oó]n\s+)?(final|al\s+cierre|nuevo|al\s+corte)|total\s+saldo|closing balance", re.I)
 NOISE_RE = re.compile(r"p[aá]gina\s+\d|page\s+\d|^\d+\s*/\s*\d+$|continua|continúa|resumen\s+de\s+cuenta", re.I)
+CUT_RE = re.compile(r"\b(periodo\s+del|moneda(?:\s+nacional)?|p[aá]gina\s*\d|pagina\s+\d+\s+de)\b.*$", re.I)
 END_RE = re.compile(r"glosario|abreviaturas|total\s+de\s+movimientos|informaci[oó]n\s+fiscal|cuadro\s+resumen", re.I)
 TOL = 3.0
 
@@ -133,7 +134,11 @@ def parse_lines(lines, first_text="") -> Statement:
         d, used = _first_date(ws, year)
         if not amounts and d is None and len(kinds) >= 2 and ("balance" in kinds or "debit" in kinds
                                                              or "amount" in kinds or "credit" in kinds):
-            cols = {k: (w["x0"], w["x1"]) for k, w in kinds.items()}
+            new = {k: (w["x0"], w["x1"]) for k, w in kinds.items()}
+            for k, v in cols.items():                  # repeated header may be garbled: keep columns seen before
+                if k not in new and not any(abs(v[0] - n[0]) < 6 for n in new.values()):
+                    new[k] = v
+            cols = new
             if cur is None or not cur.get("pending"):
                 cur = None
             in_head = False
@@ -158,7 +163,7 @@ def parse_lines(lines, first_text="") -> Statement:
             if rest and parse_date(rest[0]["text"], year) and not looks_like_amount(rest[0]["text"]):
                 rest = rest[1:]                       # value date column: keep operation date only
             am = [w for w in rest if looks_like_amount(w["text"])]
-            desc = " ".join(w["text"] for w in rest if w not in am)
+            desc = CUT_RE.sub("", " ".join(w["text"] for w in rest if w not in am)).strip()
             if not am:
                 cur = {"date": d, "desc": desc, "cells": {}, "page": pno, "pending": True, "raw": text}
                 raw.append(cur)
@@ -252,7 +257,7 @@ def _reconcile(raw, opening, dec):
             amt = Decimal(0)
         if amt is None:
             continue
-        txns.append(Txn(r["date"], re.sub(r"\s+", " ", r["desc"]).strip(), amt, bal, r["page"], flags, r.get("raw", "")))
+        txns.append(Txn(r["date"], re.sub(r"\s+", " ", CUT_RE.sub("", r["desc"])).strip(), amt, bal, r["page"], flags, r.get("raw", "")))
         prev = bal if bal is not None else (prev + amt if prev is not None else None)
     # rows without their own balance are proven by the next checkpoint that matches
     pending = []

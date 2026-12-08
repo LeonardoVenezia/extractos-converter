@@ -204,3 +204,45 @@ def ar2_statement(path):
         y -= 14
     c.save()
     return truth, D("1000.00")
+
+
+def mx3_statement(path):
+    """Santander-MX-like (own synthetic): opening line 'SALDO FINAL DEL PERIODO ANTERIOR', DEPOSITO/RETIRO/SALDO,
+    dd-MMM-aaaa dates, a row split across pages, page-2 header whose last word is glued to 'Pagina N de 2',
+    and page-header text printed on the same visual line as transaction rows."""
+    c = canvas.Canvas(path, pagesize=A4)
+    W, H = A4
+    c.setFont("Helvetica-Bold", 10); c.drawString(40, H - 40, "Banco Santander Mexico, S.A.")
+    c.setFont("Helvetica", 8)
+    y = H - 100
+    c.drawString(40, y, "SALDO FINAL DEL PERIODO ANTERIOR: $5,000.00"); y -= 16
+    for t, x in [("FECHA", 40), ("DESCRIPCION", 130), ("DEPOSITO", 330), ("RETIRO", 400), ("SALDO", 480)]:
+        c.setFont("Helvetica-Bold", 8); c.drawString(x, y, t)
+    c.setFont("Helvetica", 8); y -= 16
+    bal = D("5000.00"); truth = []
+    rows = [("03-ENE-2026", "ABONO NOMINA", D("2000.00")), ("04-ENE-2026", "COMPRA TIENDA", D("-350.25")),
+            ("09-ENE-2026", "DOMICILIACION TELEFONIA", D("-99.00")), ("11-ENE-2026", "COMISION CUENTA", D("-60.00")),
+            ("11-ENE-2026", "IVA POR COMISION", D("-9.60"))]
+    for i, (d, desc, m) in enumerate(rows):
+        bal += m; truth.append((d, m, bal))
+        if i == 2:
+            c.drawString(40, y, d); c.drawString(130, y, "DOMICILIACION")
+            c.showPage(); c.setFont("Helvetica", 8)
+            c.drawString(40, H - 40, "Banco Santander Mexico, S.A.")
+            yy = H - 70
+            c.setFont("Helvetica-Bold", 8)
+            for t, x in [("FECHA", 40), ("DESCRIPCION", 130), ("DEPOSITO", 330), ("RETIRO", 400)]:
+                c.drawString(x, yy, t)
+            c.drawString(480, yy, "Pagina2 de 2")      # glued: SALDO header unreadable on this page
+            c.setFont("Helvetica", 8); y = yy - 16
+            c.drawString(130, y, "TELEFONIA")
+        else:
+            c.drawString(40, y, d); c.drawString(130, y, desc)
+        a = fmt(m, ".")
+        (c.drawRightString(445, y, a) if m < 0 else c.drawRightString(375, y, a))
+        c.drawRightString(540, y, fmt(bal, "."))
+        if i == 3:
+            c.drawString(560, y, "PERIODO DEL 01-ENE-2026")     # page header text on the same visual line
+        y -= 14
+    c.save()
+    return truth, D("5000.00")

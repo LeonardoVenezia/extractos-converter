@@ -64,6 +64,11 @@ class Pdfs(unittest.TestCase):
     def test_ar2_credit_first_currency_symbol_negative_balance(self):
         st = self.check(F.ar2_statement, "Santander (AR)")
         self.assertEqual(st.txns[0].balance, D("-1500.00"))
+    def test_mx3_glued_header_and_interleaved_page_text(self):
+        st = self.check(F.mx3_statement, "Santander (MX)")
+        self.assertEqual(st.opening, D("5000.00"))
+        self.assertEqual(st.closing, D("6481.15"))
+        self.assertNotIn("PERIODO", " ".join(t.description for t in st.txns))
     def test_crdb(self): self.check(F.crdb_statement, "Macro")
 
 
