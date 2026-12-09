@@ -1,14 +1,15 @@
 import argparse
 import sys
 
-from .export import to_csv, to_xlsx
+from .export import to_csv, to_csv_split, to_ofx, to_qif, to_xlsx
 from .parser import parse_pdf
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="extractos", description="PDF de extracto bancario -> CSV/XLSX (local, sin red)")
     ap.add_argument("pdf")
-    ap.add_argument("-o", "--out", help="archivo .csv o .xlsx (por defecto CSV a stdout)")
+    ap.add_argument("-o", "--out", help="archivo .csv, .xlsx, .ofx o .qif (por defecto CSV a stdout)")
+    ap.add_argument("--split", action="store_true", help="CSV con debito y credito en columnas separadas")
     ap.add_argument("--password")
     ap.add_argument("--repair", choices=["gemini"], help="reparar filas que no cuadran con Gemini (GEMINI_API_KEY o GEMINI_API_KEY_FILE)")
     a = ap.parse_args(argv)
@@ -20,10 +21,14 @@ def main(argv=None):
         print(f"reparadas por modelo: {n}", file=sys.stderr)
     if a.out and a.out.endswith(".xlsx"):
         to_xlsx(st, a.out)
+    elif a.out and a.out.endswith(".ofx"):
+        open(a.out, "w", encoding="ascii", errors="replace", newline="").write(to_ofx(st))
+    elif a.out and a.out.endswith(".qif"):
+        open(a.out, "w", encoding="utf-8", newline="").write(to_qif(st))
     elif a.out:
-        open(a.out, "w", encoding="utf-8", newline="").write(to_csv(st))
+        open(a.out, "w", encoding="utf-8", newline="").write((to_csv_split if a.split else to_csv)(st))
     else:
-        sys.stdout.write(to_csv(st))
+        sys.stdout.write((to_csv_split if a.split else to_csv)(st))
     print(f"banco={st.bank} movimientos={len(st.txns)} verificado={st.verified} "
           f"inicial={st.opening} final={st.closing}", file=sys.stderr)
     for w in st.warnings:

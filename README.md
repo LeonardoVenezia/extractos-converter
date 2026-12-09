@@ -17,7 +17,7 @@ Principio: **cada fila se prueba contra el saldo impreso**. Si no cuadra o no se
 
 Web local: `python -m extractos.web 8080` (solo 127.0.0.1; límites por env MAX_MB=10, MAX_PAGES=10, DAILY_PAGES=30 por IP; el PDF se procesa en un temporal que se borra, nada se guarda ni se loguea). Para exponerlo en internet faltan HTTPS, proxy y control de abuso reales.
 
-Uso: `python -m extractos extracto.pdf -o salida.csv` (o `.xlsx`). Código de salida 2 si no quedó verificado.
+Uso: `python -m extractos extracto.pdf -o salida.csv` (o `.xlsx`, `.ofx`, `.qif`; `--split` para débito y crédito en columnas separadas). OFX 1.0.2, una cuenta por sección, moneda `XXX` si el PDF no la dice (se probó que `ofxparse` lo lee). Código de salida 2 si no quedó verificado.
 Tests: `python -m unittest` (usan PDFs sintéticos con datos inventados).
 
 ## Estado

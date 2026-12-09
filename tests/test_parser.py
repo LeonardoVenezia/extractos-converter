@@ -195,5 +195,34 @@ class Garbled(unittest.TestCase):
         self.assertFalse(st.verified)
 
 
+class Exports(unittest.TestCase):
+    def _st(self):
+        d = tempfile.mkdtemp(); p = os.path.join(d, "m.pdf"); F.multi_statement(p)
+        return parse_pdf(p)
+    def test_split_csv(self):
+        import csv, io
+        from extractos.export import to_csv_split
+        rows = list(csv.DictReader(io.StringIO(to_csv_split(self._st()))))
+        self.assertEqual(rows[0]["debito"], "1500.00"); self.assertEqual(rows[0]["credito"], "")
+        self.assertEqual(rows[1]["credito"], "20000.00"); self.assertEqual(rows[2]["moneda"], "USD")
+    def test_ofx_structure(self):
+        from extractos.export import to_ofx
+        x = to_ofx(self._st())
+        self.assertEqual(x.count("<STMTTRNRS>"), 2); self.assertEqual(x.count("<STMTTRN>"), 4)
+        self.assertIn("<CURDEF>ARS", x); self.assertIn("<CURDEF>USD", x)
+        self.assertIn("<TRNAMT>-1500.00", x); self.assertIn("<DTPOSTED>20261103", x)
+        self.assertEqual(len({l for l in x.splitlines() if l.startswith("<FITID>")}), 4)   # unique ids
+        self.assertIn("<LEDGERBAL><BALAMT>68500.00", x)
+    def test_ofx_escapes_and_unknown_currency(self):
+        from extractos.export import to_ofx
+        d = tempfile.mkdtemp(); p = os.path.join(d, "a.pdf"); F.es_statement(p)
+        st = parse_pdf(p); st.txns[0].description = "A&B <X>"
+        x = to_ofx(st); self.assertIn("A&amp;B &lt;X&gt;", x); self.assertIn("<CURDEF>XXX", x)
+    def test_qif(self):
+        from extractos.export import to_qif
+        q = to_qif(self._st()); self.assertTrue(q.startswith("!Type:Bank")); self.assertEqual(q.count("^"), 4)
+        self.assertIn("D11/03/2026", q); self.assertIn("T-1500.00", q)
+
+
 if __name__ == "__main__":
     unittest.main()
