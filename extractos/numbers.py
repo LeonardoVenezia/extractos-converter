@@ -73,7 +73,7 @@ _ISO = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
 _TXT = re.compile(r"^(\d{1,2})[-/ ]?([A-Za-z]{3,10})\.?(?:[-/ ]?(\d{2,4}))?$")
 
 
-def parse_date(tok: str, default_year=None):
+def parse_date(tok: str, default_year=None, mdy: bool = False):
     """Day-first dates ('31/10/2026', '31-oct-26', '31 OCT', '2026-10-31'). None if not a date."""
     t = tok.strip().rstrip(".")
     y = mth = d = None
@@ -83,7 +83,7 @@ def parse_date(tok: str, default_year=None):
     else:
         m = _NUM.match(t)
         if m:
-            d, mth = int(m[1]), int(m[2])
+            d, mth = (int(m[2]), int(m[1])) if mdy else (int(m[1]), int(m[2]))
             y = int(m[3]) if m[3] else default_year
         else:
             m = _TXT.match(t)

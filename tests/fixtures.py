@@ -392,3 +392,22 @@ def english_statement(path, with_opening=True):
         if dep: c.drawRightString(450, y, dep)
         c.drawRightString(530, y, bal); y -= 14
     c.save()
+
+
+def sections_statement(path, total_out="450,00"):
+    """Invented: no balance column; sign set by section headings; section totals; month-first dates without year."""
+    c = canvas.Canvas(path, pagesize=A4)
+    W, H = A4
+    c.setFont("Helvetica-Bold", 12); c.drawString(40, H - 40, "BANCO DE FANTASIA   dic 6, 2026 a ene 5, 2027")
+    y = H - 80
+    def block(title, rows, total_label, total):
+        nonlocal y
+        c.setFont("Helvetica-Bold", 9); c.drawString(40, y, title); y -= 14
+        c.drawString(40, y, "FECHA"); c.drawString(110, y, "DESCRIPCION"); c.drawRightString(530, y, "IMPORTE"); y -= 14
+        c.setFont("Helvetica", 9)
+        for d, desc, a in rows:
+            c.drawString(40, y, d); c.drawString(110, y, desc); c.drawRightString(530, y, a); y -= 13
+        c.drawString(40, y, total_label); c.drawRightString(530, y, total); y -= 22
+    block("DEPOSITOS Y ABONOS", [("12/07", "SUELDO", "1.000,00"), ("01/03", "INTERESES", "50,00")], "Total depositos y abonos", "1.050,00")
+    block("RETIROS Y CARGOS", [("12/08", "SUPERMERCADO", "300,00"), ("12/20", "SERVICIOS", "150,00")], "Total retiros y cargos", total_out)
+    c.save()

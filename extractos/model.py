@@ -14,6 +14,7 @@ class Txn:
     flags: List[str] = field(default_factory=list)
     section: int = 0
     currency: Optional[str] = None
+    group: int = 0                  # heading group (deposits / withdrawals) for sign-by-section statements
     raw: str = ""                   # visible text of the source line(s), for repair/audit
 
 

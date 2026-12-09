@@ -253,3 +253,17 @@ class English(unittest.TestCase):
         self.assertEqual(str(st.txns[0].balance), "-50.00")
     def test_without_opening_signs_come_from_columns(self):
         self.assertEqual([str(t.amount) for t in self._run(False).txns], ["-350.00", "1000.00"])
+
+
+class Sections(unittest.TestCase):
+    def _run(self, **kw):
+        d = tempfile.mkdtemp(); p = os.path.join(d, "a.pdf"); F.sections_statement(p, **kw)
+        return parse_pdf(p)
+    def test_sign_by_heading_proven_by_totals(self):
+        st = self._run()
+        self.assertTrue(st.verified)
+        got = sorted((str(t.date), str(t.amount)) for t in st.txns)
+        self.assertEqual(got, [("2026-12-07", "1000.00"), ("2026-12-08", "-300.00"), ("2026-12-20", "-150.00"), ("2027-01-03", "50.00")])
+    def test_wrong_total_is_not_verified(self):
+        st = self._run(total_out="451,00")
+        self.assertFalse(st.verified)

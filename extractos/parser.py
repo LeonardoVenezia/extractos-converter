@@ -39,6 +39,9 @@ CLOSING_RE = re.compile(r"saldo\s+(de\s+liquidaci[oó]n\s+)?(final|al\s+cierre|n
 NOISE_RE = re.compile(r"p[aá]gina\s+\d|page\s+\d|^\d+\s*/\s*\d+$|continua|continúa|resumen\s+de\s+cuenta", re.I)
 CCY_RE = re.compile(r"d[oó]lar|usd|u\$s|pesos|\bars\b", re.I)
 CUT_RE = re.compile(r"\b(periodo\s+del|moneda(?:\s+nacional)?|p[aá]gina\s*\d|pagina\s+\d+\s+de)\b.*$", re.I)
+SEC_IN_RE = re.compile(r"^\W*(dep[oó]sitos|abonos|ingresos|cr[eé]ditos|deposits|credits|payments? received)\b(?!.*(total|saldo))", re.I)
+SEC_OUT_RE = re.compile(r"^\W*(retiros|cargos|d[eé]bitos|egresos|withdrawals|debits|pagos|purchases|compras)\b(?!.*(total|saldo))", re.I)
+TOTAL_RE = re.compile(r"^\W*total", re.I)
 END_RE = re.compile(r"glosario|abreviaturas|total\s+de\s+movimientos|informaci[oó]n\s+fiscal|cuadro\s+resumen", re.I)
 TOL = 3.0
 
@@ -111,11 +114,11 @@ def _header_kinds(words):
     return kinds
 
 
-def _first_date(words, year):
+def _first_date(words, year, mdy=False):
     """Returns (date, n_words_consumed) if the line starts with a date ('31/10/26' or '31 oct')."""
     if not words:
         return None, 0
-    d = parse_date(words[0]["text"], year)
+    d = parse_date(words[0]["text"], year, mdy)
     if d and not looks_like_amount(words[0]["text"]):
         return d, 1
     if len(words) > 1:
@@ -155,6 +158,9 @@ def parse_lines(lines, first_text="") -> Statement:
         if two:
             year = 2000 + int(two.most_common(1)[0][0])
     period = _period(all_text, year)
+    pairs = [tuple(map(int, m)) for m in re.findall(r"(?m)^\s*(\d{1,2})/(\d{1,2})(?:/\d{2,4})?\b", "\n".join(" ".join(w["text"] for w in ws) for _, ws in lines))]
+    mdy = bool(pairs) and all(a <= 12 for a, b in pairs) and any(b > 12 for a, b in pairs)   # 12/31 can only be month-first
+    sec_sign, grp, totals = 0, 0, {}
     day_only, last_day = False, 0
     dec = guess_decimal_sep(w["text"] for _, ws in lines for w in ws if looks_like_amount(w["text"]))
 
@@ -172,7 +178,7 @@ def parse_lines(lines, first_text="") -> Statement:
         text = " ".join(w["text"] for w in ws)
         amounts = [w for w in ws if looks_like_amount(w["text"])]
         kinds = _header_kinds(ws)
-        d, used = _first_date(ws, year)
+        d, used = _first_date(ws, year, mdy)
         if d is None and day_only and period and re.fullmatch(r"\d{1,2}", ws[0]["text"]) and 1 <= int(ws[0]["text"]) <= 31:
             dd = int(ws[0]["text"])
             if dd < last_day:
@@ -181,7 +187,7 @@ def parse_lines(lines, first_text="") -> Statement:
                 d, used, last_day = date(period[0], period[1], dd), 1, dd
             except ValueError:
                 pass
-        noyear = d is not None and parse_date(" ".join(w["text"] for w in ws[:used]), None) is None
+        noyear = d is not None and parse_date(" ".join(w["text"] for w in ws[:used]), None, mdy) is None
         if not amounts and d is None and len(kinds) >= 2 and ("balance" in kinds or "debit" in kinds
                                                              or "amount" in kinds or "credit" in kinds):
             new = {k: (w["x0"], w["x1"]) for k, w in kinds.items()}
@@ -215,21 +221,31 @@ def parse_lines(lines, first_text="") -> Statement:
             cur = None
             in_head = False
             continue
+        if d is None and not amounts and len(kinds) < 2 and SEC_IN_RE.search(norm(text)) and len(ws) <= 6:
+            sec_sign, grp, cur = 1, grp + (0 if sec_sign == 1 and 'continu' in norm(text) else 1), None            # 'DEPOSITOS Y ABONOS': the heading sets the sign below
+            continue
+        if d is None and not amounts and len(kinds) < 2 and SEC_OUT_RE.search(norm(text)) and len(ws) <= 6:
+            sec_sign, grp, cur = -1, grp + (0 if sec_sign == -1 and 'continu' in norm(text) else 1), None
+            continue
+        if d is None and sec_sign and amounts and TOTAL_RE.match(norm(text)):
+            totals[grp] = parse_amount(amounts[-1]["text"], dec)
+            cur = None
+            continue
         if in_head and d is None:
             continue
         in_head = False
         if d is not None and (amounts or cur is None or True):
             rest = ws[used:]
-            if rest and parse_date(rest[0]["text"], year) and not looks_like_amount(rest[0]["text"]):
+            if rest and parse_date(rest[0]["text"], year, mdy) and not looks_like_amount(rest[0]["text"]):
                 rest = rest[1:]                       # value date column: keep operation date only
             am = [w for w in rest if looks_like_amount(w["text"])]
             desc = CUT_RE.sub("", " ".join(w["text"] for w in rest if w not in am)).strip()
             if not am:
-                cur = {"date": d, "desc": desc, "cells": {}, "page": pno, "pending": True, "raw": text, "noyear": noyear}
+                cur = {"date": d, "desc": desc, "cells": {}, "page": pno, "pending": True, "raw": text, "noyear": noyear, "sec_sign": sec_sign, "grp": grp}
                 raw.append(cur)
                 continue
             cells = _assign(am, cols, dec)
-            cur = {"date": d, "desc": desc, "cells": cells, "page": pno, "raw": text, "noyear": noyear}
+            cur = {"date": d, "desc": desc, "cells": cells, "page": pno, "raw": text, "noyear": noyear, "sec_sign": sec_sign, "grp": grp}
             raw.append(cur)
         elif cur is not None and not NOISE_RE.search(norm(text)):
             if amounts and cur.get("pending"):
@@ -261,6 +277,15 @@ def parse_lines(lines, first_text="") -> Statement:
             warnings.append(f"saldo final impreso {c} distinto del último saldo {part[-1].balance}" + (f" (sección {n + 1})" if len(sections) > 1 else ""))
         summaries.append({"section": n, "currency": sec["ccy"], "opening": o, "closing": c, "rows": len(part)})
         txns += part
+    for g in {t.group for t in txns if "sign_por_seccion" in t.flags}:
+        rows = [t for t in txns if t.group == g]
+        if g in totals and sum(abs(t.amount) for t in rows) == abs(totals[g]):
+            for t in rows:
+                t.flags.append("cubierto_por_total")
+        else:
+            for t in rows:
+                t.flags.append("sin_prueba")
+            warnings.append("sección sin total impreso que cuadre con la suma de sus filas" if g in totals else "sección sin total impreso: signos no verificables")
     opening, closing = summaries[0]["opening"], summaries[-1]["closing"]
     st = Statement(bank, dec, opening, closing, txns, warnings)
     st.sections = summaries
@@ -271,7 +296,15 @@ def _fix_years(raw, years):
     """Dates printed without a year take the document year. If months run backwards by 6+ (Dec -> Jan) the year
     steps forward from there. With a single year in the document it is taken as the END year (statement issue year),
     so rows before the rollover get year-1. Descending statements are left untouched."""
-    rows = [r for r in raw if r.get("noyear")]
+    groups = {}
+    for r in raw:
+        if r.get("noyear"):
+            groups.setdefault(r.get("grp", 0), []).append(r)
+    for rows in groups.values():
+        _fix_years_rows(rows, years)
+
+
+def _fix_years_rows(rows, years):
     if len(rows) < 2:
         return
     ms = [r["date"].month for r in rows]
@@ -337,7 +370,10 @@ def _reconcile(raw, opening, dec):
         elif "amount" in c:
             amt = parse_amount(c["amount"], dec)
             explicit_sign = bool(re.search(r"[-()]|\b(DB|CR)\b|[DC]$", c["amount"], re.I))
-            if not explicit_sign:
+            if r.get("sec_sign") and not explicit_sign:
+                amt = r["sec_sign"] * abs(amt)
+                flags.append("sign_por_seccion")
+            elif not explicit_sign:
                 flags.append("sign_inferred")
         if bal is not None and prev is None and "sign_inferred" in flags:
             flags.append("sin_prueba_saldo_inicial")       # no opening balance: the first sign is a guess
@@ -358,11 +394,13 @@ def _reconcile(raw, opening, dec):
             amt = Decimal(0)
         if amt is None:
             continue
-        txns.append(Txn(r["date"], re.sub(r"\s+", " ", CUT_RE.sub("", r["desc"])).strip(), amt, bal, r["page"], flags, raw=r.get("raw", "")))
+        txns.append(Txn(r["date"], re.sub(r"\s+", " ", CUT_RE.sub("", r["desc"])).strip(), amt, bal, r["page"], flags, raw=r.get("raw", ""), group=r.get("grp", 0)))
         prev = bal if bal is not None else (prev + amt if prev is not None else None)
     # rows without their own balance are proven by the next checkpoint that matches
     pending = []
     for t in txns:
+        if t.balance is None and "sign_por_seccion" in t.flags:
+            continue                                      # proven by its section total instead (checked after reconcile)
         if t.balance is None:
             pending.append(t)
         else:
