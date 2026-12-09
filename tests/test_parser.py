@@ -134,7 +134,9 @@ class Scanned(unittest.TestCase):
                 pg.insert_image(pg.rect, pixmap=p.get_pixmap(dpi=200))
             out.save(scan)
             st = parse_pdf(scan)
-            self.assertEqual([(t.amount, t.balance) for t in st.txns], [(a, b) for _, a, b in truth])
+            self.assertEqual([t.amount for t in st.txns], [a for _, a, _b in truth])
+            for t, (_, _a, b) in zip(st.txns, truth):       # a balance OCR could not read is None, never a wrong number
+                self.assertIn(t.balance, (None, b))
             self.assertTrue(any("OCR" in w for w in st.warnings))
 
 

@@ -22,7 +22,7 @@ def _lang() -> str:
 def ocr_pdf(pdf_path: str, out_path: str) -> str:
     if not shutil.which("ocrmypdf"):
         raise RuntimeError("PDF escaneado: instalar ocrmypdf y tesseract (idealmente con el idioma 'spa')")
-    r = subprocess.run(["ocrmypdf", "--force-ocr", "--deskew", "-l", _lang(), pdf_path, out_path],
+    r = subprocess.run(["ocrmypdf", "--force-ocr", "--deskew", "--oversample", "300", "-l", _lang(), pdf_path, out_path],
                        capture_output=True, text=True)
     if r.returncode != 0:
         raise RuntimeError("OCR falló: " + r.stderr[-300:])
