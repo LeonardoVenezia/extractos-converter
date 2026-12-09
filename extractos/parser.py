@@ -27,9 +27,15 @@ KIND_WORDS = {
     "balance_op": {"operacion"},            # BBVA-style: saldo operacion (ignored) vs liquidacion
 }
 KIND_WORDS["balance"] |= {"liquidacion"}
+KIND_WORDS["date"] |= {"date"}                      # English headings (Spanish-speaking banks' bilingual statements)
+KIND_WORDS["desc"] |= {"description", "details", "particulars"}
+KIND_WORDS["debit"] |= {"debit", "debits", "withdrawal", "withdrawals", "withdrawal(-)"}
+KIND_WORDS["credit"] |= {"credit", "credits", "deposit", "deposits", "deposit(+)"}
+KIND_WORDS["balance"] |= {"balance"}
+KIND_WORDS["amount"] |= {"amount"}
 _ALL_WORDS = set().union(*KIND_WORDS.values())
-OPENING_RE = re.compile(r"saldo\s+final\s+del\s+per[ií]odo\s+anterior|saldo\s+(de\s+liquidaci[oó]n\s+)?(anterior|inicial|apertura|previo)|saldo\s+al\s+inicio|opening balance", re.I)
-CLOSING_RE = re.compile(r"saldo\s+(de\s+liquidaci[oó]n\s+)?(final|al\s+cierre|nuevo|al\s+corte)|total\s+saldo|closing balance", re.I)
+OPENING_RE = re.compile(r"saldo\s+final\s+del\s+per[ií]odo\s+anterior|saldo\s+(de\s+liquidaci[oó]n\s+)?(anterior|inicial|apertura|previo)|saldo\s+al\s+inicio|opening\s+balance|balance\s+(brought|carried)\s+forward|previous\s+balance|beginning\s+balance", re.I)
+CLOSING_RE = re.compile(r"saldo\s+(de\s+liquidaci[oó]n\s+)?(final|al\s+cierre|nuevo|al\s+corte)|total\s+saldo|closing\s+balance|ending\s+balance", re.I)
 NOISE_RE = re.compile(r"p[aá]gina\s+\d|page\s+\d|^\d+\s*/\s*\d+$|continua|continúa|resumen\s+de\s+cuenta", re.I)
 CCY_RE = re.compile(r"d[oó]lar|usd|u\$s|pesos|\bars\b", re.I)
 CUT_RE = re.compile(r"\b(periodo\s+del|moneda(?:\s+nacional)?|p[aá]gina\s*\d|pagina\s+\d+\s+de)\b.*$", re.I)
@@ -333,6 +339,8 @@ def _reconcile(raw, opening, dec):
             explicit_sign = bool(re.search(r"[-()]|\b(DB|CR)\b|[DC]$", c["amount"], re.I))
             if not explicit_sign:
                 flags.append("sign_inferred")
+        if bal is not None and prev is None and "sign_inferred" in flags:
+            flags.append("sin_prueba_saldo_inicial")       # no opening balance: the first sign is a guess
         if bal is not None and prev is not None:
             delta = bal - prev
             if amt is None:

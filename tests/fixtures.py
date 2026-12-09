@@ -372,3 +372,23 @@ def dayonly_statement(path, glued=True):
         if abono: c.drawRightString(450, y, abono)
         c.drawRightString(530, y, saldo); y -= 14
     c.save()
+
+
+def english_statement(path, with_opening=True):
+    """Invented: English headings, 'Balance Brought Forward', overdrawn balance with trailing minus."""
+    c = canvas.Canvas(path, pagesize=A4)
+    W, H = A4
+    c.setFont("Helvetica-Bold", 12); c.drawString(40, H - 40, "FANTASY BANK")
+    c.setFont("Helvetica-Bold", 9); y = H - 80
+    c.drawString(40, y, "Date"); c.drawString(110, y, "Description")
+    c.drawRightString(380, y, "Withdrawal (-)"); c.drawRightString(450, y, "Deposit (+)"); c.drawRightString(530, y, "Balance (SGD)")
+    c.setFont("Helvetica", 9); y -= 16
+    if with_opening:
+        c.drawString(110, y, "Balance Brought Forward"); c.drawRightString(530, y, "300.00"); y -= 14
+    for d, desc, w, dep, bal in [("01/05/2026", "SHOP A", "350.00", "", "50.00-"),
+                                 ("02/05/2026", "SALARY", "", "1,000.00", "950.00")]:
+        c.drawString(40, y, d); c.drawString(110, y, desc)
+        if w: c.drawRightString(380, y, w)
+        if dep: c.drawRightString(450, y, dep)
+        c.drawRightString(530, y, bal); y -= 14
+    c.save()

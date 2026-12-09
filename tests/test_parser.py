@@ -240,3 +240,16 @@ class DayOnly(unittest.TestCase):
             self.assertEqual(str(st.closing), "1450.00")
     def test_nacional_is_not_nacion(self):
         self.assertNotEqual(self._run(False).bank, "Nación")
+
+
+class English(unittest.TestCase):
+    def _run(self, op):
+        d = tempfile.mkdtemp(); p = os.path.join(d, "a.pdf"); F.english_statement(p, op)
+        return parse_pdf(p)
+    def test_opening_and_trailing_minus(self):
+        st = self._run(True)
+        self.assertTrue(st.verified)
+        self.assertEqual([str(t.amount) for t in st.txns], ["-350.00", "1000.00"])
+        self.assertEqual(str(st.txns[0].balance), "-50.00")
+    def test_without_opening_signs_come_from_columns(self):
+        self.assertEqual([str(t.amount) for t in self._run(False).txns], ["-350.00", "1000.00"])
