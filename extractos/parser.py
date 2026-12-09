@@ -309,16 +309,19 @@ def _fix_years_rows(rows, years):
         return
     ms = [r["date"].month for r in rows]
     drops = [i for i in range(1, len(ms)) if ms[i - 1] - ms[i] >= 6]
-    if not drops or len(drops) > 1:
-        return
-    if sum(1 for i in range(1, len(ms)) if ms[i] - ms[i - 1] >= 6):
-        return                                                        # also climbs: not a clean ascending statement
+    climbs = [i for i in range(1, len(ms)) if ms[i] - ms[i - 1] >= 6]
+    if len(drops) + len(climbs) != 1:
+        return                                                        # no rollover, or messy order: leave as printed
     ys = sorted(int(y) for y in years)
     base_end = max(ys) if ys else rows[0]["date"].year
     start_year = base_end - 1 if len(set(ys)) <= 1 else min(ys)
+    cut = (drops or climbs)[0]
     from datetime import date as _d
     for i, r in enumerate(rows):
-        y = start_year if i < drops[0] else start_year + 1
+        if drops:                                                     # ascending: Dec ... Jan
+            y = start_year if i < cut else start_year + 1
+        else:                                                         # descending: Jan ... Dec, newest first
+            y = start_year + 1 if i < cut else start_year
         try:
             r["date"] = _d(y, r["date"].month, r["date"].day)
         except ValueError:

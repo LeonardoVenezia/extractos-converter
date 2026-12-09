@@ -275,3 +275,18 @@ class Cli(unittest.TestCase):
         d = tempfile.mkdtemp(); p = os.path.join(d, "x.pdf"); open(p, "w").write("<html>no</html>")
         self.assertEqual(main([p]), 1)
         self.assertEqual(main([os.path.join(d, "missing.pdf")]), 1)
+
+
+class Descending(unittest.TestCase):
+    def test_newest_first_rollover(self):
+        from datetime import date
+        from extractos.parser import _fix_years
+        rows = [{"noyear": True, "date": date(2027, m, d)} for m, d in [(1, 3), (1, 2), (12, 30), (12, 28)]]
+        _fix_years(rows, {"2027": 3})
+        self.assertEqual([str(r["date"]) for r in rows], ["2027-01-03", "2027-01-02", "2026-12-30", "2026-12-28"])
+    def test_ascending_still_works_and_flat_untouched(self):
+        from datetime import date
+        from extractos.parser import _fix_years
+        rows = [{"noyear": True, "date": date(2027, m, 1)} for m in (3, 4, 5)]
+        _fix_years(rows, {"2027": 3})
+        self.assertEqual([r["date"].year for r in rows], [2027] * 3)
