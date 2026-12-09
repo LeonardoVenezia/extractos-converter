@@ -87,6 +87,15 @@ class Pdfs(unittest.TestCase):
             self.assertEqual([t.amount for t in st.txns], [D("-12500.40"), D("30000.00"), D("-9999.99")])
             self.assertIn("Cuota 02/06", st.txns[0].description)
             self.assertFalse(st.verified)
+    def test_two_currency_blocks_in_one_pdf(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "m.pdf"); truth = F.multi_statement(p)
+            st = parse_pdf(p)
+            self.assertEqual([(t.amount, t.balance, t.currency) for t in st.txns], [(a, b, c) for _, a, b, c in truth])
+            self.assertEqual([t.section for t in st.txns], [0, 0, 1, 1])
+            self.assertTrue(st.verified, st.warnings)
+            self.assertEqual([(x["currency"], x["opening"], x["closing"]) for x in st.sections],
+                             [("ARS", D("50000.00"), D("68500.00")), ("USD", D("300.00"), D("380.00"))])
     def test_crdb(self): self.check(F.crdb_statement, "Macro")
 
 

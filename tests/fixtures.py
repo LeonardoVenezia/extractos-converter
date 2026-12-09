@@ -322,3 +322,27 @@ def card_statement(path):
         c.drawString(40, y, d); c.drawString(100, y, desc); c.drawRightString(540, y, fmt(m, ",") if m > 0 else "-" + fmt(m, ","))
         y -= 14
     c.save()
+
+
+def multi_statement(path):
+    """AR-like (own synthetic): two blocks in one PDF, PESOS then DOLARES, each with its own SALDO ANTERIOR."""
+    c = canvas.Canvas(path, pagesize=A4)
+    W, H = A4
+    c.setFont("Helvetica-Bold", 10); c.drawString(40, H - 40, "Banco Galicia - Resumen consolidado (sintetico)")
+    y = H - 80; truth = []
+    for title, opening, moves, sym in [("CAJA DE AHORRO EN PESOS", D("50000.00"), [(-1500, "COMPRA"), (20000, "TRANSFERENCIA")], "ARS"),
+                                       ("CAJA DE AHORRO EN DOLARES", D("300.00"), [(-20, "COMISION"), (100, "DEPOSITO")], "USD")]:
+        c.setFont("Helvetica-Bold", 9); c.drawString(40, y, title); y -= 16
+        for t, x in [("Fecha", 40), ("Descripcion", 100), ("Debito", 380), ("Credito", 450), ("Saldo", 520)]:
+            c.setFont("Helvetica-Bold", 8); c.drawString(x, y, t)
+        c.setFont("Helvetica", 8); y -= 14
+        c.drawString(40, y, "SALDO ANTERIOR"); c.drawRightString(560, y, fmt(opening, ",")); y -= 14
+        bal = opening
+        for i, (m, desc) in enumerate(moves):
+            m = D(str(m)); bal += m; d = f"{3 + i:02d}/11/26"; truth.append((d, m, bal, sym))
+            c.drawString(40, y, d); c.drawString(100, y, desc)
+            (c.drawRightString(415, y, fmt(m, ",")) if m < 0 else c.drawRightString(485, y, fmt(m, ",")))
+            c.drawRightString(560, y, fmt(bal, ",")); y -= 14
+        c.drawString(40, y, "SALDO FINAL"); c.drawRightString(560, y, fmt(bal, ",")); y -= 30
+    c.save()
+    return truth

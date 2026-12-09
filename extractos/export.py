@@ -3,12 +3,12 @@ import io
 
 from openpyxl import Workbook
 
-HEAD = ["fecha", "descripcion", "monto", "saldo", "verificacion"]
+HEAD = ["fecha", "descripcion", "monto", "saldo", "verificacion", "moneda", "seccion"]
 
 
 def _row(t):
     return [t.date.isoformat(), t.description, str(t.amount), "" if t.balance is None else str(t.balance),
-            ";".join(t.flags) or "ok"]
+            ";".join(t.flags) or "ok", t.currency or "", t.section + 1]
 
 
 def to_csv(st) -> str:
@@ -27,7 +27,7 @@ def to_xlsx(st, path):
     ws.append(HEAD)
     for t in st.txns:
         ws.append([t.date, t.description, float(t.amount), None if t.balance is None else float(t.balance),
-                   ";".join(t.flags) or "ok"])
+                   ";".join(t.flags) or "ok", t.currency or "", t.section + 1])
     for r in ws.iter_rows(min_row=2, min_col=1, max_col=1):
         r[0].number_format = "yyyy-mm-dd"
     ws2 = wb.create_sheet("Resumen")

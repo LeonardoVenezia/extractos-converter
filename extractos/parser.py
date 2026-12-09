@@ -29,6 +29,7 @@ KIND_WORDS["balance"] |= {"liquidacion"}
 OPENING_RE = re.compile(r"saldo\s+final\s+del\s+per[ií]odo\s+anterior|saldo\s+(de\s+liquidaci[oó]n\s+)?(anterior|inicial|apertura|previo)|saldo\s+al\s+inicio|opening balance", re.I)
 CLOSING_RE = re.compile(r"saldo\s+(de\s+liquidaci[oó]n\s+)?(final|al\s+cierre|nuevo|al\s+corte)|total\s+saldo|closing balance", re.I)
 NOISE_RE = re.compile(r"p[aá]gina\s+\d|page\s+\d|^\d+\s*/\s*\d+$|continua|continúa|resumen\s+de\s+cuenta", re.I)
+CCY_RE = re.compile(r"d[oó]lar|usd|u\$s|pesos|\bars\b", re.I)
 CUT_RE = re.compile(r"\b(periodo\s+del|moneda(?:\s+nacional)?|p[aá]gina\s*\d|pagina\s+\d+\s+de)\b.*$", re.I)
 END_RE = re.compile(r"glosario|abreviaturas|total\s+de\s+movimientos|informaci[oó]n\s+fiscal|cuadro\s+resumen", re.I)
 TOL = 3.0
@@ -121,6 +122,7 @@ def parse_lines(lines, first_text="") -> Statement:
     cols = {}                      # kind -> (x0, x1) of header word
     raw, warnings = [], []
     opening = closing = None
+    sections, sec_start, ccy, sec_ccy = [], 0, None, None
     cur = None
     last_page = 0
     in_head = False
@@ -144,8 +146,14 @@ def parse_lines(lines, first_text="") -> Statement:
                 cur = None
             in_head = False
             continue
+        if d is None and CCY_RE.search(norm(text)):
+            ccy = "USD" if re.search(r"d[oó]lar|usd|u\$s", norm(text)) else "ARS" if re.search(r"pesos|\bars\b", norm(text)) else ccy
         if OPENING_RE.search(norm(text)) and amounts:
+            if len(raw) > sec_start:                     # a new account/currency block starts: close the previous one
+                sections.append({"opening": opening, "closing": closing, "raw": raw[sec_start:], "ccy": sec_ccy})
+                sec_start, closing = len(raw), None
             opening = parse_amount(amounts[-1]["text"], dec)
+            sec_ccy = ccy
             cur = None
             continue
         if CLOSING_RE.search(norm(text)) and amounts:
@@ -186,13 +194,26 @@ def parse_lines(lines, first_text="") -> Statement:
     for r in raw:
         if not r["cells"]:
             r["cells"] = {"unreadable": ""}          # dated row with no readable amount: keep it visible
-    txns, warns = _reconcile(raw, opening, dec)
-    warnings += warns
-    if opening is None and txns and txns[0].balance is not None:
-        opening = txns[0].balance - txns[0].amount
-    if closing is None and txns and txns[-1].balance is not None:
-        closing = txns[-1].balance
-    return Statement(bank, dec, opening, closing, txns, warnings)
+    sections.append({"opening": opening, "closing": closing, "raw": raw[sec_start:], "ccy": sec_ccy})
+    txns, summaries = [], []
+    for n, sec in enumerate(sections):
+        part, warns = _reconcile(sec["raw"], sec["opening"], dec)
+        warnings += [(f"[sección {n + 1}] " if len(sections) > 1 else "") + w for w in warns]
+        for t in part:
+            t.section, t.currency = n, sec["ccy"]
+        o, c = sec["opening"], sec["closing"]
+        if o is None and part and part[0].balance is not None:
+            o = part[0].balance - part[0].amount
+        if c is None and part and part[-1].balance is not None:
+            c = part[-1].balance
+        if c is not None and part and part[-1].balance is not None and c != part[-1].balance:
+            warnings.append(f"saldo final impreso {c} distinto del último saldo {part[-1].balance}" + (f" (sección {n + 1})" if len(sections) > 1 else ""))
+        summaries.append({"section": n, "currency": sec["ccy"], "opening": o, "closing": c, "rows": len(part)})
+        txns += part
+    opening, closing = summaries[0]["opening"], summaries[-1]["closing"]
+    st = Statement(bank, dec, opening, closing, txns, warnings)
+    st.sections = summaries
+    return st
 
 
 def _fix_years(raw, years):
@@ -284,7 +305,7 @@ def _reconcile(raw, opening, dec):
             amt = Decimal(0)
         if amt is None:
             continue
-        txns.append(Txn(r["date"], re.sub(r"\s+", " ", CUT_RE.sub("", r["desc"])).strip(), amt, bal, r["page"], flags, r.get("raw", "")))
+        txns.append(Txn(r["date"], re.sub(r"\s+", " ", CUT_RE.sub("", r["desc"])).strip(), amt, bal, r["page"], flags, raw=r.get("raw", "")))
         prev = bal if bal is not None else (prev + amt if prev is not None else None)
     # rows without their own balance are proven by the next checkpoint that matches
     pending = []

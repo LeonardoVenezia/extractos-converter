@@ -12,6 +12,8 @@ class Txn:
     balance: Optional[Decimal] = None
     page: int = 0
     flags: List[str] = field(default_factory=list)
+    section: int = 0
+    currency: Optional[str] = None
     raw: str = ""                   # visible text of the source line(s), for repair/audit
 
 
@@ -23,6 +25,7 @@ class Statement:
     closing: Optional[Decimal]
     txns: List[Txn]
     warnings: List[str] = field(default_factory=list)
+    sections: List[dict] = field(default_factory=list)
 
     @property
     def verified(self) -> bool:
