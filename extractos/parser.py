@@ -6,16 +6,17 @@ No network, no LLM: deterministic. Rows that cannot be proven are flagged, never
 """
 import re
 from collections import Counter
+from datetime import date
 from decimal import Decimal
 
 import pdfplumber
 
 from .banks import detect_bank, norm
 from .model import Statement, Txn
-from .numbers import guess_decimal_sep, looks_like_amount, parse_amount, parse_date
+from .numbers import MESES, guess_decimal_sep, looks_like_amount, parse_amount, parse_date
 
 KIND_WORDS = {
-    "date": {"fecha", "f.operacion", "fecha operacion", "f.valor"},
+    "date": {"dia", "fecha", "f.operacion", "fecha operacion", "f.valor"},
     "desc": {"descripcion", "concepto", "detalle", "movimiento", "movimientos", "referencia"},
     "debit": {"debito", "debitos", "cargo", "cargos", "retiro", "retiros", "egreso", "egresos",
               "salidas", "debe", "retiros/cargos"},
@@ -26,6 +27,7 @@ KIND_WORDS = {
     "balance_op": {"operacion"},            # BBVA-style: saldo operacion (ignored) vs liquidacion
 }
 KIND_WORDS["balance"] |= {"liquidacion"}
+_ALL_WORDS = set().union(*KIND_WORDS.values())
 OPENING_RE = re.compile(r"saldo\s+final\s+del\s+per[ií]odo\s+anterior|saldo\s+(de\s+liquidaci[oó]n\s+)?(anterior|inicial|apertura|previo)|saldo\s+al\s+inicio|opening balance", re.I)
 CLOSING_RE = re.compile(r"saldo\s+(de\s+liquidaci[oó]n\s+)?(final|al\s+cierre|nuevo|al\s+corte)|total\s+saldo|closing balance", re.I)
 NOISE_RE = re.compile(r"p[aá]gina\s+\d|page\s+\d|^\d+\s*/\s*\d+$|continua|continúa|resumen\s+de\s+cuenta", re.I)
@@ -68,13 +70,38 @@ def _merge_currency(words):
     return res
 
 
+def _period(text, year):
+    """(year, month) of the statement period for day-only date columns, or None."""
+    t = norm(text)
+    names = "|".join(sorted(MESES, key=len, reverse=True))
+    m = re.search(r"\b(" + names + r")\b\s*(?:de\s+)?(20\d{2})", t)
+    if m:
+        return int(m[2]), MESES[m[1]]
+    m = re.search(r"periodo\s+del\s+\d{1,2}/(\d{1,2})/(20\d{2})", t)
+    if m:
+        return int(m[2]), int(m[1])
+    return None
+
+
 def _header_kinds(words):
     kinds = {}
     for w in words:
         t = norm(w["text"]).strip(":.")
+        hit = False
         for k, vocab in KIND_WORDS.items():
             if t in vocab:
                 kinds.setdefault(k, w)
+                hit = True
+        if not hit and t.isalpha() and len(t) > 6:          # tight columns glue headers: 'DIACONCEPTO'
+            for a in sorted(_ALL_WORDS, key=len, reverse=True):
+                if t.startswith(a) and t[len(a):] in _ALL_WORDS:
+                    b, f = t[len(a):], len(a) / len(t)
+                    wid = w["x1"] - w["x0"]
+                    for part, x0, x1 in ((a, w["x0"], w["x0"] + wid * f), (b, w["x0"] + wid * f, w["x1"])):
+                        for k, vocab in KIND_WORDS.items():
+                            if part in vocab:
+                                kinds.setdefault(k, {**w, "text": part, "x0": x0, "x1": x1})
+                    break
     return kinds
 
 
@@ -117,6 +144,12 @@ def parse_lines(lines, first_text="") -> Statement:
     all_text = " ".join(w["text"] for _, ws in lines for w in ws)
     years = Counter(re.findall(r"\b(20\d{2})\b", all_text))
     year = int(years.most_common(1)[0][0]) if years else None
+    if year is None:                                  # '01-MAR-24', '04/03/24': two-digit year in a dated header
+        two = Counter(re.findall(r"\b\d{1,2}[-/](?:[a-z]{3}|\d{2})[-/](\d{2})\b", all_text.lower()))
+        if two:
+            year = 2000 + int(two.most_common(1)[0][0])
+    period = _period(all_text, year)
+    day_only, last_day = False, 0
     dec = guess_decimal_sep(w["text"] for _, ws in lines for w in ws if looks_like_amount(w["text"]))
 
     cols = {}                      # kind -> (x0, x1) of header word
@@ -134,6 +167,14 @@ def parse_lines(lines, first_text="") -> Statement:
         amounts = [w for w in ws if looks_like_amount(w["text"])]
         kinds = _header_kinds(ws)
         d, used = _first_date(ws, year)
+        if d is None and day_only and period and re.fullmatch(r"\d{1,2}", ws[0]["text"]) and 1 <= int(ws[0]["text"]) <= 31:
+            dd = int(ws[0]["text"])
+            if dd < last_day:
+                period = (period[0] + (period[1] == 12), period[1] % 12 + 1)
+            try:
+                d, used, last_day = date(period[0], period[1], dd), 1, dd
+            except ValueError:
+                pass
         noyear = d is not None and parse_date(" ".join(w["text"] for w in ws[:used]), None) is None
         if not amounts and d is None and len(kinds) >= 2 and ("balance" in kinds or "debit" in kinds
                                                              or "amount" in kinds or "credit" in kinds):
@@ -142,6 +183,8 @@ def parse_lines(lines, first_text="") -> Statement:
                 if k not in new and not any(abs(v[0] - n[0]) < 6 for n in new.values()):
                     new[k] = v
             cols = new
+            if any(norm(w["text"]).strip(":.") in ("dia", "diaconcepto") for w in ws):
+                day_only = True                        # 'DIA' column: day number only, month from the period header
             if cur is None or not cur.get("pending"):
                 cur = None
             in_head = False
@@ -152,7 +195,9 @@ def parse_lines(lines, first_text="") -> Statement:
             if len(raw) > sec_start:                     # a new account/currency block starts: close the previous one
                 sections.append({"opening": opening, "closing": closing, "raw": raw[sec_start:], "ccy": sec_ccy})
                 sec_start, closing = len(raw), None
-            opening = parse_amount(amounts[-1]["text"], dec)
+            opening = parse_amount(amounts[0 if len(amounts) > 1 and CLOSING_RE.search(norm(text)) else -1]["text"], dec)
+            if len(amounts) > 1 and CLOSING_RE.search(norm(text)):
+                closing = parse_amount(amounts[-1]["text"], dec)      # 'Saldo inicial X Saldo final Y' on one line
             sec_ccy = ccy
             cur = None
             continue

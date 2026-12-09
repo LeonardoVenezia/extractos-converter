@@ -346,3 +346,29 @@ def multi_statement(path):
         c.drawString(40, y, "SALDO FINAL"); c.drawRightString(560, y, fmt(bal, ",")); y -= 30
     c.save()
     return truth
+
+
+def dayonly_statement(path, glued=True):
+    """Invented layout: day-only date column, month from the period line, glued header, opening+closing on one line."""
+    c = canvas.Canvas(path, pagesize=A4)
+    W, H = A4
+    c.setFont("Helvetica-Bold", 12); c.drawString(40, H - 40, "BANCO NACIONAL DE FANTASIA")
+    c.setFont("Helvetica", 9)
+    c.drawString(40, H - 56, "del 01 al 31 de JULIO 2026")
+    c.drawString(40, H - 70, "Saldo inicial = $1,000.00   Saldo final = $1,450.00")
+    y = H - 100
+    c.setFont("Helvetica-Bold", 9)
+    if glued:
+        c.drawString(40, y, "DIACONCEPTO")
+    else:
+        c.drawString(40, y, "DIA"); c.drawString(80, y, "CONCEPTO")
+    c.drawRightString(380, y, "CARGOS"); c.drawRightString(450, y, "ABONOS"); c.drawRightString(530, y, "SALDO")
+    c.setFont("Helvetica", 9); y -= 16
+    for day, desc, cargo, abono, saldo in [("03", "DEPOSITO", "", "500.00", "1,500.00"),
+                                          ("11", "PAGO SERVICIO", "200.00", "", "1,300.00"),
+                                          ("28", "TRANSFERENCIA RECIBIDA", "", "150.00", "1,450.00")]:
+        c.drawString(40, y, day); c.drawString(80, y, desc)
+        if cargo: c.drawRightString(380, y, cargo)
+        if abono: c.drawRightString(450, y, abono)
+        c.drawRightString(530, y, saldo); y -= 14
+    c.save()

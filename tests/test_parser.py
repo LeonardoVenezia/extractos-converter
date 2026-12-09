@@ -226,3 +226,17 @@ class Exports(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DayOnly(unittest.TestCase):
+    def _run(self, glued):
+        d = tempfile.mkdtemp(); p = os.path.join(d, "a.pdf"); F.dayonly_statement(p, glued)
+        return parse_pdf(p)
+    def test_glued_and_plain_header(self):
+        for glued in (True, False):
+            st = self._run(glued)
+            self.assertTrue(st.verified, glued)
+            self.assertEqual([str(t.date) for t in st.txns], ["2026-07-03", "2026-07-11", "2026-07-28"])
+            self.assertEqual(str(st.closing), "1450.00")
+    def test_nacional_is_not_nacion(self):
+        self.assertNotEqual(self._run(False).bank, "Nación")
