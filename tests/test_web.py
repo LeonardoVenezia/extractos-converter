@@ -35,6 +35,10 @@ class Web(unittest.TestCase):
         self.assertEqual(len(r.read().decode().strip().splitlines()), 13)
         r = post(self.url, self.pdf, "xlsx")
         self.assertEqual(r.read()[:2], b"PK")
+    def test_ofx_qif_split(self):
+        self.assertIn(b"<OFX>", post(self.url, self.pdf, "ofx").read())
+        self.assertIn(b"!Type:Bank", post(self.url, self.pdf, "qif").read())
+        self.assertGreater(len(post(self.url, self.pdf, "csvsplit").read()), 50)
     def test_rejects_non_pdf(self):
         self.assertEqual(post(self.url, b"hola").code, 400)
     def test_page_limit(self):

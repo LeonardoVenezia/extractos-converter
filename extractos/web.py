@@ -12,7 +12,7 @@ from email.parser import BytesParser
 from email.policy import default as _policy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from .export import to_csv, to_xlsx
+from .export import to_csv, to_csv_split, to_ofx, to_qif, to_xlsx
 from .parser import parse_pdf
 
 MAX_BYTES = int(float(os.environ.get("MAX_MB", "10")) * 1024 * 1024)
@@ -27,6 +27,9 @@ FORM = """<!doctype html><meta charset=utf-8><title>Extractos a CSV/Excel</title
 <p><input type=file name=pdf accept=application/pdf required>
 <p><label><input type=radio name=fmt value=csv checked> CSV</label>
 <label><input type=radio name=fmt value=xlsx> Excel</label>
+<label><input type=radio name=fmt value=csvsplit> CSV débito/crédito</label>
+<label><input type=radio name=fmt value=ofx> OFX</label>
+<label><input type=radio name=fmt value=qif> QIF</label>
 <p><button>Convertir</button></form>
 <p style="color:#555;font-size:.9em">Se procesa y se descarta en el momento. Máx. %d MB y %d páginas por archivo.
 Cada fila se prueba contra el saldo impreso; las que no cuadran quedan marcadas.</p>"""
@@ -58,7 +61,7 @@ def extract_upload(headers, body: bytes):
             pdf = part.get_payload(decode=True)
         elif name == "fmt":
             fmt = (part.get_payload(decode=True) or b"csv").decode().strip()
-    return pdf, ("xlsx" if fmt == "xlsx" else "csv")
+    return pdf, (fmt if fmt in ("xlsx", "csvsplit", "ofx", "qif") else "csv")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -115,6 +118,15 @@ class Handler(BaseHTTPRequestHandler):
                     data = fh.read()
                 return self._send(200, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", data,
                                   {"Content-Disposition": 'attachment; filename="extracto.xlsx"', **note})
+            if fmt == "csvsplit":
+                return self._send(200, "text/csv; charset=utf-8", to_csv_split(st).encode(),
+                                  {"Content-Disposition": 'attachment; filename="extracto_split.csv"', **note})
+            if fmt == "ofx":
+                return self._send(200, "application/x-ofx", to_ofx(st).encode(),
+                                  {"Content-Disposition": 'attachment; filename="extracto.ofx"', **note})
+            if fmt == "qif":
+                return self._send(200, "application/qif", to_qif(st).encode(),
+                                  {"Content-Disposition": 'attachment; filename="extracto.qif"', **note})
             return self._send(200, "text/csv; charset=utf-8", to_csv(st).encode(),
                               {"Content-Disposition": 'attachment; filename="extracto.csv"', **note})
 
