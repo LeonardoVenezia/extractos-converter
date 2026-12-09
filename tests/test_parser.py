@@ -267,3 +267,11 @@ class Sections(unittest.TestCase):
     def test_wrong_total_is_not_verified(self):
         st = self._run(total_out="451,00")
         self.assertFalse(st.verified)
+
+
+class Cli(unittest.TestCase):
+    def test_not_a_pdf_is_a_clean_error(self):
+        from extractos.__main__ import main
+        d = tempfile.mkdtemp(); p = os.path.join(d, "x.pdf"); open(p, "w").write("<html>no</html>")
+        self.assertEqual(main([p]), 1)
+        self.assertEqual(main([os.path.join(d, "missing.pdf")]), 1)

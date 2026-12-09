@@ -13,7 +13,21 @@ def main(argv=None):
     ap.add_argument("--password")
     ap.add_argument("--repair", choices=["gemini"], help="reparar filas que no cuadran con Gemini (GEMINI_API_KEY o GEMINI_API_KEY_FILE)")
     a = ap.parse_args(argv)
-    st = parse_pdf(a.pdf, a.password)
+    try:
+        with open(a.pdf, "rb") as fh:
+            head = fh.read(5)
+    except OSError as e:
+        print(f"ERROR: no pude abrir {a.pdf}: {e.strerror}", file=sys.stderr)
+        return 1
+    if not head.startswith(b"%PDF"):
+        print("ERROR: el archivo no es un PDF", file=sys.stderr)
+        return 1
+    try:
+        st = parse_pdf(a.pdf, a.password)
+    except Exception as e:
+        hint = " (¿protegido con clave? usá --password)" if "assword" in type(e).__name__ + str(e) else ""
+        print(f"ERROR: no pude leer el PDF: {type(e).__name__}{hint}", file=sys.stderr)
+        return 1
     if a.repair and not st.verified:
         from .llm import gemini_ask
         from .repair import repair
