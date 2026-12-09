@@ -24,5 +24,7 @@ Tests: `python -m unittest` (usan PDFs sintéticos con datos inventados).
 Varias cuentas/monedas en un PDF (cada bloque con su "saldo anterior"): se prueban por separado; el CSV agrega `moneda` (ARS/USD si el encabezado lo dice) y `seccion`. Si el saldo final impreso no coincide con el último saldo, no se da por verificado.
 Tarjetas de crédito (sin saldo corriente): se leen los movimientos pero quedan `sin_prueba` y nunca "verificado" (el signo de los pagos queda como `sign_inferred`).
 Fechas sin año: toman el año del documento; si los meses retroceden 6+ (dic→ene) el año avanza desde ahí (con un solo año en el documento se asume que es el año final/de emisión). Extractos en orden descendente no se ajustan.
+Sin columna de saldo, con el signo dado por el encabezado de sección (Depósitos / Retiros): solo se da por verificado si la suma de cada sección coincide con el total impreso. Fechas mes/día (12/31) se detectan solas. Fechas con solo el día usan el mes del período; encabezados pegados ("DIACONCEPTO") y en inglés se reconocen.
+Muestras públicas ficticias usadas solo en local (no están en el repo): 9 PDFs mexicanos/españoles sintéticos verifican; 3 de ledgerdrop.tekiba.app con CSV de respuestas: 14/14, 80/80 y 80/80 filas exactas (fecha y monto). Eso prueba el motor, no el soporte de ningún banco real.
 Prototipo del motor. Probado solo con PDFs sintéticos. Falta: extractos reales anonimizados por banco, perfiles por banco,
 fallback con LLM local para la "última milla", frontend web, límites por página.
