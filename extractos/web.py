@@ -6,6 +6,7 @@ Limits (configurable by env): MAX_MB (default 10), MAX_PAGES (default 10), DAILY
 import io
 import os
 import tempfile
+import threading
 import time
 from collections import defaultdict
 from email.parser import BytesParser
@@ -18,6 +19,8 @@ from .parser import parse_pdf
 MAX_BYTES = int(float(os.environ.get("MAX_MB", "10")) * 1024 * 1024)
 MAX_PAGES = int(os.environ.get("MAX_PAGES", "10"))
 DAILY_PAGES = int(os.environ.get("DAILY_PAGES", "30"))
+MAX_CONCURRENT = int(os.environ.get("MAX_CONCURRENT", "2"))
+_slots = threading.BoundedSemaphore(MAX_CONCURRENT)   # OCR/parse is CPU heavy: refuse instead of queueing forever
 _usage = defaultdict(list)           # client -> [(ts, pages)]
 
 FORM = """<!doctype html><meta charset=utf-8><title>Extractos a CSV/Excel</title>
@@ -100,8 +103,16 @@ class Handler(BaseHTTPRequestHandler):
             return self._err(400, "No pude abrir el PDF (¿está protegido con clave?).")
         if pages > MAX_PAGES:
             return self._err(413, f"Máximo {MAX_PAGES} páginas por archivo (este tiene {pages}).")
-        if not allowed(self.client_address[0], pages):
-            return self._err(429, "Llegaste al límite diario de páginas.")
+        if not _slots.acquire(blocking=False):
+            return self._err(503, "Hay muchas conversiones en curso. Probá de nuevo en un minuto.")
+        try:
+            if not allowed(self.client_address[0], pages):
+                return self._err(429, "Llegaste al límite diario de páginas.")
+            return self._convert(pdf, fmt)
+        finally:
+            _slots.release()
+
+    def _convert(self, pdf, fmt):
         with tempfile.TemporaryDirectory() as d:
             src = os.path.join(d, "in.pdf")
             with open(src, "wb") as f:

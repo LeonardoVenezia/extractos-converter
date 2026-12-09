@@ -39,6 +39,11 @@ class Web(unittest.TestCase):
         self.assertIn(b"<OFX>", post(self.url, self.pdf, "ofx").read())
         self.assertIn(b"!Type:Bank", post(self.url, self.pdf, "qif").read())
         self.assertGreater(len(post(self.url, self.pdf, "csvsplit").read()), 50)
+    def test_busy(self):
+        old = web._slots; web._slots = threading.BoundedSemaphore(1); web._slots.acquire()
+        try: self.assertEqual(post(self.url, self.pdf).code, 503)
+        finally: web._slots = old
+        self.assertEqual(post(self.url, self.pdf).status, 200)
     def test_rejects_non_pdf(self):
         self.assertEqual(post(self.url, b"hola").code, 400)
     def test_page_limit(self):
