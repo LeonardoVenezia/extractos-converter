@@ -36,7 +36,7 @@ KIND_WORDS["amount"] |= {"amount"}
 _ALL_WORDS = set().union(*KIND_WORDS.values())
 OPENING_RE = re.compile(r"saldo\s+final\s+del\s+per[ií]odo\s+anterior|saldo\s+(de\s+liquidaci[oó]n\s+)?(anterior|inicial|apertura|previo)|saldo\s+al\s+inicio|opening\s+balance|balance\s+(brought|carried)\s+forward|previous\s+balance|beginning\s+balance", re.I)
 CLOSING_RE = re.compile(r"saldo\s+(de\s+liquidaci[oó]n\s+)?(final|al\s+cierre|nuevo|al\s+corte)|total\s+saldo|closing\s+balance|ending\s+balance", re.I)
-NOISE_RE = re.compile(r"p[aá]gina\s+\d|page\s+\d|^\d+\s*/\s*\d+$|continua|continúa|resumen\s+de\s+cuenta", re.I)
+NOISE_RE = re.compile(r"p[aá]gina\s+\d|page\s+\d|^\d+\s*/\s*\d+$|contin[uú][aáe]|contin[uú]ed|resumen\s+de\s+cuenta", re.I)
 CCY_RE = re.compile(r"d[oó]lar|usd|u\$s|pesos|\bars\b", re.I)
 CUT_RE = re.compile(r"\b(periodo\s+del|moneda(?:\s+nacional)?|p[aá]gina\s*\d|pagina\s+\d+\s+de)\b.*$", re.I)
 SEC_IN_RE = re.compile(r"^\W*(dep[oó]sitos|abonos|ingresos|cr[eé]ditos|deposits|credits|payments? received)\b(?!.*(total|saldo))", re.I)
@@ -148,6 +148,18 @@ def parse_pdf(path: str, password: str = None, ocr: bool = True) -> Statement:
     return st
 
 
+def _repeated_non_txn_lines(lines, year, mdy) -> set:
+    """Lines with no date and no amount that repeat on two or more pages are running headers/footers."""
+    pages = {}
+    for pno, ws in lines:
+        if any(looks_like_amount(w["text"]) for w in ws) or _first_date(ws, year, mdy)[0] is not None:
+            continue
+        t = norm(" ".join(w["text"] for w in ws)).strip()
+        if t and len(t) <= 90:
+            pages.setdefault(t, set()).add(pno)
+    return {t for t, p in pages.items() if len(p) >= 2}
+
+
 def parse_lines(lines, first_text="") -> Statement:
     bank = detect_bank(first_text)
     all_text = " ".join(w["text"] for _, ws in lines for w in ws)
@@ -171,6 +183,7 @@ def parse_lines(lines, first_text="") -> Statement:
     cur = None
     last_page = 0
     in_head = False
+    repeated = _repeated_non_txn_lines(lines, year, mdy)     # page footers/running headers are never a description
     for pno, ws in lines:
         if pno != last_page:
             last_page, in_head = pno, True      # page header: skip until the column header or a dated row
@@ -178,6 +191,7 @@ def parse_lines(lines, first_text="") -> Statement:
         text = " ".join(w["text"] for w in ws)
         amounts = [w for w in ws if looks_like_amount(w["text"])]
         kinds = _header_kinds(ws)
+        noise = bool(NOISE_RE.search(norm(text))) or norm(text).strip() in repeated
         d, used = _first_date(ws, year, mdy)
         if d is None and day_only and period and re.fullmatch(r"\d{1,2}", ws[0]["text"]) and 1 <= int(ws[0]["text"]) <= 31:
             dd = int(ws[0]["text"])
@@ -247,14 +261,14 @@ def parse_lines(lines, first_text="") -> Statement:
             cells = _assign(am, cols, dec)
             cur = {"date": d, "desc": desc, "cells": cells, "page": pno, "raw": text, "noyear": noyear, "sec_sign": sec_sign, "grp": grp}
             raw.append(cur)
-        elif cur is not None and not NOISE_RE.search(norm(text)):
+        elif cur is not None and not noise:
             if amounts and cur.get("pending"):
                 cur["cells"] = _assign(amounts, cols, dec)
                 cur.pop("pending")
                 cur["desc"] += " " + " ".join(w["text"] for w in ws if w not in amounts)
             elif not amounts and not kinds:
                 cur["desc"] += " " + text
-        elif NOISE_RE.search(norm(text)) and cur is not None and not cur.get("pending"):
+        elif noise and cur is not None and not cur.get("pending"):
             cur = None
 
     _fix_years(raw, years)

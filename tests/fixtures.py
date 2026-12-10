@@ -411,3 +411,43 @@ def sections_statement(path, total_out="450,00"):
     block("DEPOSITOS Y ABONOS", [("12/07", "SUELDO", "1.000,00"), ("01/03", "INTERESES", "50,00")], "Total depositos y abonos", "1.050,00")
     block("RETIROS Y CARGOS", [("12/08", "SUPERMERCADO", "300,00"), ("12/20", "SERVICIOS", "150,00")], "Total retiros y cargos", total_out)
     c.save()
+
+
+def footer_statement(path, footer="Member FDIC - Electronic statement"):
+    """Invented: a running footer line and 'Continued on next page' at the bottom of every page."""
+    c = canvas.Canvas(path, pagesize=A4)
+    W, H = A4
+    bal = D("1000.00"); opening = bal
+    rows = [("10/01/2026", "SHOP A", D("-10.00")), ("10/02/2026", "SHOP B", D("-20.00")),
+            ("10/03/2026", "SALARY", D("500.00")), ("10/04/2026", "SHOP C", D("-30.00")),
+            ("10/05/2026", "SHOP D", D("-40.00"))]
+    truth = []
+    per_page = 3
+    y = None
+    for i, (ds, desc, amt) in enumerate(rows):
+        if i % per_page == 0:
+            if i:
+                c.setFont("Helvetica", 7)
+                c.drawString(40, 60, footer)
+                c.drawString(40, 45, "Continued on next page")
+                c.drawString(40, 30, "Pagina %d" % (1 + i // per_page))
+                c.showPage()
+            c.setFont("Helvetica-Bold", 12); c.drawString(40, H - 40, "FANTASY BANK")
+            c.setFont("Helvetica-Bold", 9); y = H - 90
+            c.drawString(40, y, "Date"); c.drawString(110, y, "Description")
+            c.drawRightString(450, y, "Amount"); c.drawRightString(530, y, "Balance")
+            c.setFont("Helvetica", 9); y -= 16
+            if not i:
+                c.drawString(110, y, "BEGINNING BALANCE"); c.drawRightString(530, y, fmt(opening, "."))
+                y -= 14
+        bal += amt
+        c.drawString(40, y, ds); c.drawString(110, y, desc)
+        c.drawRightString(450, y, fmt(amt, ".")); c.drawRightString(530, y, fmt(bal, "."))
+        y -= 14
+        truth.append((ds, desc, amt, bal))
+    c.setFont("Helvetica", 7)
+    c.drawString(40, 60, footer)
+    c.drawString(40, 45, "Continued on next page")
+    c.drawString(40, 30, "Pagina 2")
+    c.save()
+    return truth, opening

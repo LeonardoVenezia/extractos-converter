@@ -269,6 +269,23 @@ class Sections(unittest.TestCase):
         self.assertFalse(st.verified)
 
 
+class Footers(unittest.TestCase):
+    def _run(self, **kw):
+        d = tempfile.mkdtemp(); p = os.path.join(d, "a.pdf"); truth, opening = F.footer_statement(p, **kw)
+        return parse_pdf(p), truth, opening
+    def test_running_footer_is_not_part_of_the_description(self):
+        st, truth, opening = self._run()
+        self.assertTrue(st.verified, st.warnings)
+        self.assertEqual(len(st.txns), len(truth))
+        self.assertEqual([t.description for t in st.txns], [desc for _, desc, _, _ in truth])
+        self.assertEqual([t.amount for t in st.txns], [amt for _, _, amt, _ in truth])
+        self.assertTrue(len({t.page for t in st.txns}) > 1)
+    def test_a_line_repeated_on_two_pages_is_dropped_even_if_it_is_not_a_known_word(self):
+        st, truth, _ = self._run(footer="Su consulta al 0800-000-0000")
+        self.assertTrue(st.verified, st.warnings)
+        self.assertEqual([t.description for t in st.txns], [desc for _, desc, _, _ in truth])
+
+
 class Cli(unittest.TestCase):
     def test_not_a_pdf_is_a_clean_error(self):
         from extractos.__main__ import main
