@@ -13,7 +13,8 @@ import pdfplumber
 
 from .banks import detect_bank, norm
 from .model import Statement, Txn
-from .numbers import MESES, guess_decimal_sep, looks_like_amount, parse_amount, parse_date
+from .numbers import (INT_AMOUNT_RE, MESES, as_decimal_amount, guess_decimal_sep, looks_like_amount,
+                      parse_amount, parse_date)
 
 KIND_WORDS = {
     "date": {"dia", "fecha", "f.operacion", "fecha operacion", "f.valor"},
@@ -27,8 +28,17 @@ KIND_WORDS = {
     "balance_op": {"operacion"},            # BBVA-style: saldo operacion (ignored) vs liquidacion
 }
 KIND_WORDS["balance"] |= {"liquidacion"}
-KIND_WORDS["date"] |= {"date"}                      # English headings (Spanish-speaking banks' bilingual statements)
-KIND_WORDS["desc"] |= {"description", "details", "particulars"}
+KIND_WORDS["date"] |= {"date", "datum", "日付", "取引日"}              # English/Dutch headings (bilingual statements)
+KIND_WORDS["desc"] |= {"description", "details", "particulars", "narrative", "libelle", "libellé", "摘要", "内容", "詳細",
+                       "omschrijving", "verwendungszweck", "descrizione", "historico", "histórico"}
+KIND_WORDS["amount"] |= {"bedrag", "montant", "betrag", "金額", "取引金額"}
+KIND_WORDS["balance"] |= {"差引残高", "残高"}
+KIND_WORDS["debit"] |= {"お支払金額", "出金", "お引出し", "opname", "af"}
+KIND_WORDS["credit"] |= {"お預り金額", "入金", "お預入れ", "bij", "bijschrijving"}
+MULTI_WORDS = {                                       # two-word headings ('Paid out', 'Payment details')
+    "paid out": "debit", "paid in": "credit", "money out": "debit", "money in": "credit",
+    "payment details": "desc", "post date": "date", "trans date": "date", "transaction date": "date",
+}
 KIND_WORDS["debit"] |= {"debit", "debits", "withdrawal", "withdrawals", "withdrawal(-)"}
 KIND_WORDS["credit"] |= {"credit", "credits", "deposit", "deposits", "deposit(+)"}
 KIND_WORDS["balance"] |= {"balance"}
@@ -43,6 +53,10 @@ SEC_IN_RE = re.compile(r"^\W*(dep[oó]sitos|abonos|ingresos|cr[eé]ditos|deposit
 SEC_OUT_RE = re.compile(r"^\W*(retiros|cargos|d[eé]bitos|egresos|withdrawals|debits|pagos|purchases|compras)\b(?!.*(total|saldo))", re.I)
 TOTAL_RE = re.compile(r"^\W*total", re.I)
 END_RE = re.compile(r"glosario|abreviaturas|total\s+de\s+movimientos|informaci[oó]n\s+fiscal|cuadro\s+resumen", re.I)
+PERIOD_RANGE_RE = re.compile(
+    r"(?:\b\d{1,2}\s+[a-z]{3,10}\.?|\b[a-z]{3,10}\.?\s+\d{1,2})(?:,?\s+20\d{2})?\s+"
+    r"(?:-|–|—|to|al|hasta|au|tot)\s+"
+    r"(?:\d{1,2}\s+[a-z]{3,10}\.?|[a-z]{3,10}\.?\s+\d{1,2})\b", re.I)
 TOL = 3.0
 
 
@@ -79,6 +93,25 @@ def _merge_currency(words):
     return res
 
 
+def _merge_number_parts(words):
+    """'1' '554,17' (space thousands separator) and '-' '$936.67' as separate words -> one token."""
+    res, i = [], 0
+    while i < len(words):
+        w = words[i]
+        if i + 1 < len(words):
+            n = words[i + 1]
+            gap = n["x0"] - w["x1"]
+            joined = w["text"] + (" " if w["text"].isdigit() else "") + n["text"]
+            if gap <= 3.5 and (re.fullmatch(r"\d{1,3}", w["text"]) or w["text"] in ("-", "+")) \
+                    and looks_like_amount(joined) and not looks_like_amount(w["text"]):
+                res.append({**w, "text": joined, "x1": n["x1"]})
+                i += 2
+                continue
+        res.append(w)
+        i += 1
+    return res
+
+
 def _period(text, year):
     """(year, month) of the statement period for day-only date columns, or None."""
     t = norm(text)
@@ -94,12 +127,17 @@ def _period(text, year):
 
 def _header_kinds(words):
     kinds = {}
-    for w in words:
+    for i, w in enumerate(words):
         t = norm(w["text"]).strip(":.")
         hit = False
         for k, vocab in KIND_WORDS.items():
             if t in vocab:
                 kinds.setdefault(k, w)
+                hit = True
+        if not hit and i + 1 < len(words):
+            pair = norm(w["text"] + " " + words[i + 1]["text"]).strip(":.")
+            if pair in MULTI_WORDS:
+                kinds.setdefault(MULTI_WORDS[pair], {**w, "text": pair, "x1": words[i + 1]["x1"]})
                 hit = True
         if not hit and t.isalpha() and len(t) > 6:          # tight columns glue headers: 'DIACONCEPTO'
             for a in sorted(_ALL_WORDS, key=len, reverse=True):
@@ -122,8 +160,9 @@ def _first_date(words, year, mdy=False):
     if d and not looks_like_amount(words[0]["text"]):
         return d, 1
     if len(words) > 1:
-        d = parse_date(words[0]["text"] + " " + words[1]["text"], year)
-        if d and words[0]["text"].isdigit():
+        joined = words[0]["text"] + " " + words[1]["text"]
+        d = parse_date(joined, year)
+        if d and not looks_like_amount(joined):
             return d, 2
     return None, 0
 
@@ -146,6 +185,18 @@ def parse_pdf(path: str, password: str = None, ocr: bool = True) -> Statement:
     if scanned:
         st.warnings.append("PDF escaneado: leído por OCR, revisar descripciones")
     return st
+
+
+def _whole_number_amounts(lines) -> bool:
+    """True when the statement prints amounts without decimals ('194,453'), as JPY/KRW/CLP statements do."""
+    decimals = whole = 0
+    for _, ws in lines:
+        for w in ws:
+            if looks_like_amount(w["text"]):
+                decimals += 1
+            elif INT_AMOUNT_RE.match(w["text"]):
+                whole += 1
+    return decimals == 0 and whole >= 3
 
 
 def _repeated_non_txn_lines(lines, year, mdy) -> set:
@@ -174,6 +225,9 @@ def parse_lines(lines, first_text="") -> Statement:
     mdy = bool(pairs) and all(a <= 12 for a, b in pairs) and any(b > 12 for a, b in pairs)   # 12/31 can only be month-first
     sec_sign, grp, totals = 0, 0, {}
     day_only, last_day = False, 0
+    if _whole_number_amounts(lines):                 # JPY/KRW/CLP style: no decimals anywhere
+        lines = [(pno, [{**w, "text": as_decimal_amount(w["text"])} if INT_AMOUNT_RE.match(w["text"]) else w
+                        for w in ws]) for pno, ws in lines]
     dec = guess_decimal_sep(w["text"] for _, ws in lines for w in ws if looks_like_amount(w["text"]))
 
     cols = {}                      # kind -> (x0, x1) of header word
@@ -187,7 +241,7 @@ def parse_lines(lines, first_text="") -> Statement:
     for pno, ws in lines:
         if pno != last_page:
             last_page, in_head = pno, True      # page header: skip until the column header or a dated row
-        ws = _merge_currency(ws)
+        ws = _merge_number_parts(_merge_currency(ws))
         text = " ".join(w["text"] for w in ws)
         amounts = [w for w in ws if looks_like_amount(w["text"])]
         kinds = _header_kinds(ws)
@@ -201,6 +255,9 @@ def parse_lines(lines, first_text="") -> Statement:
                 d, used, last_day = date(period[0], period[1], dd), 1, dd
             except ValueError:
                 pass
+        if d is not None and PERIOD_RANGE_RE.search(norm(text)):
+            cur = None                                   # '1 June 2026 to 30 June 2026': a period line, not a movement
+            continue
         noyear = d is not None and parse_date(" ".join(w["text"] for w in ws[:used]), None, mdy) is None
         if not amounts and d is None and len(kinds) >= 2 and ("balance" in kinds or "debit" in kinds
                                                              or "amount" in kinds or "credit" in kinds):
@@ -253,12 +310,18 @@ def parse_lines(lines, first_text="") -> Statement:
             if rest and parse_date(rest[0]["text"], year, mdy) and not looks_like_amount(rest[0]["text"]):
                 rest = rest[1:]                       # value date column: keep operation date only
             am = [w for w in rest if looks_like_amount(w["text"])]
-            desc = CUT_RE.sub("", " ".join(w["text"] for w in rest if w not in am)).strip()
+            marker = _dr_marker(rest, cols)
+            marks = {id(w) for w in rest if marker and w["text"].strip().upper() in ("D", "DR", "CR")}
+            desc = CUT_RE.sub("", " ".join(w["text"] for w in rest if w not in am and id(w) not in marks)).strip()
             if not am:
                 cur = {"date": d, "desc": desc, "cells": {}, "page": pno, "pending": True, "raw": text, "noyear": noyear, "sec_sign": sec_sign, "grp": grp}
                 raw.append(cur)
                 continue
             cells = _assign(am, cols, dec)
+            if marker and "balance" in cells:
+                v = parse_amount(cells["balance"], dec)
+                if (v < 0) != (marker < 0):
+                    cells["balance"] = ("-" + cells["balance"].lstrip("-+")) if marker < 0 else cells["balance"].lstrip("-+")
             cur = {"date": d, "desc": desc, "cells": cells, "page": pno, "raw": text, "noyear": noyear, "sec_sign": sec_sign, "grp": grp}
             raw.append(cur)
         elif cur is not None and not noise:
@@ -300,10 +363,31 @@ def parse_lines(lines, first_text="") -> Statement:
             for t in rows:
                 t.flags.append("sin_prueba")
             warnings.append("sección sin total impreso que cuadre con la suma de sus filas" if g in totals else "sección sin total impreso: signos no verificables")
+    _card_signs(txns, all_text, cols, warnings)
     opening, closing = summaries[0]["opening"], summaries[-1]["closing"]
     st = Statement(bank, dec, opening, closing, txns, warnings)
     st.sections = summaries
     return st
+
+
+CARD_RE = re.compile(r"tarjeta\s+de\s+cr[eé]dito|resumen\s+de\s+tarjeta|credit\s+card|card\s+statement|"
+                      r"mastercard|american\s+express|\bamex\b|\bvisa\b|previous\s+balance", re.I)
+
+
+def _card_signs(txns, all_text, cols, warnings):
+    """A credit card statement prints charges as money owed. When most amounts are printed without a sign the
+    statement uses the 'charges positive' convention, so every amount is flipped and the rows say so."""
+    if "balance" in cols or not txns or not CARD_RE.search(norm(all_text)):
+        return
+    pos = sum(1 for t in txns if t.amount > 0)
+    neg = sum(1 for t in txns if t.amount < 0)
+    if pos <= neg:
+        return                                            # charges already come out negative: nothing to flip
+    for t in txns:
+        t.amount = -t.amount
+        t.flags.append("signo_convencion_tarjeta")
+    warnings.append("tarjeta de crédito: los importes venían con los consumos en positivo, se invirtió el signo "
+                    "(sin saldo corriente, sin verificar)")
 
 
 def _fix_years(raw, years):
@@ -364,6 +448,20 @@ def _assign(am, cols, dec):
     else:
         cells["amount"] = am[0]["text"]
     return cells
+
+
+def _dr_marker(ws, cols):
+    """A lone 'D'/'DR' (or 'CR') right of the balance column: the printed balance is a debit (negative) balance."""
+    bal = cols.get("balance")
+    if not bal:
+        return 0
+    for w in ws:
+        t = w["text"].strip().upper()
+        if w["x0"] >= bal[0] + 8 and t in ("D", "DR"):
+            return -1
+        if w["x0"] >= bal[0] + 8 and t == "CR":
+            return 1
+    return 0
 
 
 def _reconcile(raw, opening, dec):

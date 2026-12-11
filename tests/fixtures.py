@@ -451,3 +451,80 @@ def footer_statement(path, footer="Member FDIC - Electronic statement"):
     c.drawString(40, 30, "Pagina 2")
     c.save()
     return truth, opening
+
+
+def uk_like_statement(path):
+    """Invented: 'Paid out'/'Paid in' columns, a period line, and 'D' marking an overdrawn (debit) balance."""
+    c = canvas.Canvas(path, pagesize=A4)
+    W, H = A4
+    c.setFont("Helvetica-Bold", 12); c.drawString(40, H - 40, "FANTASY BANK plc - Current account")
+    c.setFont("Helvetica", 8); c.drawString(40, H - 56, "1 June 2026 to 30 June 2026")
+    y = H - 90; c.setFont("Helvetica-Bold", 9)
+    for t, x in [("Date", 40), ("Payment details", 95), ("Paid out", 364), ("Paid in", 450), ("Balance", 525)]:
+        c.drawString(x, y, t)
+    c.setFont("Helvetica", 9); y -= 16
+    c.drawString(40, y, "01 Jun"); c.drawString(95, y, "BALANCE BROUGHT FORWARD"); c.drawRightString(560, y, "2,450.10"); y -= 14
+    bal = D("2450.10")
+    truth = []
+    for d, desc, amt in [("01 Jun", "PHARMACY", D("-1784.82")), ("01 Jun", "CITY TRANSIT", D("-1740.34")),
+                         ("02 Jun", "PAYROLL ACME LTD", D("2383.49")), ("03 Jun", "GROCERY MART", D("-365.31"))]:
+        bal += amt
+        c.drawString(40, y, d); c.drawString(95, y, desc)
+        if amt < 0:
+            c.drawRightString(400, y, fmt(-amt, "."))
+        else:
+            c.drawRightString(480, y, fmt(amt, "."))
+        c.drawRightString(560, y, fmt(abs(bal), "."))
+        if bal < 0:
+            c.drawString(570, y, "D")
+        y -= 14
+        truth.append((d, desc, amt, bal))
+    c.save()
+    return truth, D("2450.10")
+
+
+def fr_like_statement(path):
+    """Invented: French headings, space as thousands separator ('1 554,17'), debit/credit columns."""
+    c = canvas.Canvas(path, pagesize=A4)
+    W, H = A4
+    c.setFont("Helvetica-Bold", 12); c.drawString(40, H - 40, "Banque Exemple - Relevé de compte")
+    y = H - 80; c.setFont("Helvetica-Bold", 9)
+    for t, x in [("Date", 40), ("Libellé", 105), ("Débit", 400), ("Crédit", 500)]:
+        c.drawString(x, y, t)
+    c.setFont("Helvetica", 9); y -= 16
+    truth = []
+    for d, desc, amt in [("01/02/2026", "CITY TRANSIT", D("-1554.17")), ("02/02/2026", "TRANSFER FROM SAVINGS", D("685.18")),
+                         ("03/02/2026", "PHARMACY", D("-2129.24"))]:
+        c.drawString(40, y, d); c.drawString(105, y, desc)
+        s = fmt(abs(amt), ",")                     # 1 554,17
+        s = s.replace(".", " ")
+        if amt < 0:
+            c.drawRightString(470, y, s)
+        else:
+            c.drawRightString(545, y, s)
+        y -= 14
+        truth.append((d, desc, amt))
+    c.save()
+    return truth
+
+
+def us_card_statement(path):
+    """Invented: credit card with charges printed positive and the payment negative (US convention)."""
+    c = canvas.Canvas(path, pagesize=A4)
+    W, H = A4
+    c.setFont("Helvetica-Bold", 12); c.drawString(40, H - 40, "Example Card Services - Credit card statement")
+    c.setFont("Helvetica", 8); c.drawString(40, H - 56, "Statement period 08/2026 - Previous Balance $1,204.18")
+    y = H - 90; c.setFont("Helvetica-Bold", 9)
+    for t, x in [("Post Date", 40), ("Description", 185), ("Amount", 520)]:
+        c.drawString(x, y, t)
+    c.setFont("Helvetica", 9); y -= 16
+    truth = []
+    for d, desc, amt in [("08/01", "CITY TRANSIT", D("-1734.00")), ("08/02", "GROCERY MART", D("-813.14")),
+                         ("08/03", "TRANSFER FROM SAVINGS", D("1058.78"))]:
+        c.drawString(40, y, d); c.drawString(185, y, desc)
+        v = -amt                                        # printed the other way round: charges positive
+        c.drawRightString(560, y, ("-" if v < 0 else "") + fmt(abs(v), "."))
+        y -= 14
+        truth.append((d, desc, amt))
+    c.save()
+    return truth

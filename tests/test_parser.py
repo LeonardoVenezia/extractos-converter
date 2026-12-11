@@ -286,6 +286,59 @@ class Footers(unittest.TestCase):
         self.assertEqual([t.description for t in st.txns], [desc for _, desc, _, _ in truth])
 
 
+class Locales(unittest.TestCase):
+    def test_month_names_in_several_languages_and_orders(self):
+        from extractos.numbers import parse_date
+        self.assertEqual(str(parse_date("Mar 1", 2026)), "2026-03-01")      # month first
+        self.assertEqual(str(parse_date("1 mei", 2026)), "2026-05-01")      # Dutch
+        self.assertEqual(str(parse_date("01 Jun", 2026)), "2026-06-01")
+        self.assertEqual(str(parse_date("3 März 2026")), "2026-03-03")      # German
+        self.assertEqual(str(parse_date("2026/05/01")), "2026-05-01")       # slashes
+        self.assertIsNone(parse_date("MAY 2026", 2026))                     # not a day
+    def test_space_thousands_and_whole_number_amounts(self):
+        from extractos.numbers import looks_like_amount, parse_amount, as_decimal_amount, INT_AMOUNT_RE
+        self.assertTrue(looks_like_amount("1 554,17"))
+        self.assertEqual(parse_amount("1 554,17", ","), D("1554.17"))
+        self.assertTrue(INT_AMOUNT_RE.match("194,453"))
+        self.assertEqual(parse_amount(as_decimal_amount("194,453"), "."), D("194453"))
+        self.assertEqual(parse_amount(as_decimal_amount("1,091,750-"), "."), D("-1091750"))
+        self.assertFalse(looks_like_amount("12.345"))                       # no decimals: not an amount by default
+
+
+class Layouts(unittest.TestCase):
+    def test_period_line_and_debit_balance_marker(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "uk.pdf"); truth, opening = F.uk_like_statement(p)
+            st = parse_pdf(p)
+            self.assertEqual(len(st.txns), len(truth))                      # the period line is not a movement
+            self.assertEqual([t.amount for t in st.txns], [amt for _, _, amt, _ in truth])
+            self.assertEqual([t.balance for t in st.txns], [bal for _, _, _, bal in truth])
+            self.assertTrue(st.verified, st.warnings)
+    def test_credit_card_charges_printed_positive_are_flipped(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "cc.pdf"); truth = F.us_card_statement(p)
+            st = parse_pdf(p)
+            self.assertEqual([t.amount for t in st.txns], [amt for _, _, amt in truth])
+            self.assertIn("signo_convencion_tarjeta", st.txns[0].flags)
+            self.assertFalse(st.verified)
+    def test_space_thousands_separator(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "fr.pdf"); truth = F.fr_like_statement(p)
+            st = parse_pdf(p)
+            self.assertEqual([t.amount for t in st.txns], [amt for _, _, amt in truth])
+    def test_japanese_and_dutch_headings_are_recognised(self):
+        from extractos.parser import _header_kinds
+        def w(text, x=0.0):
+            return {"text": text, "x0": x, "x1": x + 20.0}
+        jp = _header_kinds([w("日付", 40), w("摘要", 110), w("お支払金額", 355), w("お預り金額", 435), w("差引残高", 524)])
+        self.assertEqual({k for k in jp}, {"date", "desc", "debit", "credit", "balance"})
+        uk = _header_kinds([w("Date", 40), w("Payment", 95), w("details", 135), w("Paid", 364), w("out", 386),
+                            w("Paid", 450), w("in", 471), w("Balance", 525)])
+        self.assertIn("debit", uk)
+        self.assertIn("credit", uk)
+        self.assertIn("desc", uk)
+
+
 class Cli(unittest.TestCase):
     def test_not_a_pdf_is_a_clean_error(self):
         from extractos.__main__ import main
