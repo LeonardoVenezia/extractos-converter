@@ -339,6 +339,24 @@ class Layouts(unittest.TestCase):
         self.assertIn("desc", uk)
 
 
+class Descriptions(unittest.TestCase):
+    def test_description_printed_above_a_reference_row(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "a.pdf"); truth, opening = F.desc_above_statement(p)
+            st = parse_pdf(p)
+            self.assertTrue(st.verified, st.warnings)
+            self.assertEqual([t.description for t in st.txns], [desc for _, desc, _, _ in truth])
+            self.assertEqual([t.amount for t in st.txns], [amt for _, _, amt, _ in truth])
+            self.assertIn("desc_linea_previa", st.txns[0].flags)
+    def test_amount_printed_below_a_balance_only_row(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "b.pdf"); truth, opening = F.balance_then_amount_statement(p)
+            st = parse_pdf(p)
+            self.assertEqual([t.amount for t in st.txns], [amt for _, _, amt, _ in truth])
+            self.assertEqual([t.description for t in st.txns], [desc for _, desc, _, _ in truth])
+            self.assertEqual([t.balance for t in st.txns], [bal for _, _, _, bal in truth])
+
+
 class Cli(unittest.TestCase):
     def test_not_a_pdf_is_a_clean_error(self):
         from extractos.__main__ import main

@@ -528,3 +528,58 @@ def us_card_statement(path):
         truth.append((d, desc, amt))
     c.save()
     return truth
+
+
+def desc_above_statement(path):
+    """Invented: the description sits on the line above, the dated row carries only a reference."""
+    c = canvas.Canvas(path, pagesize=A4)
+    W, H = A4
+    c.setFont("Helvetica-Bold", 12); c.drawString(40, H - 40, "Sample Savings Bank - Account statement")
+    y = H - 90; c.setFont("Helvetica-Bold", 9)
+    for t, x, r in [("DATE", 40, 0), ("DESCRIPTION", 95, 0), ("DEPOSIT", 380, 1), ("WITHDRAWAL", 460, 1), ("BALANCE", 560, 1)]:
+        (c.drawRightString if r else c.drawString)(x, y, t)
+    c.setFont("Helvetica", 9); y -= 16
+    bal = D("31842.10")
+    truth = []
+    rows = [("PHARMACY", "01-02-2026", "UTR 610112100001", D("-2089.68")),
+            ("RENT NORTH ST 14", "02-02-2026", "UTR 610112100002", D("-1438.27")),
+            ("PAYROLL ACME LTD", "03-02-2026", "UTR 610112100003", D("380.61"))]
+    for desc, d, ref, amt in rows:
+        c.drawString(95, y, desc); y -= 14
+        bal += amt
+        c.drawString(40, y, d); c.drawString(95, y, ref)
+        (c.drawRightString(460, y, fmt(-amt, ".")) if amt < 0 else c.drawRightString(395, y, fmt(amt, ".")))
+        c.drawRightString(560, y, fmt(bal, "."))
+        y -= 14
+        truth.append((d, f"{desc} {ref}", amt, bal))
+    c.save()
+    return truth, D("31842.10")
+
+
+def balance_then_amount_statement(path):
+    """Invented: the row prints the balance, the amount sits on the line below, and a category column in between."""
+    c = canvas.Canvas(path, pagesize=A4)
+    W, H = A4
+    c.setFont("Helvetica-Bold", 12); c.drawString(40, H - 40, "Sample Direct Bank - 360 Checking")
+    c.setFont("Helvetica", 8); c.drawString(40, H - 56, "Mar 1 - Mar 31, 2026")
+    y = H - 90; c.setFont("Helvetica-Bold", 9)
+    for t, x in [("DATE", 40), ("DESCRIPTION", 95), ("CATEGORY", 370), ("AMOUNT", 450), ("BALANCE", 521)]:
+        c.drawString(x, y, t)
+    c.setFont("Helvetica", 9); y -= 16
+    bal = D("2750.00")
+    truth = []
+    for d, desc, cat, amt, below in [("Mar 3", "ATM CASH 2291", "Debit", D("-936.67"), True),
+                                     ("Mar 5", "ONLINE SHOP", "Debit", D("-1730.46"), False)]:
+        bal += amt
+        c.drawString(40, y, d); c.drawString(95, y, desc); c.drawString(370, y, cat)
+        if below:
+            c.drawRightString(560, y, fmt(bal, "."))
+            y -= 14
+            c.drawString(95, y, "PAYMENT"); c.drawRightString(500, y, "-" + fmt(-amt, "."))
+            truth.append((d, f"{desc} {cat} PAYMENT", amt, bal))
+        else:
+            c.drawRightString(500, y, "-" + fmt(-amt, ".")); c.drawRightString(560, y, fmt(bal, "."))
+            truth.append((d, f"{desc} {cat}", amt, bal))
+        y -= 14
+    c.save()
+    return truth, D("2750.00")

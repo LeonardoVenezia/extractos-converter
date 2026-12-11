@@ -57,6 +57,7 @@ PERIOD_RANGE_RE = re.compile(
     r"(?:\b\d{1,2}\s+[a-z]{3,10}\.?|\b[a-z]{3,10}\.?\s+\d{1,2})(?:,?\s+20\d{2})?\s+"
     r"(?:-|–|—|to|al|hasta|au|tot)\s+"
     r"(?:\d{1,2}\s+[a-z]{3,10}\.?|[a-z]{3,10}\.?\s+\d{1,2})\b", re.I)
+CCY_ONLY_RE = re.compile(r"^(?:\$|€|£|¥|￥|US\$|U\$S|S/)$")
 TOL = 3.0
 
 
@@ -238,7 +239,8 @@ def parse_lines(lines, first_text="") -> Statement:
     last_page = 0
     in_head = False
     repeated = _repeated_non_txn_lines(lines, year, mdy)     # page footers/running headers are never a description
-    for pno, ws in lines:
+    pending_desc = ""
+    for li, (pno, ws) in enumerate(lines):
         if pno != last_page:
             last_page, in_head = pno, True      # page header: skip until the column header or a dated row
         ws = _merge_number_parts(_merge_currency(ws))
@@ -312,25 +314,42 @@ def parse_lines(lines, first_text="") -> Statement:
             am = [w for w in rest if looks_like_amount(w["text"])]
             marker = _dr_marker(rest, cols)
             marks = {id(w) for w in rest if marker and w["text"].strip().upper() in ("D", "DR", "CR")}
-            desc = CUT_RE.sub("", " ".join(w["text"] for w in rest if w not in am and id(w) not in marks)).strip()
+            desc = CUT_RE.sub("", " ".join(w["text"] for w in rest
+                                            if w not in am and id(w) not in marks and not CCY_ONLY_RE.match(w["text"]))).strip()
+            prev_desc, pending_desc = pending_desc, ""
+            if prev_desc:
+                desc = (prev_desc + " " + desc).strip()
             if not am:
                 cur = {"date": d, "desc": desc, "cells": {}, "page": pno, "pending": True, "raw": text, "noyear": noyear, "sec_sign": sec_sign, "grp": grp}
                 raw.append(cur)
                 continue
             cells = _assign(am, cols, dec)
+            balance_only = "balance" in cells and not any(k in cells for k in ("amount", "debit", "credit"))
             if marker and "balance" in cells:
                 v = parse_amount(cells["balance"], dec)
                 if (v < 0) != (marker < 0):
                     cells["balance"] = ("-" + cells["balance"].lstrip("-+")) if marker < 0 else cells["balance"].lstrip("-+")
             cur = {"date": d, "desc": desc, "cells": cells, "page": pno, "raw": text, "noyear": noyear, "sec_sign": sec_sign, "grp": grp}
+            if balance_only:                     # amount printed on the next line: keep the row open
+                cur["pending"] = True
+            if prev_desc:
+                cur["desc_prev"] = True
             raw.append(cur)
+        elif cur is None and not noise and not amounts and not kinds and _desc_belongs_to_next_row(lines, li, year, mdy):
+            pending_desc = text
         elif cur is not None and not noise:
             if amounts and cur.get("pending"):
-                cur["cells"] = _assign(amounts, cols, dec)
+                filled = _assign(amounts, cols, dec)
+                for k, v in cur["cells"].items():
+                    filled.setdefault(k, v)      # keep a balance already printed on the row itself
+                cur["cells"] = filled
                 cur.pop("pending")
                 cur["desc"] += " " + " ".join(w["text"] for w in ws if w not in amounts)
             elif not amounts and not kinds:
-                cur["desc"] += " " + text
+                if _desc_belongs_to_next_row(lines, li, year, mdy):
+                    pending_desc, cur = text, None
+                else:
+                    cur["desc"] += " " + text
         elif noise and cur is not None and not cur.get("pending"):
             cur = None
 
@@ -450,6 +469,35 @@ def _assign(am, cols, dec):
     return cells
 
 
+def _desc_belongs_to_next_row(lines, li, year, mdy):
+    """A line with no date and no amount that sits right above a dated row whose own text is short: layouts that
+    print the description above the movement (the row keeps the reference)."""
+    if li + 1 >= len(lines):
+        return False
+    nws = _merge_number_parts(_merge_currency(lines[li + 1][1]))
+    d, used = _first_date(nws, year, mdy)
+    if d is None:
+        return False
+    am = [w for w in nws if looks_like_amount(w["text"])]
+    if not am:
+        return False
+    rest = nws[used:]
+    if rest and parse_date(rest[0]["text"], year, mdy) and not looks_like_amount(rest[0]["text"]):
+        rest = rest[1:]
+    own = [w["text"] for w in rest if w not in am]
+    return _looks_like_reference(own)
+
+
+def _looks_like_reference(tokens):
+    """'UTR 610112100001', 'REF 8842': the row's own text is a reference, so the real description sits above it."""
+    if not tokens or len(tokens) > 3:
+        return False
+    if any(re.fullmatch(r"\d{5,}", t) for t in tokens):
+        return True
+    return bool(re.match(r"^(?:utr|ref|op|nro|nro\.|n[°º]|id|doc|comprobante|referencia)\b",
+                         " ".join(tokens), re.I))
+
+
 def _dr_marker(ws, cols):
     """A lone 'D'/'DR' (or 'CR') right of the balance column: the printed balance is a debit (negative) balance."""
     bal = cols.get("balance")
@@ -471,7 +519,7 @@ def _reconcile(raw, opening, dec):
     for r in raw:
         c = r["cells"]
         bal = parse_amount(c["balance"], dec) if "balance" in c else None
-        flags = []
+        flags = ["desc_linea_previa"] if r.get("desc_prev") else []
         amt = None
         sign_mode = "amount" in c and "debit" not in c and "credit" not in c
         if "unreadable" in c:
