@@ -31,7 +31,8 @@ KIND_WORDS["balance"] |= {"liquidacion"}
 KIND_WORDS["date"] |= {"date", "datum", "日付", "取引日"}              # English/Dutch headings (bilingual statements)
 KIND_WORDS["desc"] |= {"description", "details", "particulars", "narrative", "libelle", "libellé", "摘要", "内容", "詳細",
                        "omschrijving", "verwendungszweck", "descrizione", "historico", "histórico"}
-KIND_WORDS["amount"] |= {"bedrag", "montant", "betrag", "金額", "取引金額"}
+KIND_WORDS["amount"] |= {"bedrag", "montant", "betrag", "金額", "取引金額", "valor"}
+VALUE_DATE_RE = re.compile(r"^(?:f\.?|fecha|date|data)$", re.I)     # 'fecha valor' is a date column, not an amount
 KIND_WORDS["balance"] |= {"差引残高", "残高"}
 KIND_WORDS["debit"] |= {"お支払金額", "出金", "お引出し", "opname", "af"}
 KIND_WORDS["credit"] |= {"お預り金額", "入金", "お預入れ", "bij", "bijschrijving"}
@@ -130,10 +131,18 @@ def _header_kinds(words):
     kinds = {}
     for i, w in enumerate(words):
         t = norm(w["text"]).strip(":.")
+        if t == "valor" and i and VALUE_DATE_RE.match(norm(words[i - 1]["text"]).strip(":.")):
+            continue                                  # 'FECHA VALOR': the value date column, not an amount
         hit = False
         for k, vocab in KIND_WORDS.items():
             if t in vocab:
                 kinds.setdefault(k, w)
+                hit = True
+        if not hit and "/" in t:                      # 'Retiro/Cargo', 'Depósito/Abono': one heading, two words
+            sides = [x.strip() for x in t.split("/") if x.strip()]
+            found = {k for x in sides for k, vocab in KIND_WORDS.items() if x in vocab}
+            if len(found) == 1:
+                kinds.setdefault(found.pop(), w)
                 hit = True
         if not hit and i + 1 < len(words):
             pair = norm(w["text"] + " " + words[i + 1]["text"]).strip(":.")
@@ -578,4 +587,10 @@ def _reconcile(raw, opening, dec):
     bad = sum(1 for t in txns for f in t.flags if f.startswith("balance_mismatch"))
     if bad:
         warnings.append(f"{bad} movimientos no cuadran con el saldo impreso")
+    rebuilt = sum(1 for t in txns if "amount_from_balance" in t.flags)
+    if rebuilt:
+        # El monto se dedujo del saldo, no se leyó del renglón: si además faltara una fila, ese salto se come
+        # los dos movimientos y el extracto cerraría igual. Por eso no se da por verificado.
+        warnings.append(f"{rebuilt} movimientos con monto deducido del saldo (no leído del renglón): "
+                        f"revisar esas filas, el extracto no se da por verificado")
     return txns, warnings

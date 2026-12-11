@@ -326,6 +326,18 @@ class Layouts(unittest.TestCase):
             p = os.path.join(d, "fr.pdf"); truth = F.fr_like_statement(p)
             st = parse_pdf(p)
             self.assertEqual([t.amount for t in st.txns], [amt for _, _, amt in truth])
+    def test_slash_and_valor_headings(self):
+        from extractos.parser import _header_kinds
+        def w(text, x=0.0):
+            return {"text": text, "x0": x, "x1": x + 40.0}
+        hsbc = _header_kinds([w("Día", 60), w("Descripción", 77), w("Retiro/Cargo", 350),
+                              w("Depósito/Abono", 420), w("Saldo", 520)])
+        self.assertEqual({k for k in hsbc}, {"date", "desc", "debit", "credit", "balance"})
+        co = _header_kinds([w("FECHA", 40), w("DESCRIPCION", 90), w("VALOR", 380), w("SALDO", 470)])
+        self.assertIn("amount", co)                        # 'VALOR' is the amount column
+        es = _header_kinds([w("Fecha", 40), w("Fecha valor", 120), w("Descripción", 200), w("Saldo", 500)])
+        self.assertNotIn("amount", es)                     # 'fecha valor' is a date, not an amount
+
     def test_japanese_and_dutch_headings_are_recognised(self):
         from extractos.parser import _header_kinds
         def w(text, x=0.0):
@@ -355,6 +367,25 @@ class Descriptions(unittest.TestCase):
             self.assertEqual([t.amount for t in st.txns], [amt for _, _, amt, _ in truth])
             self.assertEqual([t.description for t in st.txns], [desc for _, desc, _, _ in truth])
             self.assertEqual([t.balance for t in st.txns], [bal for _, _, _, bal in truth])
+
+
+class FailSafe(unittest.TestCase):
+    def _garbled(self):
+        import pdfplumber
+        from extractos.parser import _lines, parse_lines
+        d = tempfile.mkdtemp(); p = os.path.join(d, "s.pdf"); F.es_statement(p)
+        with pdfplumber.open(p) as pdf:
+            L = _lines(pdf)
+        for _, ws in L:
+            if ws and ws[0]["text"] == "05/10/2026":
+                ws[-2]["text"] = "12O,00"
+        return parse_lines(L, "")
+    def test_amount_deduced_from_the_balance_blocks_verification(self):
+        """El monto deducido del saldo puede tapar una fila que no se leyó: no se da por verificado."""
+        st = self._garbled()
+        self.assertFalse(st.verified)
+        self.assertTrue(any("deducido del saldo" in w for w in st.warnings), st.warnings)
+        self.assertTrue(any("amount_from_balance" in t.flags for t in st.txns))
 
 
 class Cli(unittest.TestCase):
