@@ -15,6 +15,7 @@ BANKS = {
     "Macro": ("AR", ["banco macro"]),
     "Nación": ("AR", ["banco de la nacion argentina", r"banco nacion(?!al)"]),
     "Provincia": ("AR", ["banco provincia", "bapro"]),
+    "Credicoop": ("AR", ["banco credicoop", "credicoop"]),
     "Mercado Pago": ("AR", ["mercado pago"]),
     "BBVA (ES)": ("ES", ["bbva espana", "bbva.es"]),
     "Santander (ES)": ("ES", ["banco santander, s.a", "santander.es"]),

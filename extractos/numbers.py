@@ -16,8 +16,11 @@ INT_AMOUNT_RE = re.compile(
     r"^\(?[-+]?(?:U\$S|US?\$|\$|€|S/|¥|￥)?[-+]?\d{1,3}(?:[.,' ]\d{3})+[-+]?\)?" + _SUFFIX + r"$", re.I)
 
 
+_UNI_MINUS = str.maketrans({"\u2212": "-", "\u2013": "-", "\u2014": "-"})
+
+
 def looks_like_amount(tok: str) -> bool:
-    return bool(AMOUNT_RE.match(tok.strip()))
+    return bool(AMOUNT_RE.match(tok.strip().translate(_UNI_MINUS)))
 
 
 def as_decimal_amount(tok: str) -> str:
@@ -43,7 +46,7 @@ def guess_decimal_sep(tokens) -> str:
 
 def parse_amount(tok: str, dec: str = ",") -> Decimal:
     """Signed Decimal. Leading/trailing minus, parentheses and DB/D mean negative."""
-    t = tok.strip()
+    t = tok.strip().translate(_UNI_MINUS)
     neg = False
     if t.startswith("(") and t.endswith(")"):
         neg, t = True, t[1:-1]

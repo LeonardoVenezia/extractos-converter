@@ -583,3 +583,65 @@ def balance_then_amount_statement(path):
         y -= 14
     c.save()
     return truth, D("2750.00")
+
+
+def tracked_header_statement(path):
+    """Real-world AR corporate layout (own synthetic data): column headers printed letter by letter, unicode
+    minus '−' for negatives, balance printed only on some rows, a closing 'SALDO AL dd/mm/yy' line, a page
+    marker '1/1 0076132 7' above the table, and an informational TRANSFERENCIAS table after the closing
+    balance that must not become movements."""
+    dec = ","
+    opening = D("-10499.55")
+    moves = [("03/02/25", "DEBITO", D("-4690.00")), ("03/02/25", "CREDITO", D("15000.00")),
+             ("03/02/25", "DEBITO", D("-28.14")), ("04/02/25", "CREDITO", D("6000.00")),
+             ("10/02/25", "CREDITO", D("77502.22")), ("10/02/25", "DEBITO", D("-387.51")),
+             ("10/02/25", "DEBITO", D("-465.01")), ("10/02/25", "DEBITO", D("-2.33")),
+             ("12/02/25", "DEBITO", D("-75000.00")), ("28/02/25", "DEBITO", D("-24000.00")),
+             ("28/02/25", "DEBITO", D("-720.00")), ("28/02/25", "DEBITO", D("-5040.00")),
+             ("28/02/25", "DEBITO", D("-56.48")), ("28/02/25", "DEBITO", D("-1.04")),
+             ("28/02/25", "DEBITO", D("-5.93")), ("28/02/25", "DEBITO", D("-178.95"))]
+    printed = {2, 3, 7, 8, 15}                       # rows that also print the running balance
+    c = canvas.Canvas(path, pagesize=A4)
+    W, H = A4
+    c.setFont("Helvetica", 7); c.drawString(30, H - 28, "1/1 0076132 7")
+    c.setFont("Helvetica-Bold", 11); c.drawString(40, H - 50, "Banco Credicoop sintetico")
+    c.setFont("Helvetica", 8); c.drawString(40, H - 66, "Cuenta Corriente Comercial   del: 01/02/2025   al: 28/02/2025")
+
+    def tracked(text, x, y):
+        for ch in text:                              # one letter per word, as the real PDF prints it
+            if ch != " ":
+                c.drawString(x, y, ch); x += 9
+            else:
+                x += 26
+        return x
+
+    y = H - 100
+    c.setFont("Helvetica-Bold", 8)
+    for label, x in (("FECHA", 25), ("COMBTE", 72), ("DESCRIPCION", 178), ("DEBITO", 363),
+                     ("CREDITO", 458), ("SALDO", 563)):
+        tracked(label, x, y)
+    y -= 16
+    c.setFont("Helvetica", 9)
+    c.drawString(25, y, "SALDO ANTERIOR"); c.drawRightString(569, y, "−" + fmt(abs(opening), dec)); y -= 14
+    bal, truth = opening, []
+    for i, (d, kind, amt) in enumerate(moves):
+        bal += amt
+        c.drawString(25, y, d); c.drawString(72, y, f"{250344 + i}")
+        c.drawString(109, y, f"MOVIMIENTO SINTETICO {i + 1}")
+        (c.drawRightString(396 if kind == "DEBITO" else 486, y, "−" + fmt(abs(amt), dec) if amt < 0 else fmt(amt, dec)))
+        if i in printed:
+            c.drawRightString(569, y, ("−" if bal < 0 else "") + fmt(abs(bal), dec))
+        y -= 14
+        truth.append((d, amt, bal))
+    c.drawString(25, y - 6, "SALDO AL 28/02/25"); c.drawRightString(569, y - 6, "−" + fmt(abs(bal), dec))
+    y -= 40
+    # informational table after the closing balance: not account movements
+    c.drawString(25, y, "TRANSFERENCIAS PESOS del: 01/02/2025 al: 28/02/2025"); y -= 14
+    for label, x in (("FECHA", 25), ("ORIGINANTE", 109), ("REFERENCIA", 241), ("DEBITO", 431), ("CREDITO", 537)):
+        c.drawString(x, y, label)
+    y -= 14
+    c.drawString(25, y, "03/02/25"); c.drawString(109, y, "SINTETICO TAIL SA"); c.drawRightString(574, y, "15.000,00")
+    y -= 14
+    c.drawString(25, y, "TOTALES"); c.drawRightString(574, y, "98.502,22")
+    c.save()
+    return truth, opening

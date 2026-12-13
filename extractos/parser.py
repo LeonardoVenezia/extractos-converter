@@ -46,14 +46,17 @@ KIND_WORDS["balance"] |= {"balance"}
 KIND_WORDS["amount"] |= {"amount"}
 _ALL_WORDS = set().union(*KIND_WORDS.values())
 OPENING_RE = re.compile(r"saldo\s+final\s+del\s+per[ií]odo\s+anterior|saldo\s+(de\s+liquidaci[oó]n\s+)?(anterior|inicial|apertura|previo)|saldo\s+al\s+inicio|opening\s+balance|balance\s+(brought|carried)\s+forward|previous\s+balance|beginning\s+balance", re.I)
-CLOSING_RE = re.compile(r"saldo\s+(de\s+liquidaci[oó]n\s+)?(final|al\s+cierre|nuevo|al\s+corte)|total\s+saldo|closing\s+balance|ending\s+balance", re.I)
+CLOSING_RE = re.compile(r"saldo\s+(de\s+liquidaci[oó]n\s+)?(final|al\s+cierre|nuevo|al\s+corte)"
+                        r"|saldo\s+al\s+\d{1,2}/(?:\d{1,2}/)?\d{2,4}|saldo\s+al\s+\d{1,2}\s+de\s+[a-záéíóú]+"
+                        r"|total\s+saldo|closing\s+balance|ending\s+balance", re.I)
 NOISE_RE = re.compile(r"p[aá]gina\s+\d|page\s+\d|^\d+\s*/\s*\d+$|contin[uú][aáe]|contin[uú]ed|resumen\s+de\s+cuenta", re.I)
 CCY_RE = re.compile(r"d[oó]lar|usd|u\$s|pesos|\bars\b", re.I)
 CUT_RE = re.compile(r"\b(periodo\s+del|moneda(?:\s+nacional)?|p[aá]gina\s*\d|pagina\s+\d+\s+de)\b.*$", re.I)
 SEC_IN_RE = re.compile(r"^\W*(dep[oó]sitos|abonos|ingresos|cr[eé]ditos|deposits|credits|payments? received)\b(?!.*(total|saldo))", re.I)
 SEC_OUT_RE = re.compile(r"^\W*(retiros|cargos|d[eé]bitos|egresos|withdrawals|debits|pagos|purchases|compras)\b(?!.*(total|saldo))", re.I)
 TOTAL_RE = re.compile(r"^\W*total", re.I)
-END_RE = re.compile(r"glosario|abreviaturas|total\s+de\s+movimientos|informaci[oó]n\s+fiscal|cuadro\s+resumen", re.I)
+END_RE = re.compile(r"glosario|abreviaturas|total\s+de\s+movimientos|informaci[oó]n\s+fiscal|cuadro\s+resumen"
+                    r"|^\W*totales\b|^\W*denominaci[oó]n\b", re.I)
 PERIOD_RANGE_RE = re.compile(
     r"(?:\b\d{1,2}\s+[a-z]{3,10}\.?|\b[a-z]{3,10}\.?\s+\d{1,2})(?:,?\s+20\d{2})?\s+"
     r"(?:-|–|—|to|al|hasta|au|tot)\s+"
@@ -110,6 +113,25 @@ def _merge_number_parts(words):
                 i += 2
                 continue
         res.append(w)
+        i += 1
+    return res
+
+
+def _merge_spaced_letters(words):
+    """'F E C H A  D E B I T O': headers printed letter by letter (tracked out) -> one word per header."""
+    res, i, n = [], 0, len(words)
+    while i < n:
+        if re.fullmatch(r"[A-Za-zÁÉÍÓÚÑÜ]", words[i]["text"]):
+            j = i
+            while j + 1 < n and re.fullmatch(r"[A-Za-zÁÉÍÓÚÑÜ]", words[j + 1]["text"]) \
+                    and words[j + 1]["x0"] - words[j]["x1"] <= 10:
+                j += 1
+            if j - i >= 3:
+                chunk = words[i:j + 1]
+                res.append({**chunk[0], "text": "".join(w["text"] for w in chunk), "x1": chunk[-1]["x1"]})
+                i = j + 1
+                continue
+        res.append(words[i])
         i += 1
     return res
 
@@ -249,10 +271,11 @@ def parse_lines(lines, first_text="") -> Statement:
     in_head = False
     repeated = _repeated_non_txn_lines(lines, year, mdy)     # page footers/running headers are never a description
     pending_desc = ""
+    closed = False                 # after the printed closing balance the rest is informational (taxes, legales)
     for li, (pno, ws) in enumerate(lines):
         if pno != last_page:
             last_page, in_head = pno, True      # page header: skip until the column header or a dated row
-        ws = _merge_number_parts(_merge_currency(ws))
+        ws = _merge_spaced_letters(_merge_number_parts(_merge_currency(ws)))
         text = " ".join(w["text"] for w in ws)
         amounts = [w for w in ws if looks_like_amount(w["text"])]
         kinds = _header_kinds(ws)
@@ -277,6 +300,8 @@ def parse_lines(lines, first_text="") -> Statement:
                 if k not in new and not any(abs(v[0] - n[0]) < 6 for n in new.values()):
                     new[k] = v
             cols = new
+            if "balance" in kinds:
+                closed = False          # a new table with its own balance column opens a new block
             if any(norm(w["text"]).strip(":.") in ("dia", "diaconcepto") for w in ws):
                 day_only = True                        # 'DIA' column: day number only, month from the period header
             if cur is None or not cur.get("pending"):
@@ -294,10 +319,12 @@ def parse_lines(lines, first_text="") -> Statement:
                 closing = parse_amount(amounts[-1]["text"], dec)      # 'Saldo inicial X Saldo final Y' on one line
             sec_ccy = ccy
             cur = None
+            closed = False
             continue
         if CLOSING_RE.search(norm(text)) and amounts:
             closing = parse_amount(amounts[-1]["text"], dec)
             cur = None
+            closed = True
             continue
         if END_RE.search(norm(text)) and d is None:
             cur = None
@@ -316,6 +343,8 @@ def parse_lines(lines, first_text="") -> Statement:
         if in_head and d is None:
             continue
         in_head = False
+        if closed and d is not None:
+            continue                                   # informational table after the closing balance
         if d is not None and (amounts or cur is None or True):
             rest = ws[used:]
             if rest and parse_date(rest[0]["text"], year, mdy) and not looks_like_amount(rest[0]["text"]):
@@ -329,6 +358,8 @@ def parse_lines(lines, first_text="") -> Statement:
             if prev_desc:
                 desc = (prev_desc + " " + desc).strip()
             if not am:
+                if not re.search(r"[A-Za-zÁÉÍÓÚÑÜáéíóúñü]{3}", desc):
+                    continue                           # '1/1 0076132 7': a page marker, not a movement
                 cur = {"date": d, "desc": desc, "cells": {}, "page": pno, "pending": True, "raw": text, "noyear": noyear, "sec_sign": sec_sign, "grp": grp}
                 raw.append(cur)
                 continue

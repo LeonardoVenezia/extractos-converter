@@ -409,3 +409,25 @@ class Descending(unittest.TestCase):
         rows = [{"noyear": True, "date": date(2027, m, 1)} for m in (3, 4, 5)]
         _fix_years(rows, {"2027": 3})
         self.assertEqual([r["date"].year for r in rows], [2027] * 3)
+
+
+class RealWorldLayout(unittest.TestCase):
+    """Traits that only show up on statements printed by a real bank, not by this repo's own generator."""
+
+    def test_unicode_minus(self):
+        self.assertEqual(parse_amount("\u221222.572,72", ","), D("-22572.72"))
+        self.assertTrue(looks_like_amount("\u221210.499,55"))
+
+    def test_tracked_header_unicode_minus_and_tail_after_closing(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "s.pdf")
+            truth, opening = F.tracked_header_statement(p)
+            st = parse_pdf(p)
+            self.assertEqual(len(st.txns), len(truth), [t.description for t in st.txns])
+            for t, (ds, amt, bal) in zip(st.txns, truth):
+                self.assertEqual(t.amount, amt, (t.description, t.amount, amt))
+            self.assertEqual(st.opening, opening)
+            self.assertEqual(st.closing, truth[-1][2])
+            self.assertTrue(st.verified, st.warnings)
+            self.assertFalse(any("SINTETICO TAIL" in t.description for t in st.txns))
+            self.assertFalse(any(t.description.startswith("0076132") for t in st.txns))
