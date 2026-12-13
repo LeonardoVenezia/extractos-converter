@@ -645,3 +645,80 @@ def tracked_header_statement(path):
     c.drawString(25, y, "TOTALES"); c.drawRightString(574, y, "98.502,22")
     c.save()
     return truth, opening
+
+
+# --- Layouts declarados por perfil (NO VALIDADOS) --------------------------------------------
+# Estos PDFs NO son extractos de ningún banco: se generan a partir de la descripción de layout
+# que publica el repo MIT javiergradiche/extractos-ar-claude-plugin (formats/<banco>.json).
+# Sirven para probar que el parser mapea las columnas que el perfil declara y no inventa filas.
+
+PROFILE_X = {  # columna -> (x, alineación): las numéricas se imprimen a derecha, como el banco
+    "date": (30, "left"), "desc": (95, "left"), "ref": (250, "left"), "skip": (250, "left"),
+    "debit": (420, "right"), "credit": (500, "right"), "balance": (585, "right"),
+}
+PROFILE_MOVES = [("03/06/26", "DEBITO", D("-15200.00")), ("03/06/26", "CREDITO", D("48000.00")),
+                 ("05/06/26", "DEBITO", D("-1250.75")), ("08/06/26", "DEBITO", D("-3200.00")),
+                 ("12/06/26", "CREDITO", D("15000.00")), ("18/06/26", "DEBITO", D("-845.10")),
+                 ("24/06/26", "DEBITO", D("-41000.00")), ("28/06/26", "CREDITO", D("2500.00"))]
+
+
+def _pnum(v, dec=","):
+    s = f"{abs(v):,.2f}"
+    if dec == ",":
+        s = s.replace(",", "X").replace(".", ",").replace("X", ".")
+    return s
+
+
+def profile_statement(path, profile):
+    """PDF sintético dibujado con el layout que declara el perfil: encabezado, fila de salto,
+    marcador de cierre (si el banco lo repite), cierre y una tabla posterior que no son movimientos."""
+    from extractos import profiles as P
+    c = canvas.Canvas(path, pagesize=A4)
+    W, H = A4
+    c.setFont("Helvetica-Bold", 11); c.drawString(30, H - 40, profile["bank"])
+    c.setFont("Helvetica", 8); c.drawString(30, H - 56, "Extracto SINTETICO generado desde el layout declarado")
+    c.drawString(30, H - 68, "Cuenta Corriente en pesos - periodo 01/06/2026 al 30/06/2026")
+    y = H - 100
+    c.setFont("Helvetica-Bold", 8)
+    for kind, name in profile["columns"]:
+        x, align = PROFILE_X[kind]
+        (c.drawRightString if align == "right" else c.drawString)(x, y, name)
+    y -= 16
+    c.setFont("Helvetica", 9)
+
+    def cell(kind, text):
+        x, align = PROFILE_X[kind]
+        (c.drawRightString if align == "right" else c.drawString)(x, y, text)
+
+    opening = D("100000.00")
+    label = {"macro": "SALDO ULTIMO EXTRACTO AL 31/05/2026"}.get(profile["slug"], "SALDO ANTERIOR")
+    cell("date", label); cell("balance", _pnum(opening))
+    y -= 14
+    bal, truth = opening, []
+    marker_at = 3 if profile.get("closing_marker") else None
+    for i, (d, kind, amt) in enumerate(PROFILE_MOVES):
+        if marker_at is not None and i == marker_at:      # el banco repite este marcador por día
+            cell("date", f"SALDO FINAL AL DIA 18/06/2026"); cell("balance", _pnum(bal)); y -= 14
+        bal += amt
+        cell("date", d); cell("desc", f"MOVIMIENTO SINTETICO {i + 1}")
+        if profile["columns"][2][0] == "ref":
+            cell("ref", f"{1000 + i}")
+        cell("debit" if amt < 0 else "credit", _pnum(amt))
+        cell("balance", _pnum(bal))
+        y -= 14
+        if profile["slug"] == "nacion" and i == 2:        # corte de página: no es un movimiento
+            cell("desc", "TRANSPORTE"); cell("balance", _pnum(bal)); y -= 14
+        truth.append((d, amt, bal))
+    closing_label = {"macro": "SALDO FINAL AL DIA 30/06/2026", "santander": "Total",
+                     "nacion": "SALDO FINAL"}.get(profile["slug"])
+    if closing_label:
+        cell("date", closing_label); cell("balance", _pnum(bal)); y -= 14
+    y -= 24
+    if profile["stop"]:                                   # tabla posterior: no son movimientos de esta cuenta
+        c.drawString(30, y, profile["stop"][0]); y -= 14
+        for i in range(2):
+            cell("date", "30/06/26"); cell("desc", f"SINTETICO FUERA DE TABLA {i + 1}")
+            cell("credit", _pnum(D("999.00"))); cell("balance", _pnum(D("999.00")))
+            y -= 14
+    c.save()
+    return truth, opening

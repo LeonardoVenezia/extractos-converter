@@ -47,3 +47,20 @@ Un banco cuenta como probado solo si hay un PDF emitido por ese banco que se hay
 Sin archivo real todavía, sin evidencia de soporte: Galicia, Santander (AR), Banco Nación, Banco Provincia, Macro, Hipotecario, Comafi, Patagonia, Supervielle, Mercado Pago, y todos los bancos no argentinos salvo los layouts sintéticos del banco de pruebas.
 
 Los archivos reales usados son públicos y de terceros, no de ningún titular de este repo: no se guardan acá ni se publican.
+
+## Perfiles por banco (NO VALIDADOS)
+
+Cuatro bancos tienen un perfil de layout escrito **sin un PDF emitido por el banco**. Sale de la descripción de formato que publica el repo MIT [javiergradiche/extractos-ar-claude-plugin](https://github.com/javiergradiche/extractos-ar-claude-plugin): un JSON por banco con el orden de las columnas, el patrón de saldo inicial y de cierre, dónde termina la tabla y qué filas se saltean. Es una **hipótesis de layout**, no una prueba de soporte.
+
+| Banco | Perfil (`extractos/profiles.py`) | Qué aporta | Estado |
+|---|---|---|---|
+| Banco Galicia | `galicia` | corta en "Consolidado de retención de impuestos"; ojo: declara Crédito antes que Débito | NO validado |
+| Banco Santander Argentina | `santander` | saldo inicial, cierre en "Total", corta en movimientos en dólares / detalle impositivo / legales | NO validado |
+| Banco Macro | `macro` | "SALDO FINAL AL DIA" como checkpoint y no como fin del bloque, saldo último extracto, corta en las otras cuentas | NO validado |
+| Banco de la Nación Argentina | `nacion` | salta las filas TRANSPORTE de corte de página; saldo anterior / saldo final | NO validado |
+
+Cada perfil se prueba con un PDF **sintético** dibujado desde ese mismo layout declarado (`tests/fixtures.py`, `profile_statement`): el test comprueba que el parser mapea las columnas declaradas, no inventa filas y cierra contra un saldo. Eso prueba el mapeo, no el banco. En los tests de Galicia, Santander y Macro el mismo PDF sintético **no** cierra si se apaga el perfil, así que ahí el perfil es lo que hace la diferencia.
+
+Se activan solos cuando el PDF menciona el banco (`--no-profile` los apaga, `--profile <banco>` fuerza uno). El CSV marca cada fila con `perfil_no_validado` y el XLSX lo anota en la hoja Resumen, para que nadie confunda "leí este archivo" con "este banco está soportado".
+
+Un perfil pasa a la tabla de bancos verificados solo cuando aparece un PDF emitido por ese banco y cierra contra su saldo impreso. Los datos de layout se tomaron de ese repo (licencia MIT, archivo `formats/<banco>.json`); el código de este repo es propio.

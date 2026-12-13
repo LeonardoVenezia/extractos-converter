@@ -431,3 +431,61 @@ class RealWorldLayout(unittest.TestCase):
             self.assertTrue(st.verified, st.warnings)
             self.assertFalse(any("SINTETICO TAIL" in t.description for t in st.txns))
             self.assertFalse(any(t.description.startswith("0076132") for t in st.txns))
+
+
+class PerfilesNoValidados(unittest.TestCase):
+    """Perfiles escritos desde el layout que declara un repo público (MIT), no desde un PDF del banco.
+    El PDF de cada test es SINTÉTICO: se dibuja con ese mismo layout declarado. Prueban que el parser
+    mapea las columnas declaradas, no inventa filas y cierra contra un saldo. NO prueban que el banco
+    esté soportado: eso necesita un PDF emitido por el banco."""
+
+    def _parse(self, slug, **kw):
+        from extractos import profiles as P
+        prof = P.get(slug)
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "s.pdf")
+            truth, opening = F.profile_statement(path, prof)
+            st = parse_pdf(path, **kw)
+            return prof, truth, opening, st
+
+    def check(self, slug, sin_perfil_no_cierra):
+        prof, truth, opening, st = self._parse(slug)
+        self.assertFalse(prof["validated"], "sin PDF real del banco el perfil no puede estar validado")
+        self.assertEqual(st.profile, slug)                  # se elige por el banco que detecta el PDF
+        self.assertFalse(st.profile_validated)
+        self.assertEqual(len(st.txns), len(truth), [t.description for t in st.txns])
+        for t, (ds, amt, bal) in zip(st.txns, truth):
+            self.assertEqual(t.amount, amt, t.description)
+            self.assertEqual(t.balance, bal, t.description)
+        self.assertEqual(st.opening, opening)
+        self.assertEqual(st.closing, truth[-1][2])
+        self.assertTrue(st.verified, st.warnings)
+        self.assertTrue(all("perfil_no_validado" in t.flags for t in st.txns))
+        self.assertFalse(any("FUERA DE TABLA" in t.description for t in st.txns))
+        self.assertFalse(any("TRANSPORTE" in t.description for t in st.txns))
+        if sin_perfil_no_cierra:                            # el perfil es lo que cambia el resultado
+            _, _, _, sin = self._parse(slug, profile=False)
+            self.assertFalse(sin.verified, "sin el perfil este PDF sintético no debería cerrar")
+
+    def test_sintetico_galicia_no_inventa_filas_y_cierra(self): self.check("galicia", True)
+    def test_sintetico_santander_no_inventa_filas_y_cierra(self): self.check("santander", True)
+    def test_sintetico_macro_no_inventa_filas_y_cierra(self): self.check("macro", True)
+    def test_sintetico_nacion_no_inventa_filas_y_cierra(self): self.check("nacion", False)
+
+    def test_sintetico_encabezado_declarado_define_las_columnas(self):
+        from extractos import profiles as P
+        from extractos.parser import _profile_cols
+        for slug, prof in P.PROFILES.items():
+            ws, x = [], 20
+            for kind, name in prof["columns"]:
+                for word in name.split():          # 'Saldo en cuenta' son tres palabras en el PDF
+                    ws.append({"text": word, "x0": x, "x1": x + 40})
+                    x += 45
+                x += 25
+            cols = _profile_cols(ws, prof)
+            self.assertIsNotNone(cols, slug)
+            for kind, _ in prof["columns"]:
+                if kind in ("date", "desc", "debit", "credit", "balance"):
+                    self.assertIn(kind, cols, (slug, kind))
+            self.assertNotIn("ref", cols)
+            self.assertNotIn("skip", cols)

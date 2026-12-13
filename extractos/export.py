@@ -33,6 +33,8 @@ def to_xlsx(st, path):
     ws2 = wb.create_sheet("Resumen")
     for k, v in [("banco", st.bank), ("saldo inicial", st.opening), ("saldo final", st.closing),
                  ("movimientos", len(st.txns)), ("verificado contra saldos", st.verified),
+                 ("perfil de layout", st.profile or ""),
+                 ("perfil validado con PDF real del banco", "" if st.profile is None else st.profile_validated),
                  ("advertencias", "; ".join(st.warnings))]:
         ws2.append([k, float(v) if hasattr(v, "quantize") else v])
     wb.save(path)

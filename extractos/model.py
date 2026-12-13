@@ -27,6 +27,8 @@ class Statement:
     txns: List[Txn]
     warnings: List[str] = field(default_factory=list)
     sections: List[dict] = field(default_factory=list)
+    profile: Optional[str] = None           # slug del perfil de layout usado, si hubo
+    profile_validated: Optional[bool] = None   # False = hipótesis, el banco no está probado con un PDF real
 
     @property
     def verified(self) -> bool:

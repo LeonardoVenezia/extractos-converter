@@ -12,6 +12,7 @@ from decimal import Decimal
 import pdfplumber
 
 from .banks import detect_bank, norm
+from . import profiles as _profiles
 from .model import Statement, Txn
 from .numbers import (INT_AMOUNT_RE, MESES, as_decimal_amount, guess_decimal_sep, looks_like_amount,
                       parse_amount, parse_date)
@@ -136,6 +137,39 @@ def _merge_spaced_letters(words):
     return res
 
 
+def _ntok(s):
+    return norm(s).strip(":. ")
+
+
+def _profile_cols(ws, profile):
+    """Column positions taken from the header the bank declares ('Fecha Descripción Origen Crédito Débito Saldo').
+    Returns None when the line is not that header. Only a hypothesis of layout: the balance proof still decides."""
+    toks = [_ntok(w["text"]) for w in ws]
+    pos, found = 0, {}
+    for idx, name in enumerate(_profiles.header(profile)):
+        parts = _ntok(name).split()
+        for i in range(pos, len(toks) - len(parts) + 1):
+            if " ".join(toks[i:i + len(parts)]) == _ntok(name):
+                found[idx] = (ws[i], ws[i + len(parts) - 1])
+                pos = i + len(parts)
+                break
+        else:
+            return None
+    cols = {}
+    for idx, (kind, _name) in enumerate(profile["columns"]):
+        if kind in ("date", "desc", "debit", "credit", "balance") and idx in found:
+            a, b = found[idx]
+            cols[kind] = (a["x0"], b["x1"])
+    return cols or None
+
+
+def _with_profile(base, extra):
+    """Generic pattern plus the one the profile declares (anchored at the start of the line)."""
+    if not extra:
+        return base
+    return re.compile(f"(?:{base.pattern})|(?:^\\W*(?:{extra}))", re.I)
+
+
 def _period(text, year):
     """(year, month) of the statement period for day-only date columns, or None."""
     t = norm(text)
@@ -199,7 +233,7 @@ def _first_date(words, year, mdy=False):
     return None, 0
 
 
-def parse_pdf(path: str, password: str = None, ocr: bool = True) -> Statement:
+def parse_pdf(path: str, password: str = None, ocr: bool = True, profile=None) -> Statement:
     tmp = None
     scanned = False
     if ocr and password is None:
@@ -213,7 +247,7 @@ def parse_pdf(path: str, password: str = None, ocr: bool = True) -> Statement:
         if tmp:
             import shutil
             shutil.rmtree(tmp, ignore_errors=True)
-    st = parse_lines(lines, first_text)
+    st = parse_lines(lines, first_text, profile=profile)
     if scanned:
         st.warnings.append("PDF escaneado: leído por OCR, revisar descripciones")
     return st
@@ -243,8 +277,13 @@ def _repeated_non_txn_lines(lines, year, mdy) -> set:
     return {t for t, p in pages.items() if len(p) >= 2}
 
 
-def parse_lines(lines, first_text="") -> Statement:
+def parse_lines(lines, first_text="", profile=None) -> Statement:
     bank = detect_bank(first_text)
+    prof = _profiles.get(profile) if isinstance(profile, str) else profile
+    if prof is None:
+        prof = _profiles.for_bank(bank)          # hipótesis de layout, nunca prueba de soporte
+    open_re = _with_profile(OPENING_RE, prof["opening"] if prof else None)
+    close_re = _with_profile(CLOSING_RE, prof["closing"] if prof else None)
     all_text = " ".join(w["text"] for _, ws in lines for w in ws)
     years = Counter(re.findall(r"\b(20\d{2})\b", all_text))
     year = int(years.most_common(1)[0][0]) if years else None
@@ -293,6 +332,21 @@ def parse_lines(lines, first_text="") -> Statement:
             cur = None                                   # '1 June 2026 to 30 June 2026': a period line, not a movement
             continue
         noyear = d is not None and parse_date(" ".join(w["text"] for w in ws[:used]), None, mdy) is None
+        if prof:
+            nt = norm(text)
+            if any(nt.startswith(norm(x)) for x in prof["stop"]):
+                closed, cur = True, None          # tabla de otra cuenta, impuestos o legales: no son movimientos
+                continue
+            if any(nt.startswith(norm(x)) for x in prof["skip_rows"]):
+                cur = None
+                continue
+            if not amounts and d is None:
+                pc = _profile_cols(ws, prof)
+                if pc:
+                    cols, closed, in_head = pc, False, False
+                    if cur is None or not cur.get("pending"):
+                        cur = None
+                    continue
         if not amounts and d is None and len(kinds) >= 2 and ("balance" in kinds or "debit" in kinds
                                                              or "amount" in kinds or "credit" in kinds):
             new = {k: (w["x0"], w["x1"]) for k, w in kinds.items()}
@@ -310,7 +364,7 @@ def parse_lines(lines, first_text="") -> Statement:
             continue
         if d is None and CCY_RE.search(norm(text)):
             ccy = "USD" if re.search(r"d[oó]lar|usd|u\$s", norm(text)) else "ARS" if re.search(r"pesos|\bars\b", norm(text)) else ccy
-        if OPENING_RE.search(norm(text)) and amounts:
+        if open_re.search(norm(text)) and amounts:
             if len(raw) > sec_start:                     # a new account/currency block starts: close the previous one
                 sections.append({"opening": opening, "closing": closing, "raw": raw[sec_start:], "ccy": sec_ccy})
                 sec_start, closing = len(raw), None
@@ -321,10 +375,10 @@ def parse_lines(lines, first_text="") -> Statement:
             cur = None
             closed = False
             continue
-        if CLOSING_RE.search(norm(text)) and amounts:
+        if close_re.search(norm(text)) and amounts:
             closing = parse_amount(amounts[-1]["text"], dec)
             cur = None
-            closed = True
+            closed = not (prof and prof.get("closing_marker"))   # 'SALDO FINAL AL DIA' se repite: es checkpoint
             continue
         if END_RE.search(norm(text)) and d is None:
             cur = None
@@ -426,6 +480,10 @@ def parse_lines(lines, first_text="") -> Statement:
     opening, closing = summaries[0]["opening"], summaries[-1]["closing"]
     st = Statement(bank, dec, opening, closing, txns, warnings)
     st.sections = summaries
+    if prof:
+        st.profile, st.profile_validated = prof["slug"], bool(prof.get("validated"))
+        for t in txns:
+            t.flags.append("perfil_no_validado" if not prof.get("validated") else "perfil_validado")
     return st
 
 
