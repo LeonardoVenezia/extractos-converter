@@ -33,3 +33,17 @@ Sin columna de saldo, con el signo dado por el encabezado de sección (Depósito
 Muestras públicas ficticias usadas solo en local (no están en el repo): 9 PDFs mexicanos/españoles sintéticos verifican; 3 de ledgerdrop.tekiba.app con CSV de respuestas: 14/14, 80/80 y 80/80 filas exactas (fecha y monto); y el benchmark público de extractivio.com/benchmark (10 layouts, 273 movimientos, CC0): 273/273 filas con fecha y monto con signo exactos, 165/165 saldos impresos exactos, 273/273 descripciones idénticas. Eso prueba el motor, no el soporte de ningún banco real. Además: un extracto ficticio de 40 páginas y 120 movimientos se leyó completo y verificado en menos de 1 s, y uno con un error de saldo puesto a propósito (github.com/Hatcher001246/ledgerrow-bank-statement-samples) sale con código 2 y la fila marcada `balance_mismatch`, sin darse por verificado. La muestra HSBC de bancoaexcel trae dos subcuentas (0100/0200) y el saldo salta de una a otra: se leen los 9 movimientos desde sus columnas y se marca el que no cuadra, en vez de darlo por bueno.
 Prototipo del motor. **Probado además contra extractos reales** (archivos públicos, sin datos del titular): Banco Credicoop cuenta corriente 03/2020 y 02/2025 (23 y 16 movimientos) y BBVA Pymes 07/2026 (13 movimientos), los tres verificados contra el saldo impreso. Eso obligó a tres arreglos que los PDFs sintéticos no exponían: encabezados impresos letra por letra, menos unicode (U+2212) y tablas informativas después del saldo de cierre. Falta: extractos reales de Galicia, Nación, Provincia, Macro y Santander, perfiles por banco,
 fallback con LLM local para la "última milla", frontend web, límites por página.
+
+## Bancos probados con archivo real
+
+Un banco cuenta como probado solo si hay un PDF emitido por ese banco que se haya leído y verificado contra su saldo impreso. Los PDFs sintéticos prueban el motor, no el banco.
+
+| Banco | Archivo real | Resultado |
+|---|---|---|
+| Banco Credicoop | cuenta corriente comercial, 03/2020 | verificado, 23 movimientos |
+| Banco Credicoop | misma cuenta, 02/2025 | verificado, 16 movimientos |
+| BBVA (AR) | Resumen Pymes y Negocios, cuenta corriente 07/2026 | verificado, 13 movimientos |
+
+Sin archivo real todavía, sin evidencia de soporte: Galicia, Santander (AR), Banco Nación, Banco Provincia, Macro, Hipotecario, Comafi, Patagonia, Supervielle, Mercado Pago, y todos los bancos no argentinos salvo los layouts sintéticos del banco de pruebas.
+
+Los archivos reales usados son públicos y de terceros, no de ningún titular de este repo: no se guardan acá ni se publican.
