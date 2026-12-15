@@ -42,6 +42,15 @@
       "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/04.ABR/65506256045.pdf",
       "movimientos": 1,
       "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Santander (MX) cuenta de cheques 02/2024 (escaneado, sin capa de texto)",
+      "tipo": "escaneado",
+      "path": "/tmp/real/santander_65509560352_febrero_2024.pdf",
+      "fuente": "https://www.itei.org.mx/v3/documentos/art8-5x/santander/santander_65509560352_febrero_2024.pdf",
+      "movimientos": 43,
+      "prueba": "sin_prueba",
+      "nota": "OCR local (ocrmypdf + tesseract eng: el idioma spa no esta instalado). Informativo: el resultado depende de la version del OCR. Un extracto escaneado nunca se da por verificado."
     }
   ]
 }

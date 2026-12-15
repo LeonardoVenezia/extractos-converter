@@ -4,6 +4,10 @@ Los archivos son publicos y de terceros: no se guardan aca. `bench/real_manifest
 cada uno (cuantos movimientos, con que nivel de prueba) y de donde se baja. Si un archivo no esta en disco, se
 saltea y se avisa; si esta y no coincide, el bench falla.
 
+Los extractos con texto se comparan contra lo esperado y hacen fallar el bench. Los **escaneados** (`"tipo":
+"escaneado"`) se pasan por el OCR local y se informan aparte: su resultado depende de la version de tesseract y
+del idioma instalado, asi que se imprimen como informativos y no cambian el codigo de salida.
+
     python -m bench.real_bench                       # usa bench/real_manifest.json
     python -m bench.real_bench --dir ~/extractos     # busca cada archivo por nombre en esa carpeta
 """
@@ -19,12 +23,17 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="bench.real_bench")
     ap.add_argument("--manifest", default=os.path.join(os.path.dirname(__file__), "real_manifest.json"))
     ap.add_argument("--dir", help="carpeta donde buscar cada archivo por nombre (si no, se usa el path del manifest)")
+    ap.add_argument("--sin-ocr", action="store_true", help="saltear los escaneados (no correr OCR)")
     a = ap.parse_args(argv)
     with open(a.manifest, encoding="utf-8") as fh:
         man = json.load(fh)
 
-    corridos = faltan = fallas = 0
+    corridos = faltan = fallas = informativos = 0
     for e in man["archivos"]:
+        escaneado = e.get("tipo") == "escaneado"
+        if escaneado and a.sin_ocr:
+            print(f"SALTEADO {e['archivo']}  (escaneado, --sin-ocr)")
+            continue
         path = e["path"]
         if a.dir:
             path = os.path.join(a.dir, os.path.basename(e["path"]))
@@ -32,21 +41,32 @@ def main(argv=None):
             faltan += 1
             print(f"FALTA   {e['archivo']}\n        descargar: {e['fuente']}")
             continue
-        st = parse_pdf(path)
+        try:
+            st = parse_pdf(path)
+        except RuntimeError as err:            # falta ocrmypdf/tesseract
+            print(f"FALTA   {e['archivo']}: {err}")
+            faltan += 1
+            continue
         corridos += 1
         problemas = []
         if len(st.txns) != e["movimientos"]:
             problemas.append(f"movimientos {len(st.txns)} != {e['movimientos']}")
         if st.proof_level != e["prueba"]:
             problemas.append(f"prueba {st.proof_level} != {e['prueba']}")
-        estado = "OK     " if not problemas else "FALLA  "
-        if problemas:
-            fallas += 1
-        print(f"{estado}{e['archivo']}: {len(st.txns)} movimientos, prueba={st.proof_level}, "
-              f"banco={st.bank}" + ("" if not problemas else "  <- " + "; ".join(problemas)))
+        if escaneado:                          # OCR: se informa, no se compara como prueba
+            informativos += 1
+            print(f"OCR     {e['archivo']}: {len(st.txns)} movimientos, prueba={st.proof_level}, "
+                  f"banco={st.bank}" + ("" if not problemas else "  (esperado: " + "; ".join(problemas) + ")"))
+        else:
+            estado = "OK     " if not problemas else "FALLA  "
+            if problemas:
+                fallas += 1
+            print(f"{estado}{e['archivo']}: {len(st.txns)} movimientos, prueba={st.proof_level}, "
+                  f"banco={st.bank}" + ("" if not problemas else "  <- " + "; ".join(problemas)))
         for w in st.warnings:
             print(f"        advertencia: {w}")
-    print(f"\n{corridos} archivos corridos, {fallas} con diferencias, {faltan} sin descargar")
+    print(f"\n{corridos} archivos corridos ({informativos} por OCR, informativos), {fallas} con diferencias, "
+          f"{faltan} sin descargar")
     return 1 if fallas else 0
 
 
