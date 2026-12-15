@@ -29,10 +29,20 @@ class Statement:
     sections: List[dict] = field(default_factory=list)
     profile: Optional[str] = None           # slug del perfil de layout usado, si hubo
     profile_validated: Optional[bool] = None   # False = hipótesis, el banco no está probado con un PDF real
+    proof: dict = field(default_factory=dict)  # nivel de prueba del extracto (ver proof_level)
+
+    @property
+    def proof_level(self) -> str:
+        """'fila_por_fila' (cada fila contra su saldo impreso), 'por_total_extracto' (el conjunto cuadra contra
+        inicial y final impresos, pero hay filas sin saldo propio) o 'sin_prueba'."""
+        if self.proof.get("level"):
+            return self.proof["level"]
+        return "fila_por_fila" if self.verified else "sin_prueba"
 
     @property
     def verified(self) -> bool:
         """True when no row is flagged and every row is proven by its own or a later printed balance."""
-        bad = ("balance_mismatch", "sin_prueba", "sin_saldo")   # sin_prueba_monto_ilegible matches too
+        bad = ("balance_mismatch", "sin_prueba", "sin_saldo",   # sin_prueba_monto_ilegible matches too
+               "cubierto_por_total_extracto")                   # prueba global, no fila por fila
         return bool(self.txns) and not self.warnings and not any(
             f.startswith(bad) for t in self.txns for f in t.flags)

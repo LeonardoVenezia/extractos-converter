@@ -121,7 +121,8 @@ class Handler(BaseHTTPRequestHandler):
                 st = parse_pdf(src)
             except Exception as e:
                 return self._err(422, f"No pude leer el extracto: {e}")
-            note = {"X-Verificado": str(st.verified).lower(), "X-Advertencias": str(len(st.warnings))}
+            note = {"X-Verificado": str(st.verified).lower(), "X-Prueba": st.proof_level,
+                    "X-Advertencias": str(len(st.warnings))}
             if fmt == "xlsx":
                 out = os.path.join(d, "out.xlsx")
                 to_xlsx(st, out)

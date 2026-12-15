@@ -64,6 +64,7 @@ PERIOD_RANGE_RE = re.compile(
     r"(?:\d{1,2}\s+[a-z]{3,10}\.?|[a-z]{3,10}\.?\s+\d{1,2})\b", re.I)
 CCY_ONLY_RE = re.compile(r"^(?:\$|€|£|¥|￥|US\$|U\$S|S/)$")
 TOL = 3.0
+PUA_RE = re.compile("[\ue000-\uf8ff]")      # glyphos de fuente sin mapear ('\ue024' = '$' en Santander Mexico)
 
 
 def _lines(pdf):
@@ -135,6 +136,44 @@ def _merge_spaced_letters(words):
         res.append(words[i])
         i += 1
     return res
+
+
+def _strip_pua(words):
+    """Glyphs from an unmapped font ('\ue024' = '$') are not text: drop them so the amount reads."""
+    return [{**w, "text": PUA_RE.sub("", w["text"])} if PUA_RE.search(w["text"]) else w for w in words]
+
+
+def _doubled_core(t):
+    """'FFEECCHHAA' -> 'FECHA', '77..4433' -> '7.43'. None when the token is not printed twice over."""
+    core = t.strip(".,;:()")
+    if len(core) < 4 or len(core) % 2:
+        return None
+    a, b = core[0::2], core[1::2]
+    return a if a == b else None
+
+
+def _collapse_doubled(words):
+    """Statements that print every glyph twice ('FFEECCHHAA FFOOLLIIOO', '0011--AABBRR--22002255').
+    Only when most alphabetic tokens on the line are printed that way, so a real '11' or 'AA' is left alone."""
+    alpha = [w for w in words if re.search(r"[A-Za-z\u00c0-\u00ff]", w["text"])]
+    hit = [w for w in alpha if _doubled_core(w["text"])]
+    whole = len(hit) >= 2 and len(hit) >= 0.6 * len(alpha)
+    out = []
+    for w in words:
+        t = w["text"]
+        d = _doubled_core(t)
+        if d and (whole or _only_readable_when_collapsed(t, d)):
+            out.append({**w, "text": d})
+        else:
+            out.append(w)
+    return out
+
+
+def _only_readable_when_collapsed(t, d):
+    """'8866,,228877..9944' no es un importe y '86,287.94' si: el token venia impreso dos veces."""
+    if looks_like_amount(t) or INT_AMOUNT_RE.match(t) or parse_date(t, None):
+        return False
+    return bool(looks_like_amount(d) or INT_AMOUNT_RE.match(d) or parse_date(d, None))
 
 
 def _ntok(s):
@@ -218,10 +257,26 @@ def _header_kinds(words):
     return kinds
 
 
+def _not_pct(ws, amounts):
+    """Amounts printed right before a '%' are percentages, never a balance ('Saldo Final 121,988.82 99.66 %')."""
+    keep = []
+    for i, w in enumerate(ws):
+        if not any(w is a for a in amounts):
+            continue
+        nxt = ws[i + 1]["text"] if i + 1 < len(ws) else ""
+        if nxt.startswith("%"):
+            continue
+        keep.append(w)
+    return keep or amounts
+
+
 def _first_date(words, year, mdy=False):
     """Returns (date, n_words_consumed) if the line starts with a date ('31/10/26' or '31 oct')."""
     if not words:
         return None, 0
+    if re.fullmatch(r"[A-Za-z\u00c0-\u00ff]{3,10}\d{1,2}", words[0]["text"].strip(".")) \
+            and not any(looks_like_amount(w["text"]) for w in words):
+        return None, 0                     # 'FEB07 15:41 PRAC 4201': a reference glued to a month, not a row date
     d = parse_date(words[0]["text"], year, mdy)
     if d and not looks_like_amount(words[0]["text"]):
         return d, 1
@@ -242,7 +297,14 @@ def parse_pdf(path: str, password: str = None, ocr: bool = True, profile=None) -
     try:
         with pdfplumber.open(path, password=password) as pdf:
             lines = _lines(pdf)
-            first_text = " ".join(w["text"] for _, ws in lines[:40] for w in ws)
+            # la primera pagina con texto, entera: el nombre del banco puede estar en el pie (BBVA Bancomer)
+            # y las portadas sin texto (escaneadas) no dicen nada
+            first_text = ""
+            for pno in sorted({p for p, _ in lines}):
+                t = " ".join(w["text"] for p, ws in lines if p == pno for w in ws)
+                if len(t.strip()) > 40:
+                    first_text = t
+                    break
     finally:
         if tmp:
             import shutil
@@ -314,7 +376,7 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
     for li, (pno, ws) in enumerate(lines):
         if pno != last_page:
             last_page, in_head = pno, True      # page header: skip until the column header or a dated row
-        ws = _merge_spaced_letters(_merge_number_parts(_merge_currency(ws)))
+        ws = _merge_spaced_letters(_merge_number_parts(_merge_currency(_collapse_doubled(_strip_pua(ws)))))
         text = " ".join(w["text"] for w in ws)
         amounts = [w for w in ws if looks_like_amount(w["text"])]
         kinds = _header_kinds(ws)
@@ -365,6 +427,7 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
         if d is None and CCY_RE.search(norm(text)):
             ccy = "USD" if re.search(r"d[oó]lar|usd|u\$s", norm(text)) else "ARS" if re.search(r"pesos|\bars\b", norm(text)) else ccy
         if open_re.search(norm(text)) and amounts:
+            amounts = _not_pct(ws, amounts)
             if len(raw) > sec_start:                     # a new account/currency block starts: close the previous one
                 sections.append({"opening": opening, "closing": closing, "raw": raw[sec_start:], "ccy": sec_ccy})
                 sec_start, closing = len(raw), None
@@ -376,6 +439,7 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
             closed = False
             continue
         if close_re.search(norm(text)) and amounts:
+            amounts = _not_pct(ws, amounts)
             closing = parse_amount(amounts[-1]["text"], dec)
             cur = None
             closed = not (prof and prof.get("closing_marker"))   # 'SALDO FINAL AL DIA' se repite: es checkpoint
@@ -478,13 +542,53 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
             warnings.append("sección sin total impreso que cuadre con la suma de sus filas" if g in totals else "sección sin total impreso: signos no verificables")
     _card_signs(txns, all_text, cols, warnings)
     opening, closing = summaries[0]["opening"], summaries[-1]["closing"]
-    st = Statement(bank, dec, opening, closing, txns, warnings)
+    proof = _prove_by_totals(txns, summaries, warnings)
+    st = Statement(bank, dec, opening, closing, txns, warnings, proof=proof)
     st.sections = summaries
     if prof:
         st.profile, st.profile_validated = prof["slug"], bool(prof.get("validated"))
         for t in txns:
             t.flags.append("perfil_no_validado" if not prof.get("validated") else "perfil_validado")
     return st
+
+
+WEAK_FLAGS = ("balance_mismatch", "sin_prueba_monto_ilegible", "amount_from_balance", "sin_prueba_saldo_inicial")
+
+
+def _prove_by_totals(txns, summaries, warnings):
+    """Prueba a nivel extracto: inicial impreso + suma de los montos = final impreso.
+
+    Es mas debil que la prueba fila por fila: demuestra el conjunto (cualquier monto mal leido cambia la suma),
+    pero no detecta dos montos intercambiados entre filas ni atribuye el saldo a cada renglon. Por eso el
+    extracto NO queda 'verificado' y las filas afectadas se marcan cubierto_por_total_extracto.
+    """
+    d = {"level": "sin_prueba", "opening": None, "sum": None, "closing": None, "difference": None, "rows_sin_prueba": 0}
+    unproven = [t for t in txns if "sin_prueba" in t.flags]
+    if txns and not unproven:
+        d["level"] = "fila_por_fila"
+        return d
+    if not txns or not unproven:
+        return d
+    d["rows_sin_prueba"] = len(unproven)
+    secs = [x for x in summaries if x["rows"]]
+    if len(secs) != 1:            # varias cuentas/monedas: el total del extracto no prueba ninguna seccion sola
+        return d
+    opening, closing = secs[0]["opening"], secs[0]["closing"]
+    if opening is None or closing is None or warnings:
+        return d
+    if any(f.startswith(WEAK_FLAGS) for t in txns for f in t.flags):
+        return d
+    total = sum((t.amount for t in txns), Decimal(0))
+    d.update(opening=opening, sum=total, closing=closing, difference=opening + total - closing)
+    if opening + total != closing:
+        return d
+    for t in unproven:
+        t.flags = ["cubierto_por_total_extracto" if f == "sin_prueba" else f for f in t.flags]
+    d["level"] = "por_total_extracto"
+    warnings.append(f"{len(unproven)} movimientos sin saldo propio: el extracto cuadra por total "
+                    f"(saldo inicial impreso {opening} + suma {total} = saldo final impreso {closing}); "
+                    f"prueba global del conjunto, no fila por fila")
+    return d
 
 
 CARD_RE = re.compile(r"tarjeta\s+de\s+cr[eé]dito|resumen\s+de\s+tarjeta|credit\s+card|card\s+statement|"

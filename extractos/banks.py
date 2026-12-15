@@ -23,7 +23,8 @@ BANKS = {
     "Sabadell": ("ES", ["banco sabadell", "sabadell"]),
     "BBVA (MX)": ("MX", ["bbva mexico", "bbva bancomer", "bancomer"]),
     "Banorte": ("MX", ["banorte"]),
-    "Santander (MX)": ("MX", ["santander mexico", "banco santander (mexico)"]),
+    # 'Banco Santander Mxico' es lo que queda cuando el PDF imprime la e con un glifo de fuente sin mapear
+    "Santander (MX)": ("MX", ["santander mexico", "banco santander (mexico)", "banco santander m"]),
     "Banamex": ("MX", ["banamex", "citibanamex", "banco nacional de mexico"]),
     "Banregio": ("MX", ["banregio"]),
     "HSBC (MX)": ("MX", ["hsbc mexico"]),
