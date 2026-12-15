@@ -1,14 +1,15 @@
 import argparse
+import json
 import sys
 
-from . import profiles
+from . import compat, profiles
 from .export import to_csv, to_csv_split, to_ofx, to_qif, to_xlsx
 from .parser import parse_pdf
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="extractos", description="PDF de extracto bancario -> CSV/XLSX (local, sin red)")
-    ap.add_argument("pdf")
+    ap.add_argument("pdf", nargs="?", help="extracto en PDF")
     ap.add_argument("-o", "--out", help="archivo .csv, .xlsx, .ofx o .qif (por defecto CSV a stdout)")
     ap.add_argument("--split", action="store_true", help="CSV con debito y credito en columnas separadas")
     ap.add_argument("--password")
@@ -16,8 +17,19 @@ def main(argv=None):
                                      + ", ".join(sorted(profiles.PROFILES))
                                      + "). Por defecto se elige por el banco detectado")
     ap.add_argument("--no-profile", action="store_true", help="no usar perfiles por banco")
+    ap.add_argument("--compat", action="store_true",
+                    help="qué está probado de cada banco y con qué archivo (no lee ningún PDF)")
+    ap.add_argument("--json", action="store_true", help="con --compat, salida JSON")
     ap.add_argument("--repair", choices=["gemini"], help="reparar filas que no cuadran con Gemini (GEMINI_API_KEY o GEMINI_API_KEY_FILE)")
     a = ap.parse_args(argv)
+    if a.compat:
+        if a.json:
+            print(json.dumps(compat.filas(), ensure_ascii=False, indent=2))
+        else:
+            print(compat.texto())
+        return 0
+    if not a.pdf:
+        ap.error("falta el PDF (o usá --compat para ver qué bancos están probados)")
     try:
         with open(a.pdf, "rb") as fh:
             head = fh.read(5)
@@ -55,7 +67,7 @@ def main(argv=None):
     perfil = ""
     if st.profile:
         perfil = f" perfil={st.profile}({'validado' if st.profile_validated else 'NO validado'})"
-    print(f"banco={st.bank} movimientos={len(st.txns)} verificado={st.verified} "
+    print(f"banco={st.bank} movimientos={len(st.txns)} verificado={st.verified} prueba={st.proof_level} "
           f"inicial={st.opening} final={st.closing}{perfil}", file=sys.stderr)
     for w in st.warnings:
         print("ADVERTENCIA:", w, file=sys.stderr)

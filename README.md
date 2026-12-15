@@ -4,6 +4,12 @@ Conversor local de extractos bancarios PDF (bancos de habla hispana) a CSV/XLSX.
 
 Principio: **cada fila se prueba contra el saldo impreso**. Si no cuadra o no se puede probar, se marca; nunca se adivina en silencio.
 
+Tres niveles de prueba que no se mezclan (el CLI imprime `prueba=` en la línea de resumen y `python -m extractos --compat` los lista banco por banco):
+
+- **fila por fila**: cada fila cierra contra el saldo impreso en su propio renglón o en un checkpoint posterior. Es el único caso que sale `verificado=True` con código 0.
+- **por total del extracto**: hay filas sin saldo propio, pero saldo inicial impreso + suma de los montos = saldo final impreso. Prueba el conjunto (cualquier monto mal leído cambia la suma), no cada renglón: **no** se presenta como verificado, esas filas quedan `cubierto_por_total_extracto` y el CSV lo dice.
+- **sin prueba**: todo lo demás (sin saldo inicial o final, monto ilegible, varias cuentas que no se pueden separar).
+
 - Texto del PDF con coordenadas (pdfplumber), columnas por encabezado (Débito/Crédito/Cargos/Abonos/Importe/Saldo).
 - Formatos numéricos 1.234,56 (AR/ES/CL/CO) y 1,234.56 (MX), signo con `-`, `-` final, paréntesis, DB/CR.
 - Fechas dd/mm/aa, `02 OCT`, `05-sep-2026`, `Mar 1`, `1 mei`, `2026/05/01`; meses en español, inglés, francés, alemán, neerlandés, portugués, italiano y japonés. Descripciones en varias líneas; varias páginas.
@@ -15,6 +21,7 @@ Principio: **cada fila se prueba contra el saldo impreso**. Si no cuadra o no se
 - PDFs escaneados: OCR automático (ocrmypdf + tesseract, idioma spa si está instalado); queda como "no verificado" con advertencia aunque los saldos cuadren.
 - Reparación opcional (`extractos.repair.repair(st, ask)`): para filas que no cuadran, `ask` (cualquier función prompt->texto, sin proveedor fijo) propone el monto y solo se acepta si saldo anterior + monto = saldo impreso. Se envía solo el texto de la fila, nunca el extracto entero. Nota: como la prueba es el saldo, el modelo aporta la lectura del renglón, no la verdad.
 - LLM (Gemini, `--repair gemini`, modelo `gemini-3.5-flash-lite` por GEMINI_MODEL): solo corre si el extracto no verificó, con tope de 30 llamadas por proceso (LLM_MAX_CALLS). Probado en vivo: dado un renglón con montos leídos mal por OCR ("12O,00", "1.20,00") devolvió -120.00 y el saldo lo confirmó; con un renglón cuyo monto se lee bien pero no cuadra, el modelo lo copia y el saldo lo rechaza (queda marcado). Límite actual: si el monto está tan dañado que no se reconoce como número, la fila no llega a reparación.
+- Formatos que solo aparecen en PDFs emitidos por un banco: glifos impresos dos veces (`FFEECCHHAA FFOOLLIIOO`, `0011--AABBRR--22002255`, `77..4433`), glifos de fuente sin mapear (`\ue024` por `$`), porcentaje pegado al saldo en el cuadro resumen (`Saldo Final 121,988.82 99.66 %`) y líneas de continuación que empiezan con algo parecido a una fecha (`FEB07 15:41 PRAC 4201 FOLIO:0834`). Cada uno se reproduce en `tests/test_realworld.py` con listas de palabras, sin PDF ni datos de nadie.
 - OCR medido (`BENCH_ONLY=... python -m bench.ocr_bench`, 4 PDFs sintéticos rasterizados y degradados): sobremuestreo a 300 dpi llevó el escaneo a 120 dpi de 15/66 a 66/66 montos correctos. Con 90 dpi, blur fuerte o combinados baja (45/66, 38/66, 36/66 montos), pero en las corridas de esas degradaciones hubo 0 extractos "verificados" con montos mal. Cifras sobre datos sintéticos, no sobre escaneos reales.
 - Sin red ni LLM en el camino por defecto.
 
@@ -31,22 +38,27 @@ Tarjetas de crédito (sin saldo corriente): se leen los movimientos pero quedan 
 Fechas sin año: toman el año del documento; si los meses retroceden 6+ (dic→ene) el año avanza desde ahí (con un solo año en el documento se asume que es el año final/de emisión). Extractos en orden descendente (más nuevo primero) también ajustan el año al cruzar dic-ene.
 Sin columna de saldo, con el signo dado por el encabezado de sección (Depósitos / Retiros): solo se da por verificado si la suma de cada sección coincide con el total impreso. Fechas mes/día (12/31) se detectan solas. Fechas con solo el día usan el mes del período; encabezados pegados ("DIACONCEPTO") y en inglés se reconocen.
 Muestras públicas ficticias usadas solo en local (no están en el repo): 9 PDFs mexicanos/españoles sintéticos verifican; 3 de ledgerdrop.tekiba.app con CSV de respuestas: 14/14, 80/80 y 80/80 filas exactas (fecha y monto); y el benchmark público de extractivio.com/benchmark (10 layouts, 273 movimientos, CC0): 273/273 filas con fecha y monto con signo exactos, 165/165 saldos impresos exactos, 273/273 descripciones idénticas. Eso prueba el motor, no el soporte de ningún banco real. Además: un extracto ficticio de 40 páginas y 120 movimientos se leyó completo y verificado en menos de 1 s, y uno con un error de saldo puesto a propósito (github.com/Hatcher001246/ledgerrow-bank-statement-samples) sale con código 2 y la fila marcada `balance_mismatch`, sin darse por verificado. La muestra HSBC de bancoaexcel trae dos subcuentas (0100/0200) y el saldo salta de una a otra: se leen los 9 movimientos desde sus columnas y se marca el que no cuadra, en vez de darlo por bueno.
-Prototipo del motor. **Probado además contra extractos reales** (archivos públicos, sin datos del titular): Banco Credicoop cuenta corriente 03/2020 y 02/2025 (23 y 16 movimientos) y BBVA Pymes 07/2026 (13 movimientos), los tres verificados contra el saldo impreso. Eso obligó a tres arreglos que los PDFs sintéticos no exponían: encabezados impresos letra por letra, menos unicode (U+2212) y tablas informativas después del saldo de cierre. Falta: extractos reales de Galicia, Nación, Provincia, Macro y Santander, perfiles por banco,
+Prototipo del motor. **Probado además contra extractos reales** (archivos públicos, sin datos del titular): Banco Credicoop cuenta corriente 03/2020 y 02/2025 (23 y 16 movimientos), BBVA Pymes 07/2026 (13), BBVA México 02/2018 (18) y 06/2025 (5, cuadra por total) y Santander México 04/2025 (1). Los seis cierran contra el saldo impreso. Eso obligó a arreglos que los PDFs sintéticos no exponían: encabezados impresos letra por letra, menos unicode (U+2212), tablas informativas después del saldo de cierre, glifos duplicados, glifos sin mapear, porcentaje pegado al saldo y líneas de continuación con fecha. Falta: extractos reales de Galicia, Nación, Provincia, Macro y Santander (AR); un escaneo real (los del banco de pruebas son sintéticos); perfiles por banco validados,
 fallback con LLM local para la "última milla", frontend web, límites por página.
 
 ## Bancos probados con archivo real
 
-Un banco cuenta como probado solo si hay un PDF emitido por ese banco que se haya leído y verificado contra su saldo impreso. Los PDFs sintéticos prueban el motor, no el banco.
+Un banco cuenta como probado solo si hay un PDF emitido por ese banco que se haya leído y cerrado contra su saldo impreso. Los PDFs sintéticos prueban el motor, no el banco.
 
 | Banco | Archivo real | Resultado |
 |---|---|---|
-| Banco Credicoop | cuenta corriente comercial, 03/2020 | verificado, 23 movimientos |
-| Banco Credicoop | misma cuenta, 02/2025 | verificado, 16 movimientos |
-| BBVA (AR) | Resumen Pymes y Negocios, cuenta corriente 07/2026 | verificado, 13 movimientos |
+| Banco Credicoop | cuenta corriente comercial, 03/2020 | verificado fila por fila, 23 movimientos |
+| Banco Credicoop | misma cuenta, 02/2025 | verificado fila por fila, 16 movimientos |
+| BBVA (AR) | Resumen Pymes y Negocios, cuenta corriente 07/2026 | verificado fila por fila, 13 movimientos |
+| BBVA (MX) | CASH MANAGEMENT MORALES MN, cuenta 0155025028, 02/2018 | verificado fila por fila, 18 movimientos |
+| BBVA (MX) | CASH MANAGEMENT M.N., cuenta 0115906687, 06/2025 | cuadra por total, 5 movimientos (la última fila no trae saldo propio) |
+| Santander (MX) | cuenta de cheques 65-50625604-5, 04/2025 | verificado fila por fila, 1 movimiento |
 
 Sin archivo real todavía, sin evidencia de soporte: Galicia, Santander (AR), Banco Nación, Banco Provincia, Macro, Hipotecario, Comafi, Patagonia, Supervielle, Mercado Pago, y todos los bancos no argentinos salvo los layouts sintéticos del banco de pruebas.
 
-Los archivos reales usados son públicos y de terceros, no de ningún titular de este repo: no se guardan acá ni se publican.
+Los archivos reales usados son públicos y de terceros, no de ningún titular de este repo: no se guardan acá ni se publican. La lista con la URL de cada uno, la cantidad de movimientos y el nivel de prueba vive en `extractos/compat.py`; `python -m extractos --compat` la imprime y `tests/test_compat.py` falla si alguien declara un banco verificado sin archivo que lo respalde.
+
+Para volver a medir sin guardar los archivos: `python -m bench.real_bench` (espera los PDFs en la ruta del manifest y saltea los que no están) o `python -m bench.real_bench --dir ~/extractos-reales` para buscarlos por nombre en una carpeta propia. `bench/real_manifest.json` dice qué se espera de cada uno; si un archivo presente deja de leerse igual, el bench sale con código 1.
 
 ## Perfiles por banco (NO VALIDADOS)
 

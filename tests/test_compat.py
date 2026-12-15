@@ -1,0 +1,53 @@
+"""El registro de compatibilidad no puede decir mas de lo que prueba."""
+import unittest
+
+from extractos import compat, profiles
+
+
+class Registro(unittest.TestCase):
+    def test_vocabulario(self):
+        for fila in compat.filas():
+            self.assertIn(fila["nivel"], compat.NIVELES)
+            for e in fila["archivos"]:
+                self.assertIn(e["prueba"], compat.NIVELES, e)
+                self.assertIn(e["prueba"], ("verificado", "cuadra_por_total"), e)
+
+    def test_cada_archivo_tiene_fuente_y_movimientos(self):
+        for banco, evidencias in compat.BANCOS.items():
+            self.assertTrue(evidencias, banco)
+            for e in evidencias:
+                self.assertTrue(e["fuente"].startswith("http"), e)
+                self.assertGreater(e["movimientos"], 0, e)
+                self.assertRegex(e["fecha"], r"^\d{4}-\d{2}-\d{2}$")
+
+    def test_nivel_es_el_mejor_archivo(self):
+        for banco, evidencias in compat.BANCOS.items():
+            pruebas = {e["prueba"] for e in evidencias}
+            esperado = "verificado" if "verificado" in pruebas else "cuadra_por_total"
+            self.assertEqual(compat.nivel_banco(banco), esperado, banco)
+
+    def test_un_banco_no_es_verificado_sin_archivo_verificado(self):
+        for fila in compat.filas():
+            if fila["nivel"] == "verificado":
+                self.assertTrue(any(e["prueba"] == "verificado" for e in fila["archivos"]), fila["banco"])
+
+    def test_todos_los_perfiles_estan_declarados_sin_archivo(self):
+        self.assertEqual(compat.perfiles_declarados(), compat.perfiles_del_parser())
+
+    def test_un_perfil_nunca_cuenta_como_banco_probado(self):
+        for banco, slug in compat.PERFILES_SIN_ARCHIVO.items():
+            self.assertIn(slug, profiles.PROFILES)
+            self.assertNotEqual(compat.nivel_banco(banco), "verificado", banco)
+            self.assertFalse(compat.BANCOS.get(banco), banco)
+
+    def test_banco_sin_perfil_ni_archivo_es_sin_evidencia(self):
+        self.assertEqual(compat.nivel_banco("Banco Provincia"), "sin_evidencia")
+
+    def test_texto_muestra_los_cuatro_niveles(self):
+        t = compat.texto()
+        for nivel in ("verificado", "solo_perfil"):
+            self.assertIn(nivel, t)
+
+
+if __name__ == "__main__":
+    unittest.main()

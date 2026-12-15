@@ -1,0 +1,47 @@
+{
+  "nota": "Extractos reales usados como evidencia. Los archivos no estan en el repo: se descargan de 'fuente' y se corren con `python -m bench.real_bench --dir <carpeta>`.",
+  "archivos": [
+    {
+      "archivo": "Credicoop cuenta corriente 03/2020",
+      "path": "/tmp/real/30714678619-Credicoop-1911000305423-20200301-20200331.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20200301-20200331.pdf",
+      "movimientos": 23,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Credicoop cuenta corriente 02/2025",
+      "path": "/tmp/real/30714678619-Credicoop-1911000305423-20250201-20250228.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20250201-20250228.pdf",
+      "movimientos": 16,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 07/2026",
+      "path": "/tmp/real/30716684888-BBVA-274298020-20260701-20260717.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20260701-20260717.pdf",
+      "movimientos": 13,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (MX) CASH MANAGEMENT 06/2025",
+      "path": "/tmp/real/0115906687.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BBVA/06.JUN/0115906687.pdf",
+      "movimientos": 5,
+      "prueba": "por_total_extracto"
+    },
+    {
+      "archivo": "BBVA (MX) CASH MANAGEMENT 02/2018",
+      "path": "/tmp/real/ESTADO_DE_CUENTA_FEBRERO_2018.pdf",
+      "fuente": "https://transparencia.info.jalisco.gob.mx/sites/default/files/ESTADO%20DE%20CUENTA%20FEBRERO%202018.pdf",
+      "movimientos": 18,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Santander (MX) cuenta de cheques 04/2025",
+      "path": "/tmp/real/65506256045.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/04.ABR/65506256045.pdf",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    }
+  ]
+}

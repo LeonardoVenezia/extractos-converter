@@ -1,0 +1,106 @@
+"""Que esta probado de cada banco, y con que evidencia. Una sola fuente de verdad.
+
+Tres cosas distintas que se confunden todo el tiempo:
+
+- **prueba del motor**: los tests (`python -m unittest`) usan PDFs sinteticos con datos inventados. Prueban que
+  el parser hace lo que dice, no que un banco imprima asi.
+- **perfil de layout**: una hipotesis de como ordena las columnas un banco, escrita desde la descripcion de otro
+  proyecto (`extractos/profiles.py`) y probada con un PDF sintetico dibujado desde esa misma hipotesis.
+- **compatibilidad con el banco**: un PDF emitido por el banco que se leyo y cerro contra el saldo impreso.
+
+Este modulo guarda solo lo tercero, con la URL de cada archivo. El nivel de un banco es el mejor de sus archivos.
+"""
+from . import profiles
+
+NIVELES = {
+    "verificado": "PDF emitido por el banco: cada fila probada contra su saldo impreso",
+    "cuadra_por_total": "PDF emitido por el banco: cuadra contra inicial y final impresos, con filas sin saldo propio",
+    "solo_perfil": "sin archivo del banco: perfil de layout de otro proyecto, probado con un PDF sintetico",
+    "sin_evidencia": "sin archivo del banco: solo layouts sinteticos del banco de pruebas",
+}
+ORDEN = ["verificado", "cuadra_por_total", "solo_perfil", "sin_evidencia"]
+
+# Banco -> archivos emitidos por el banco que se leyeron y cerraron contra el saldo impreso.
+BANCOS = {
+    "Banco Credicoop": [
+        {"archivo": "cuenta corriente comercial 03/2020", "movimientos": 23, "prueba": "verificado",
+         "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20200301-20200331.pdf",
+         "fecha": "2026-12-13"},
+        {"archivo": "cuenta corriente comercial 02/2025", "movimientos": 16, "prueba": "verificado",
+         "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20250201-20250228.pdf",
+         "fecha": "2026-12-13"},
+    ],
+    "BBVA (AR)": [
+        {"archivo": "Resumen Pymes y Negocios, cuenta corriente 07/2026", "movimientos": 13, "prueba": "verificado",
+         "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20260701-20260717.pdf",
+         "fecha": "2026-12-13"},
+    ],
+    "BBVA (MX)": [
+        {"archivo": "CASH MANAGEMENT M.N., cuenta 0115906687, 06/2025", "movimientos": 5, "prueba": "cuadra_por_total",
+         "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BBVA/06.JUN/0115906687.pdf",
+         "fecha": "2026-12-15"},
+        {"archivo": "CASH MANAGEMENT MORALES MN, cuenta 0155025028, 02/2018", "movimientos": 18, "prueba": "verificado",
+         "fuente": "https://transparencia.info.jalisco.gob.mx/sites/default/files/ESTADO%20DE%20CUENTA%20FEBRERO%202018.pdf",
+         "fecha": "2026-12-15"},
+    ],
+    "Santander (MX)": [
+        {"archivo": "cuenta de cheques 65-50625604-5, 04/2025", "movimientos": 1, "prueba": "verificado",
+         "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/04.ABR/65506256045.pdf",
+         "fecha": "2026-12-15"},
+    ],
+}
+
+# Bancos sin archivo propio: lo unico que hay es un perfil de layout (hipotesis) del repo
+# javiergradiche/extractos-ar-claude-plugin. El slug es la clave en extractos/profiles.py.
+PERFILES_SIN_ARCHIVO = {
+    "Banco Galicia": "galicia",
+    "Banco Santander Argentina": "santander",
+    "Banco Macro": "macro",
+    "Banco de la Nación Argentina": "nacion",
+}
+
+
+def nivel_banco(banco):
+    """Nivel de prueba de un banco: el mejor de sus archivos reales, o 'solo_perfil' / 'sin_evidencia'."""
+    evidencias = BANCOS.get(banco) or []
+    for nivel in ORDEN:
+        if any(e["prueba"] == nivel for e in evidencias):
+            return nivel
+    if banco in PERFILES_SIN_ARCHIVO:
+        return "solo_perfil"
+    return "sin_evidencia"
+
+
+def filas():
+    """(nivel, banco, detalle) para imprimir o serializar."""
+    out = []
+    for banco in sorted(set(BANCOS) | set(PERFILES_SIN_ARCHIVO), key=lambda b: (ORDEN.index(nivel_banco(b)), b)):
+        nivel = nivel_banco(banco)
+        evidencias = BANCOS.get(banco) or []
+        if evidencias:
+            detalle = "; ".join(f"{e['archivo']}: {e['movimientos']} movimientos, {e['prueba']} ({e['fecha']})"
+                                for e in evidencias)
+        else:
+            detalle = f"perfil '{PERFILES_SIN_ARCHIVO[banco]}' sin PDF del banco"
+        out.append({"nivel": nivel, "banco": banco, "detalle": detalle,
+                    "archivos": evidencias, "perfil": PERFILES_SIN_ARCHIVO.get(banco)})
+    return out
+
+
+def texto():
+    ancho = max(len(f["banco"]) for f in filas()) + 2
+    lineas = [f"{'nivel':18s}{'banco':{ancho}s}evidencia",
+              f"{'-' * 18}{'-' * ancho}{'-' * 40}"]
+    for f in filas():
+        lineas.append(f"{f['nivel']:18s}{f['banco']:{ancho}s}{f['detalle']}")
+    lineas += ["", "Niveles:", *[f"  {k:18s}{v}" for k, v in NIVELES.items()]]
+    return "\n".join(lineas)
+
+
+def perfiles_declarados():
+    """Slugs de perfil que este modulo declara como hipotesis sin archivo real."""
+    return set(PERFILES_SIN_ARCHIVO.values())
+
+
+def perfiles_del_parser():
+    return set(profiles.PROFILES)
