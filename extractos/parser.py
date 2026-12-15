@@ -777,9 +777,13 @@ def _reconcile(raw, opening, dec):
         q.flags.append("sin_prueba")
     if unsigned_unverified:
         warnings.append(f"{unsigned_unverified} movimientos sin saldo ni signo explícito: signo no verificable")
-    bad = sum(1 for t in txns for f in t.flags if f.startswith("balance_mismatch"))
+    bad = [(t, f.split(":", 1)[1]) for t in txns for f in t.flags if f.startswith("balance_mismatch")]
     if bad:
-        warnings.append(f"{bad} movimientos no cuadran con el saldo impreso")
+        # decir cual es la fila y que monto implica el saldo: con eso el usuario la encuentra y decide
+        det = "; ".join(f"{t.date:%d/%m/%Y} {t.description[:40]}: leido {t.amount}, el saldo implica {d}"
+                        for t, d in bad[:5])
+        warnings.append(f"{len(bad)} movimientos no cuadran con el saldo impreso: {det}"
+                        + ("" if len(bad) <= 5 else f" (y {len(bad) - 5} mas)"))
     rebuilt = sum(1 for t in txns if "amount_from_balance" in t.flags)
     if rebuilt:
         # El monto se dedujo del saldo, no se leyó del renglón: si además faltara una fila, ese salto se come

@@ -50,7 +50,7 @@
       "fuente": "https://www.itei.org.mx/v3/documentos/art8-5x/santander/santander_65509560352_febrero_2024.pdf",
       "movimientos": 43,
       "prueba": "sin_prueba",
-      "nota": "OCR local (ocrmypdf + tesseract eng: el idioma spa no esta instalado). Informativo: el resultado depende de la version del OCR. Un extracto escaneado nunca se da por verificado."
+      "nota": "OCR local (ocrmypdf + tesseract). Informativo: el resultado depende de la version del OCR y un extracto escaneado nunca se da por verificado. La fila del 19/02 no cierra porque el banco imprime su anotacion encima del importe; con spa+eng el resultado es identico al de eng."
     }
   ]
 }

@@ -101,6 +101,21 @@ class UnmappedFontGlyph(unittest.TestCase):
         self.assertTrue(st.verified, st.warnings)
 
 
+class MismatchSaysWhichRow(unittest.TestCase):
+    """Una fila que no cierra tiene que decir cual es y que monto implica el saldo: el banco imprime encima del
+    importe y el OCR lee solo la cola visible (Santander Mexico 02/2024)."""
+
+    def test_warning_names_the_row_and_the_implied_amount(self):
+        lines = [
+            (1, _l(("FECHA", 40), ("DESCRIPCION", 120), ("CARGOS", 380), ("SALDO", 520))),
+            (1, _l(("SALDO", 40), ("ANTERIOR", 70), ("1000,00", 520))),
+            (1, _l(("19/02/24", 40), ("CARGO POR PAGO IMSS", 120), ("602,96", 380), ("-122602,96", 520))),
+        ]
+        st = parse_lines(lines, "ESTADO DE CUENTA")
+        self.assertFalse(st.verified)
+        self.assertTrue(any("el saldo implica" in w and "19/02/2024" in w for w in st.warnings), st.warnings)
+
+
 class ProofByStatementTotals(unittest.TestCase):
     """BBVA Mexico: la ultima fila no tiene saldo propio, pero el extracto imprime saldo inicial y final.
     El conjunto cuadra: se informa como prueba por total, no como verificado fila por fila."""
