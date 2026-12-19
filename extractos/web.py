@@ -26,20 +26,84 @@ _usage = defaultdict(list)           # client -> [(ts, pages)]
 _results = {}                        # token -> (bytes, ctype, filename, ts): un solo uso, 5 minutos
 RESULT_TTL = 300
 
-FORM = """<!doctype html><meta charset=utf-8><title>Extractos a CSV/Excel</title>
-<body style="font-family:sans-serif;max-width:560px;margin:3em auto">
-<h1>Extracto bancario PDF a CSV / Excel</h1>
+CSS = """
+:root{--ok:#0f7b3f;--ok-bg:#e9f6ee;--warn:#8a5300;--warn-bg:#fdf1de;--ink:#14171a;--muted:#5b6570;
+      --line:#e4e7eb;--accent:#0f7b3f}
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f8;color:var(--ink);
+     font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:620px;margin:0 auto;padding:48px 20px 64px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:32px;
+      box-shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.06)}
+.brand{font-size:.78rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 20px}
+h1{font-size:2.3rem;line-height:1.15;letter-spacing:-.02em;margin:0;font-weight:700}
+h1 small{display:block;font-size:1rem;font-weight:500;color:var(--muted);letter-spacing:0;margin-top:8px}
+.verdict{display:inline-flex;align-items:center;gap:10px;margin:20px 0 4px;padding:10px 16px;
+         border-radius:999px;font-weight:600;font-size:1rem}
+.verdict.ok{background:var(--ok-bg);color:var(--ok)}
+.verdict.warn{background:var(--warn-bg);color:var(--warn)}
+.dot{width:9px;height:9px;border-radius:50%%;background:currentColor;flex:0 0 auto}
+.meta{color:var(--muted);margin:10px 0 0;font-size:.95rem}
+dl.facts{display:grid;grid-template-columns:auto 1fr;gap:8px 20px;margin:24px 0 0;font-size:.95rem}
+dt{color:var(--muted)}dd{margin:0;font-variant-numeric:tabular-nums}
+.btn{display:block;text-align:center;margin:26px 0 0;background:var(--accent);color:#fff;text-decoration:none;
+     font-weight:600;padding:14px 20px;border-radius:12px}
+.btn:hover{background:#0b6533}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid #cbd5e1}
+.btn.sec:hover{background:#f8fafc}
+.hint{color:var(--muted);font-size:.85rem;text-align:center;margin:10px 0 0}
+details{margin:24px 0 0;border-top:1px solid var(--line);padding-top:16px}
+summary{cursor:pointer;font-weight:600;font-size:.95rem}
+details ul{margin:12px 0 0;padding-left:18px;color:#374151;font-size:.9rem}
+details li{margin:8px 0}
+.back{display:inline-block;margin:24px 0 0;color:var(--muted);font-size:.9rem;text-decoration:none}
+.back:hover{color:var(--ink)}
+label{display:block;margin:10px 0;font-size:.95rem}
+.file{display:block;margin:18px 0 0;padding:18px 16px;border:1.5px dashed #cbd5e1;border-radius:12px;
+      text-align:center;color:var(--muted);font-size:.95rem;cursor:pointer}
+.file:hover,.file.over{border-color:var(--accent);color:var(--ink)}
+.file b{color:var(--ink);font-weight:600}
+.file input{display:none}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+.opts label{margin:0}
+.chk{display:flex;gap:10px;align-items:center;margin:18px 0 0}
+button{width:100%%;margin-top:20px;background:var(--accent);color:#fff;border:0;font:inherit;font-weight:600;
+       padding:14px 20px;border-radius:12px;cursor:pointer}
+button:hover{background:#0b6533}
+fieldset{border:1px solid var(--line);border-radius:12px;margin:22px 0 0;padding:8px 16px 14px}
+legend{font-size:.85rem;color:var(--muted);padding:0 6px}
+.fine{color:var(--muted);font-size:.85rem;margin:22px 0 0}
+"""
+
+FORM = """<!doctype html><html lang=es><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1"><title>Extractos a CSV / Excel</title>
+<style>%(css)s</style>
+<div class=wrap><div class=card>
+<p class=brand>Extractos bancarios</p>
+<h1>PDF a CSV o Excel<small>Cada fila se prueba contra el saldo impreso. Las que no cuadran quedan marcadas, no adivinadas.</small></h1>
 <form method=post enctype=multipart/form-data>
-<p><input type=file name=pdf accept=application/pdf required>
-<p><label><input type=radio name=fmt value=csv checked> CSV</label>
+<label class=file id=drop><b>Elegí un PDF</b> o arrastralo acá<span id=fn></span>
+<input id=pdf type=file name=pdf accept=application/pdf required></label>
+<fieldset><legend>Formato</legend><div class=opts>
+<label><input type=radio name=fmt value=csv checked> CSV</label>
 <label><input type=radio name=fmt value=xlsx> Excel</label>
 <label><input type=radio name=fmt value=csvsplit> CSV débito/crédito</label>
 <label><input type=radio name=fmt value=ofx> OFX</label>
 <label><input type=radio name=fmt value=qif> QIF</label>
-<p><label><input type=checkbox name=ver value=1 checked> Ver el resumen antes de descargar</label>
-<p><button>Convertir</button></form>
-<p style="color:#555;font-size:.9em">Se procesa y se descarta en el momento. Máx. %d MB y %d páginas por archivo.
-Cada fila se prueba contra el saldo impreso; las que no cuadran quedan marcadas.</p>"""
+</div></fieldset>
+<label class=chk><input type=checkbox name=ver value=1 checked> Ver el resumen antes de descargar</label>
+<button>Convertir</button></form>
+<script>
+var i=document.getElementById('pdf'),f=document.getElementById('fn'),l=document.getElementById('drop');
+function show(){f.textContent=(i.files&&i.files[0])?' · '+i.files[0].name:''}
+i.addEventListener('change',show);
+l.addEventListener('dragover',function(e){e.preventDefault();l.classList.add('over')});
+l.addEventListener('dragleave',function(){l.classList.remove('over')});
+l.addEventListener('drop',function(e){e.preventDefault();l.classList.remove('over');
+ if(e.dataTransfer.files.length){i.files=e.dataTransfer.files;show()}});
+</script>
+<p class=fine>Se procesa y se descarta en el momento: nada se guarda ni se registra. Máx. %(mb)d MB y %(pages)d páginas por archivo.</p>
+</div></div>"""
 
 
 def count_pages(data: bytes) -> int:
@@ -92,7 +156,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path.startswith("/d/"):
             return self._download(self.path[3:])
-        self._send(200, "text/html; charset=utf-8", (FORM % (MAX_BYTES // 1048576, MAX_PAGES)).encode())
+        self._send(200, "text/html; charset=utf-8",
+                   (FORM % {"css": CSS, "mb": MAX_BYTES // 1048576, "pages": MAX_PAGES}).encode())
 
     def _download(self, token):
         item = _results.pop(token, None)          # un solo uso: el archivo no queda guardado
@@ -167,31 +232,57 @@ class Handler(BaseHTTPRequestHandler):
 
 
 PRUEBA_TEXTO = {
-    "fila_por_fila": "cada fila cierra contra el saldo impreso",
-    "por_total_extracto": "cuadra el total del extracto, pero hay filas sin saldo propio",
-    "sin_prueba": "no se pudo probar contra el saldo impreso",
+    "fila_por_fila": "fila por fila",
+    "por_total_extracto": "por total del extracto",
+    "sin_prueba": "sin prueba",
 }
 
 
+def _importe(v, dec=","):
+    """1234.5 -> '1.234,50' (o '1,234.50' si el extracto usa punto decimal)."""
+    if v is None:
+        return "—"
+    miles, coma = (".", ",") if dec != "." else (",", ".")
+    entero, _, frac = f"{abs(v):.2f}".partition(".")
+    entero = f"{int(entero):,}".replace(",", miles)
+    return f"{'-' if v < 0 else ''}{entero}{coma}{frac}"
+
+
 def _summary_page(st, token, filename, note):
-    """Página de resultado: qué se leyó, si cerró, qué quedó marcado y el enlace de descarga (un solo uso)."""
+    """Página de resultado: el veredicto grande arriba, el detalle en dos líneas y el botón de descarga
+    (un solo uso)."""
     import html as _html
     ok = st.verified
-    color = "#0a7d33" if ok else "#a15c00"
-    titulo = "Verificado fila por fila" if ok else "NO verificado: revisá las filas marcadas"
-    filas = [
-        f"<h1 style=font-size:1.3em>Extracto leído: {len(st.txns)} movimientos</h1>",
-        f"<p style='color:{color};font-weight:bold'>{titulo}</p>",
-        f"<p>Banco: {_html.escape(st.bank)} · Prueba: {PRUEBA_TEXTO.get(st.proof_level, st.proof_level)}"
-        + (f" · Saldo inicial {st.opening} · Saldo final {st.closing}" if st.opening is not None else "") + "</p>",
+    verdict = "Verificado fila por fila" if ok else "NO verificado"
+    marcadas = sum(1 for t in st.txns if t.flags)
+    detalle = ("todas las filas cerraron contra el saldo impreso" if ok
+               else (f"{marcadas} de {len(st.txns)} filas para revisar" if marcadas
+                     else "revisá el extracto antes de usarlo"))
+    partes = [
+        f"<p class=brand>Extractos bancarios</p>",
+        f"<h1>{len(st.txns)} movimientos<small>{_html.escape(st.bank)}</small></h1>",
+        f"<p class='verdict {'ok' if ok else 'warn'}'><span class=dot></span>{verdict}</p>",
+        f"<p class=meta>{detalle}</p>",
+        "<dl class=facts>",
     ]
+    if st.proof_level != "fila_por_fila":
+        partes.append(f"<dt>Prueba</dt><dd>{PRUEBA_TEXTO.get(st.proof_level, st.proof_level)}</dd>")
+    if st.opening is not None or st.closing is not None:
+        partes.append(f"<dt>Saldo</dt><dd>{_importe(st.opening, st.decimal_sep)}"
+                      f" → {_importe(st.closing, st.decimal_sep)}</dd>")
+    partes.append("</dl>")
+    partes.append(f"<a class='btn{'' if ok else ' sec'}' href='/d/{token}'>"
+                  f"Descargar {_html.escape(filename)}</a>")
+    partes.append("<p class=hint>" + ("El enlace se usa una sola vez y vence en 5 minutos." if ok else
+                  "Sin verificar: revisá las filas marcadas antes de usarlo.") + "</p>")
     if st.warnings:
-        filas.append("<p>Advertencias:</p><ul>" + "".join(f"<li>{_html.escape(w)}</li>" for w in st.warnings) + "</ul>")
-    filas.append(f"<p><a href='/d/{token}' style='font-size:1.1em'>Descargar {_html.escape(filename)}</a> "
-                 f"<span style='color:#555;font-size:.9em'>(el enlace se usa una vez y vence en 5 minutos)</span></p>")
-    filas.append("<p><a href=/>Convertir otro</a></p>")
-    return "<!doctype html><meta charset=utf-8><title>Resultado</title><body style='font-family:sans-serif;max-width:640px;margin:3em auto'>" \
-        + "".join(filas) + "</body>"
+        n = len(st.warnings)
+        partes.append(f"<details><summary>{n} advertencia{'s' if n != 1 else ''}</summary><ul>"
+                      + "".join(f"<li>{_html.escape(w)}</li>" for w in st.warnings) + "</ul></details>")
+    partes.append("<a class=back href=/>Convertir otro archivo</a>")
+    return ("<!doctype html><html lang=es><meta charset=utf-8>"
+            "<meta name=viewport content=\"width=device-width,initial-scale=1\"><title>Resultado</title>"
+            f"<style>{CSS}</style><div class=wrap><div class=card>" + "".join(partes) + "</div></div>")
 
 
 def main(port=8080):
