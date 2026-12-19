@@ -616,13 +616,16 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
         first = part[-1] if (desc and part) else (part[0] if part else None)
         last = part[0] if (desc and part) else (part[-1] if part else None)
         o, c = sec["opening"], sec["closing"]
+        derived_opening = False
         if o is None and first is not None and first.balance is not None:
             o = first.balance - first.amount
+            derived_opening = True
         if c is None and last is not None and last.balance is not None:
             c = last.balance
         if c is not None and last is not None and last.balance is not None and c != last.balance:
             warnings.append(f"saldo final impreso {c} distinto del último saldo {last.balance}" + (f" (sección {n + 1})" if len(sections) > 1 else ""))
-        summaries.append({"section": n, "currency": sec["ccy"], "opening": o, "closing": c, "rows": len(part)})
+        summaries.append({"section": n, "currency": sec["ccy"], "opening": o, "closing": c, "rows": len(part),
+                          "opening_derived": derived_opening})
         txns += part
     for g in {t.group for t in txns if "sign_por_seccion" in t.flags}:
         rows = [t for t in txns if t.group == g]
@@ -637,6 +640,8 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
     con_filas = [s for s in summaries if s["rows"]] or summaries
     opening, closing = con_filas[0]["opening"], con_filas[-1]["closing"]
     proof = _prove_by_totals(txns, summaries, warnings)
+    if any(x.get("opening_derived") for x in summaries):
+        proof["opening_derived"] = True      # el extracto no imprime el saldo inicial: se calcula del primer renglon
     st = Statement(bank, dec, opening, closing, txns, warnings, proof=proof)
     st.sections = summaries
     if prof:
@@ -661,7 +666,8 @@ def _prove_by_totals(txns, summaries, warnings):
     signo = [t for t in txns if "signo_del_saldo" in t.flags]
     # una fila que no se pudo probar (sin saldo previo impreso, importe ilegible) deja el extracto sin nivel,
     # aunque las demas se hayan probado: el nivel es del extracto, no de la mayoria de sus filas
-    sin_probar = [t for t in txns if any(f.startswith("sin_prueba") for f in t.flags)]
+    sin_probar = [t for t in txns if any(f.startswith(("sin_prueba", "amount_from_balance", "repaired_by_model"))
+                                         for f in t.flags)]
     if txns and not unproven:
         if signo and not sin_probar:
             # El importe de esas filas se probo contra el saldo impreso (|saldo - saldo anterior| = importe), pero

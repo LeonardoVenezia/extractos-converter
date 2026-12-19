@@ -4,6 +4,8 @@ Conversor local de extractos bancarios PDF (bancos de habla hispana) a CSV/XLSX.
 
 Principio: **cada fila se prueba contra el saldo impreso**. Si no cuadra o no se puede probar, se marca; nunca se adivina en silencio.
 
+Regla dura: **el parser nunca deriva un importe, solo lo lee**. Si el monto de un renglón no se puede leer, la fila se marca (`amount_from_balance` si se dedujo del saldo, `repaired_by_model` si lo propuso el modelo de reparación) y el extracto no se da por verificado aunque el saldo lo confirme, porque un número deducido siempre cierra. Lo único que se deriva es el saldo inicial cuando el extracto no lo imprime, y el resumen lo dice con un asterisco: sale de restarle al primer saldo el primer movimiento.
+
 Cuatro niveles de prueba que no se mezclan (el CLI imprime `prueba=` en la línea de resumen y `python -m extractos --compat` los lista banco por banco):
 
 - **fila por fila**: cada fila cierra contra el saldo impreso en su propio renglón o en un checkpoint posterior. Es el único caso que sale `verificado=True` con código 0.

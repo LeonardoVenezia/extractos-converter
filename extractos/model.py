@@ -45,7 +45,8 @@ class Statement:
         c = {"verificadas": 0, "signo_del_saldo": 0, "sin_prueba": 0, "otras": 0}
         for t in self.txns:
             fl = t.flags
-            if any(f.startswith(("balance_mismatch", "sin_prueba_monto_ilegible", "sin_prueba_saldo_ilegible"))
+            if any(f.startswith(("balance_mismatch", "sin_prueba_monto_ilegible", "sin_prueba_saldo_ilegible",
+                                 "amount_from_balance", "repaired_by_model"))
                    for f in fl):
                 c["otras"] += 1
             elif "sin_prueba" in fl or any(f.startswith("sin_prueba") for f in fl):
@@ -59,8 +60,12 @@ class Statement:
     @property
     def verified(self) -> bool:
         """True when no row is flagged and every row is proven by its own or a later printed balance."""
+        # El parser nunca deja pasar un importe que no leyo del renglon: si lo dedujo del saldo o lo propuso el
+        # modelo de reparacion, la fila queda marcada y el extracto no se da por verificado.
         bad = ("balance_mismatch", "sin_prueba", "sin_saldo",   # sin_prueba_monto_ilegible matches too
                "cubierto_por_total_extracto",                    # prueba global, no fila por fila
-               "signo_del_saldo")                                # prueba de magnitud, signo del saldo
+               "signo_del_saldo",                                # prueba de magnitud, signo del saldo
+               "amount_from_balance",                            # el importe se dedujo del saldo, no se leyo
+               "repaired_by_model")                              # el importe lo propuso el modelo
         return bool(self.txns) and not self.warnings and not any(
             f.startswith(bad) for t in self.txns for f in t.flags)

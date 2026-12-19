@@ -156,7 +156,9 @@ class Repair(unittest.TestCase):
         self.assertEqual(repair(st, lambda p: '{"amount": "-1"}'), 0)   # wrong amount: balance rejects it
         self.assertFalse(st.verified)
         self.assertEqual(repair(st, lambda p: '{"amount": "-120.00"}'), 1)
-        self.assertTrue(st.verified, st.warnings)
+        # el monto lo propuso el modelo y el saldo lo confirma, pero no se leyo del renglon: nunca verificado
+        self.assertFalse(st.verified)
+        self.assertEqual(st.proof_level, "sin_prueba")
         self.assertIn("repaired_by_model", st.txns[2].flags)
 
 

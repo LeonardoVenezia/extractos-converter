@@ -36,6 +36,9 @@ def repair(st, ask, max_rows: int = 20):
                 t.flags = [f for f in t.flags if not f.startswith("balance_mismatch")] + ["repaired_by_model"]
                 fixed += 1
         prev = t.balance if t.balance is not None else prev
+    if fixed:
+        # el monto lo propuso el modelo: el extracto no puede quedar con nivel de prueba aunque el saldo lo confirme
+        st.proof["level"] = "sin_prueba"
     left = sum(1 for t in st.txns for f in t.flags if f.startswith("balance_mismatch"))
     st.warnings = [w for w in st.warnings if "no cuadran" not in w]
     if left:

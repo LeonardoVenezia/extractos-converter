@@ -300,9 +300,13 @@ def _summary_page(st, token, filename, note):
                       + (f" · {c['sin_prueba']} sin prueba" if c["sin_prueba"] else "")
                       + (f" · {c['otras']} con problemas" if c["otras"] else "") + "</dd>")
     if st.opening is not None or st.closing is not None:
-        partes.append(f"<dt>Saldo</dt><dd>{_importe(st.opening, st.decimal_sep)}"
+        marca = "*" if st.proof.get("opening_derived") else ""
+        partes.append(f"<dt>Saldo</dt><dd>{_importe(st.opening, st.decimal_sep)}{marca}"
                       f" → {_importe(st.closing, st.decimal_sep)}</dd>")
     partes.append("</dl>")
+    if st.proof.get("opening_derived"):
+        partes.append("<p class=hint style='text-align:left;margin:6px 0 0'>* el extracto no imprime el saldo "
+                      "inicial: sale de restarle al primer saldo el primer movimiento.</p>")
     partes.append(f"<a class='btn{'' if ok else ' sec'}' href='/d/{token}'>"
                   f"Descargar {_html.escape(filename)}</a>")
     partes.append("<p class=hint>" + ("El enlace se usa una sola vez y vence en 5 minutos." if ok else
