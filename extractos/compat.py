@@ -51,6 +51,12 @@ BANCOS = {
          "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/04.ABR/65506256045.pdf",
          "fecha": "2026-12-15"},
     ],
+    "CaixaBank": [
+        {"archivo": "Ayuntamiento de Teruel, cuenta ES**2100***********1280, 2o semestre 2025", "movimientos": 79,
+         "prueba": "verificado",
+         "fuente": "https://www.teruel.es/wp-content/uploads/documentos/Caixabank-Semestre-2-2025.pdf",
+         "fecha": "2026-12-19"},
+    ],
     "Banco Azteca": [
         {"archivo": "CUENTA EMPRESARIAL AZTECA 01720133526108, 12/2025", "movimientos": 39, "prueba": "verificado",
          "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Diciembre2025.pdf",

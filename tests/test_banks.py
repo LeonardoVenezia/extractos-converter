@@ -27,6 +27,13 @@ class Deteccion(unittest.TestCase):
         # la cadena base64 del QR de Banco Azteca contiene 'bci' y hacia detectar Banco de Chile
         self.assertEqual(detect_bank("HJFNgqbIAKEKsEpbj35dKC7T+bhJrkkz+xuynOaIxigsNt3fuTbnQJSdJAtSDOJGQF9+p"), "Desconocido")
 
+    def test_sin_el_nombre_el_iban_dice_el_banco(self):
+        # los ayuntamientos publican titular y cuenta, sin el nombre del banco en ninguna pagina
+        self.assertEqual(detect_bank("Titular: AYUNTAMIENTO DE TERUEL\nCuenta:  ES**2100***********1280"),
+                         "CaixaBank")
+        self.assertEqual(detect_bank("Cuenta ES9121000418450200051332 saldo"), "CaixaBank")
+        self.assertEqual(detect_bank("IBAN ES**0182***********1234"), "BBVA (ES)")
+
     def test_sin_banco_es_desconocido(self):
         self.assertEqual(detect_bank("ESTADO DE CUENTA, periodo enero"), "Desconocido")
 

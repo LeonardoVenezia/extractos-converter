@@ -143,6 +143,13 @@
       "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108%20AL%2031%20DE%20OCTUBRE.pdf",
       "movimientos": 21,
       "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "CaixaBank Ayuntamiento de Teruel, 2o semestre 2025",
+      "path": "/tmp/real/CaixaBank_2100_semestre2_2025.pdf",
+      "fuente": "https://www.teruel.es/wp-content/uploads/documentos/Caixabank-Semestre-2-2025.pdf",
+      "movimientos": 79,
+      "prueba": "fila_por_fila"
     }
   ]
 }

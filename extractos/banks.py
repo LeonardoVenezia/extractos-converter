@@ -40,6 +40,27 @@ BANKS = {
 
 DECIMAL_HINT = {"AR": ",", "ES": ",", "CL": ",", "CO": ",", "MX": "."}
 
+# Codigos de entidad del IBAN espanol. Muchos ayuntamientos publican el extracto con el titular y la cuenta y
+# nada mas: el nombre del banco no esta impreso en ninguna pagina, pero el IBAN lo dice (2100 es CaixaBank).
+IBAN_ES = {
+    "2100": "CaixaBank", "0182": "BBVA (ES)", "0049": "Santander (ES)", "0081": "Sabadell",
+    "0128": "Bankinter", "2080": "Abanca", "2103": "Unicaja", "3058": "Cajamar",
+    "2095": "Kutxabank", "2085": "Ibercaja", "1465": "ING", "0019": "Deutsche Bank",
+    "0075": "Popular", "2038": "Bankia",
+}
+# dos formas de imprimirlo: tapado ('ES**2100***********1280') o entero ('ES9121000418450200051332', con los
+# dos digitos de control antes del codigo de entidad)
+IBAN_ES_RES = (re.compile(r"\bES\*{0,2}\s*(\d{4})\b", re.I), re.compile(r"\bES\d{2}\s*(\d{4})", re.I))
+
+
+def detect_iban(text: str):
+    """'ES**2100***********1280' -> 'CaixaBank'. None si no hay IBAN espanol reconocible."""
+    for rx in IBAN_ES_RES:
+        for m in rx.finditer(text):
+            if m.group(1) in IBAN_ES:
+                return IBAN_ES[m.group(1)]
+    return None
+
 
 def norm(s: str) -> str:
     s = unicodedata.normalize("NFKD", s)
@@ -83,6 +104,9 @@ def _earliest(text: str, loose: bool):
 
 def detect_bank(text: str) -> str:
     """Earliest keyword in the text wins: the bank name sits in the header, merchants come later.
-    Primero estricto (palabra completa); si no da nada, laxo (sin espacios y con glifos rotos como comodin)."""
+    Primero estricto (palabra completa); si no da nada, laxo (sin espacios y con glifos rotos como comodin).
+    Si el PDF no imprime el nombre del banco, el IBAN espanol lo dice."""
     best = _earliest(text, loose=False)
-    return best if best != "Desconocido" else _earliest(text, loose=True)
+    if best == "Desconocido":
+        best = _earliest(text, loose=True)
+    return best if best != "Desconocido" else (detect_iban(text) or "Desconocido")
