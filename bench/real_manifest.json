@@ -101,6 +101,34 @@
       "movimientos": 401,
       "prueba": "fila_por_fila",
       "nota": "Impreso del mas nuevo al mas viejo: la cadena se reconcilia leyendo al reves (flag cadena_descendente). No verifica porque la fila mas vieja no tiene saldo previo con que probar su signo."
+    },
+    {
+      "archivo": "Banregio ESTADO DE CUENTA UNICO 06/2025",
+      "path": "/tmp/real/Banregio_133029130019_junio_2025.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/133029130019%20AL%2030%20JUNIO%202025.pdf",
+      "movimientos": 2,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banregio ESTADO DE CUENTA UNICO 02/2025",
+      "path": "/tmp/real/Banregio_133031510015_febrero_2025.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/133-03151-001-5%20AL%2028%20FEBRERO.pdf",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco del Bajio CUENTA CONECTA 12/2025",
+      "path": "/tmp/real/BanBajio_0028634390201_diciembre_2025.pdf",
+      "fuente": "https://apitransparencia.tlaquepaque.gob.mx/assets/biblioteca/9fd6952b5ffb0641ac2873cbf94513b9.pdf",
+      "movimientos": 2,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco del Bajio CUENTA CONECTA 06/2025",
+      "path": "/tmp/real/BanBajio_0053966500301_junio_2025.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/0053966500301%20AL%2030%20DE%20JUNIO%202025.pdf",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
     }
   ]
 }

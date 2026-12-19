@@ -27,6 +27,7 @@ BANKS = {
     "Santander (MX)": ("MX", ["santander mexico", "banco santander (mexico)", "banco santander m"]),
     "Banamex": ("MX", ["banamex", "citibanamex", "banco nacional de mexico"]),
     "Banregio": ("MX", ["banregio"]),
+    "Banco del Bajío": ("MX", ["banco del bajio", "banbajio"]),
     "HSBC (MX)": ("MX", ["hsbc mexico"]),
     "Scotiabank (MX)": ("MX", ["scotiabank inverlat"]),
     "Banco de Chile": ("CL", ["banco de chile"]),

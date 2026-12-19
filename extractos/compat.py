@@ -51,6 +51,22 @@ BANCOS = {
          "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/04.ABR/65506256045.pdf",
          "fecha": "2026-12-15"},
     ],
+    "Banregio": [
+        {"archivo": "ESTADO DE CUENTA UNICO, cuenta 133-02913-001-9, 06/2025", "movimientos": 2, "prueba": "verificado",
+         "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/133029130019%20AL%2030%20JUNIO%202025.pdf",
+         "fecha": "2026-12-19"},
+        {"archivo": "ESTADO DE CUENTA UNICO, cuenta 133-03151-001-5, 02/2025", "movimientos": 1, "prueba": "verificado",
+         "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/133-03151-001-5%20AL%2028%20FEBRERO.pdf",
+         "fecha": "2026-12-19"},
+    ],
+    "Banco del Bajío": [
+        {"archivo": "CUENTA CONECTA BANBAJIO #0028634390201, 12/2025", "movimientos": 2, "prueba": "verificado",
+         "fuente": "https://apitransparencia.tlaquepaque.gob.mx/assets/biblioteca/9fd6952b5ffb0641ac2873cbf94513b9.pdf",
+         "fecha": "2026-12-19"},
+        {"archivo": "CUENTA CONECTA BANBAJIO #0053966500301, 06/2025", "movimientos": 1, "prueba": "verificado",
+         "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/0053966500301%20AL%2030%20DE%20JUNIO%202025.pdf",
+         "fecha": "2026-12-19"},
+    ],
     "Banamex": [
         {"archivo": "cuenta de cheques 4687744, 01/2025", "movimientos": 3, "prueba": "verificado",
          "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_enero_2025.pdf",
