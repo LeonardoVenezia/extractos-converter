@@ -67,6 +67,12 @@ def parse_amount(tok: str, dec: str = ",") -> Decimal:
     t = re.sub(r"(U\$S|US?\$|\$|€|S/)", "", t).strip()
     if t.startswith("-"):
         neg, t = True, t[1:]
+    # '8.161.000.00' (Banco de Chile): miles y decimales con el mismo signo porque el PDF perdio la coma.
+    # Manda el ultimo separador: si esta seguido de dos digitos, es el decimal.
+    seps = re.findall(r"[.,]", t)
+    if len(seps) >= 2 and seps[0] == seps[-1] and re.search(re.escape(seps[-1]) + r"\d{2}$", t):
+        head, tail = t.rsplit(seps[-1], 1)
+        t = head.replace(seps[-1], "") + "." + tail
     grp = "." if dec == "," else ","
     t = t.replace(grp, "").replace(" ", "").replace("'", "")
     if dec == ",":

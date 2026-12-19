@@ -281,3 +281,23 @@ class BankNameOnlyInTheFooter(unittest.TestCase):
         self.assertEqual(st.bank, "Scotiabank (MX)")
         self.assertEqual(len(st.txns), 1, [t.description for t in st.txns])
         self.assertTrue(st.verified, st.warnings)
+
+
+class SameSeparatorForThousandsAndDecimals(unittest.TestCase):
+    """Banco de Chile imprime '8.161.000.00': el punto hace de separador de miles y de decimales porque el PDF
+    perdió la coma. Sin normalizarlo, el importe no parsea y el extracto entero se caía."""
+
+    def test_dots_for_both(self):
+        from extractos.numbers import parse_amount
+        self.assertEqual(parse_amount("8.161.000.00", "."), D("8161000.00"))
+        self.assertEqual(parse_amount("1.223.553,00", ","), D("1223553.00"))   # el formato normal sigue igual
+
+    def test_an_unreadable_balance_marks_the_row_instead_of_crashing(self):
+        from datetime import date
+        from extractos.parser import _reconcile
+        raw = [{"date": date(2025, 6, 2), "desc": "PAGO", "cells": {"debit": "100,00", "balance": "no-es-importe"},
+                "page": 1, "raw": "02/06/25 PAGO 100,00 no-es-importe"}]
+        txns, _ = _reconcile(raw, D("1000.00"), ",")
+        self.assertEqual(len(txns), 1)
+        self.assertIn("sin_prueba_saldo_ilegible", txns[0].flags)
+        self.assertEqual(txns[0].amount, D("-100.00"))

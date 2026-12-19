@@ -800,8 +800,13 @@ def _reconcile(raw, opening, dec):
     unsigned_unverified = 0
     for r in raw:
         c = r["cells"]
-        bal = parse_amount(c["balance"], dec) if "balance" in c else None
         flags = ["desc_linea_previa"] if r.get("desc_prev") else []
+        bal = None
+        if "balance" in c:
+            try:
+                bal = parse_amount(c["balance"], dec)
+            except ValueError:
+                flags.append("sin_prueba_saldo_ilegible")   # un saldo raro marca la fila, no tumba el extracto
         amt = None
         sign_mode = "amount" in c and "debit" not in c and "credit" not in c
         if "unreadable" in c:
