@@ -429,15 +429,24 @@ def _whole_number_amounts(lines) -> bool:
 
 
 def _repeated_non_txn_lines(lines, year, mdy) -> set:
-    """Lines with no date and no amount that repeat on two or more pages are running headers/footers."""
-    pages = {}
+    """Lineas que son encabezado o pie de pagina: se repiten en dos o mas paginas **a la misma altura**. La altura
+    es lo que las distingue de una descripcion repetida (el mismo pagador en cada pagina), que cae en distinta
+    posicion y si es parte de un movimiento."""
+    vistos = {}
     for pno, ws in lines:
         if any(looks_like_amount(w["text"]) for w in ws) or _first_date(ws, year, mdy)[0] is not None:
             continue
         t = norm(" ".join(w["text"] for w in ws)).strip()
         if t and len(t) <= 90:
-            pages.setdefault(t, set()).add(pno)
-    return {t for t, p in pages.items() if len(p) >= 2}
+            vistos.setdefault(t, []).append((pno, ws[0]["top"]))
+    out = set()
+    for t, apar in vistos.items():
+        if len({p for p, _ in apar}) < 2:
+            continue
+        tops = [y for _, y in apar]
+        if max(tops) - min(tops) <= 6:              # misma altura en todas las paginas: es furniture
+            out.add(t)
+    return out
 
 
 def parse_lines(lines, first_text="", profile=None) -> Statement:
@@ -624,7 +633,7 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
             cur["cells"] = filled
             cur.pop("pending")
             cur["desc"] += " " + " ".join(w["text"] for w in ws if w not in amounts)
-        elif not noise and not amounts and not kinds and not (
+        elif not noise and not amounts and len(kinds) < 2 and not (
                 head_block and (lado == "arriba" or li + 1 not in mov)):
             owner = _desc_owner(li, mov, mov_idx, page_of, lines, lim, lado)
             if owner is None:                    # sin renglones de movimiento reconocibles: regla de siempre
@@ -847,7 +856,10 @@ def _assign(am, cols, dec):
                 k = hit[0]
             else:
                 free = [h for h in hit if h not in cells]      # una columna que esta fila todavia no uso
-                pool = free or hit or list(usable)
+                pool = free or hit or [k for k in usable if k not in cells]
+                if not pool:
+                    continue            # un importe en una columna que no es ninguna de las conocidas (garantia,
+                                        # disponible/total): no se le asigna a una columna ya leida, porque la pisa
                 left = [k for k in pool if usable[k][0] - 2 <= xc]
                 k = max(left, key=lambda k: usable[k][0]) if left else min(pool, key=lambda k: usable[k][0])
             cells[k] = w["text"]
@@ -857,8 +869,9 @@ def _assign(am, cols, dec):
         if len(am) >= 2:
             if cells.get("balance") is None or cells.get("balance") == cells.get("amount"):
                 cells["balance"] = am[-1]["text"]    # el numero de mas a la derecha es el saldo
-            if cells.get("amount") is None or cells.get("amount") == cells.get("balance"):
-                cells["amount"] = am[-2]["text"]
+            if (cells.get("amount") is None or cells.get("amount") == cells.get("balance")) \
+                    and not ({"debit", "credit"} & set(cells)):
+                cells["amount"] = am[-2]["text"]     # solo si el layout no separa debito y credito
         return cells
     if len(am) >= 2:
         cells["balance"] = am[-1]["text"]

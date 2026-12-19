@@ -18,6 +18,11 @@ def _l(*pairs):
     return [_w(t, x) for t, x in pairs]
 
 
+def _lt(top, *pairs):
+    """Como _l pero con altura: hace falta cuando la posicion vertical decide a que movimiento va cada renglon."""
+    return [{**_w(t, x), "top": float(top)} for t, x in pairs]
+
+
 def _d(s):
     """El banco imprime cada glifo dos veces."""
     return "".join(ch * 2 for ch in s)
@@ -359,3 +364,62 @@ class DescendingStatement(unittest.TestCase):
         ]
         st = parse_lines(lines, "ESTADO DE CUENTA")
         self.assertFalse(st.verified)
+
+
+class RepeatedDescriptionIsNotAPageFooter(unittest.TestCase):
+    """Monex: el mismo pagador aparece en varias paginas, con el bloque de descripcion repetido palabra por
+    palabra. Un pie de pagina se repite a la misma altura; una descripcion repetida cae donde cae el movimiento.
+    Antes se descartaban las dos y los movimientos quedaban sin descripcion."""
+
+    HEADER = (("FECHA", 40), ("DESCRIPCION", 120), ("ABONOS", 400), ("SALDO", 520))
+    BLOQUE = ("MUNICIPIO DE TLAJOMULCO", "TRANSFERENCIA DEL CLIENTE")
+
+    def _bloque(self, top, page=1):
+        return [(page, _lt(top, ("MUNICIPIO", 120), ("DE", 190), ("TLAJOMULCO", 210))),
+                (page, _lt(top + 10, ("TRANSFERENCIA", 120), ("DEL", 250), ("CLIENTE", 275)))]
+
+    def _row(self, top, day, amount, balance, page=1):
+        return (page, _lt(top, (day, 40), ("ABONO", 120), (amount, 400), (balance, 520)))
+
+    def _lines(self, con_pie=False):
+        lines = [(1, _lt(100, *self.HEADER)), (1, _lt(120, ("Saldo", 40), ("inicial:", 70), ("1.000,00", 520))),
+                 self._row(140, "01/12/2025", "100,00", "1.100,00")]
+        lines += self._bloque(150)
+        lines += [self._row(170, "02/12/2025", "200,00", "1.300,00"),
+                  (2, _lt(300, *self.HEADER)),
+                  self._row(320, "03/12/2025", "300,00", "1.600,00", page=2)]
+        lines += self._bloque(330, page=2)
+        lines += [self._row(350, "04/12/2025", "400,00", "2.000,00", page=2)]
+        if con_pie:                                  # mismo pie, a la misma altura en las dos paginas
+            lines += [(1, _lt(700, ("Miembro", 40), ("FDIC", 90))),
+                      (2, _lt(700, ("Miembro", 40), ("FDIC", 90)))]
+        return lines
+
+    def test_repeated_block_is_kept(self):
+        st = parse_lines(self._lines(), "Estado de cuenta")
+        self.assertEqual([t.amount for t in st.txns], [D("100.00"), D("200.00"), D("300.00"), D("400.00")])
+        for t in (st.txns[0], st.txns[2]):           # el bloque va debajo de su movimiento, en las dos paginas
+            self.assertIn("MUNICIPIO", t.description)
+            self.assertIn("TRANSFERENCIA", t.description)
+
+    def test_footer_at_the_same_height_is_dropped(self):
+        st = parse_lines(self._lines(con_pie=True), "Estado de cuenta")
+        self.assertEqual(len(st.txns), 4)
+        for t in st.txns:
+            self.assertNotIn("FDIC", t.description)
+
+
+class UnmappedColumnDoesNotOverwriteAReadAmount(unittest.TestCase):
+    """Monex: la fila trae seis numeros (abono, cargo, garantia, saldo en garantia, disponible, total) y solo tres
+    columnas se conocen. El 0,00 de una columna desconocida se asignaba a 'cargo' y pisaba el 5,80 que estaba
+    leido: la fila quedaba con importe 0,00 y no cuadraba contra el saldo."""
+
+    def test_debit_survives_an_unknown_column(self):
+        lines = [
+            (1, _l(("FECHA", 40), ("DESCRIPCION", 120), ("ABONOS", 338), ("CARGOS", 420),
+                   ("GARANTIA", 500), ("SALDO", 624))),
+            (1, _l(("01/12/2025", 40), ("COMISION", 120), ("0.00", 353), ("5.80", 433),
+                   ("0.00", 519), ("1,000.00", 645))),
+        ]
+        st = parse_lines(lines, "Estado de cuenta")
+        self.assertEqual([t.amount for t in st.txns], [D("-5.80")])
