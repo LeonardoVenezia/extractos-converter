@@ -827,6 +827,13 @@ def _assign(am, cols, dec):
                 k = max(left, key=lambda k: usable[k][0]) if left else min(pool, key=lambda k: usable[k][0])
             cells[k] = w["text"]
         cells.pop("balance_op", None)
+        # Si el encabezado no cayo sobre los valores (columnas impresas corridas), la fila queda sin saldo o sin
+        # importe aunque los dos numeros esten: se completan por posicion, el de mas a la derecha es el saldo.
+        if len(am) >= 2:
+            if cells.get("balance") is None or cells.get("balance") == cells.get("amount"):
+                cells["balance"] = am[-1]["text"]    # el numero de mas a la derecha es el saldo
+            if cells.get("amount") is None or cells.get("amount") == cells.get("balance"):
+                cells["amount"] = am[-2]["text"]
         return cells
     if len(am) >= 2:
         cells["balance"] = am[-1]["text"]

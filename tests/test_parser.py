@@ -289,6 +289,26 @@ class Footers(unittest.TestCase):
         self.assertEqual([t.description for t in st.txns], [desc for _, desc, _, _ in truth])
 
 
+class ColumnasCorridas(unittest.TestCase):
+    """Encabezado que no cae sobre los valores: los dos numeros estan, hay que asignarlos por posicion."""
+
+    def test_sin_saldo_en_el_encabezado_el_saldo_es_el_numero_de_la_derecha(self):
+        from extractos.parser import _assign
+        cols = {"amount": (400, 460), "balance": (470, 520)}      # el encabezado cae sobre el numero equivocado
+        am = [{"text": "-453.108,49", "x0": 400, "x1": 460},
+              {"text": "15.238,11", "x0": 470, "x1": 520}]
+        cells = _assign(am, {"amount": (330, 400)}, ",")          # solo hay columna de importe declarada
+        self.assertEqual(cells["amount"], "-453.108,49")
+        self.assertEqual(cells["balance"], "15.238,11")
+
+    def test_sin_columnas_declaradas_sigue_ganando_el_orden(self):
+        from extractos.parser import _assign
+        am = [{"text": "-1.000,00", "x0": 400, "x1": 460},
+              {"text": "5.000,00", "x0": 470, "x1": 520}]
+        cells = _assign(am, {}, ",")
+        self.assertEqual((cells["amount"], cells["balance"]), ("-1.000,00", "5.000,00"))
+
+
 class ImportesSinDecimales(unittest.TestCase):
     """Bancos que imprimen importes sin parte decimal ('219', '-200000') en la columna del importe."""
 
