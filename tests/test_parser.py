@@ -289,6 +289,26 @@ class Footers(unittest.TestCase):
         self.assertEqual([t.description for t in st.txns], [desc for _, desc, _, _ in truth])
 
 
+class ImportesSinDecimales(unittest.TestCase):
+    """Bancos que imprimen importes sin parte decimal ('219', '-200000') en la columna del importe."""
+
+    def test_un_entero_en_la_columna_del_importe_es_un_importe(self):
+        from extractos.parser import _row_amounts
+        cols = {"amount": (300, 380), "balance": (400, 480)}
+        ws = [{"text": "31/12/2024", "x0": 40, "x1": 110},
+              {"text": "Traspaso", "x0": 120, "x1": 200},
+              {"text": "219", "x0": 330, "x1": 370},
+              {"text": "236588,35", "x0": 405, "x1": 478}]
+        self.assertEqual([w["text"] for w in _row_amounts(ws, cols)], ["219", "236588,35"])
+
+    def test_un_entero_fuera_de_las_columnas_no_es_importe(self):
+        from extractos.parser import _row_amounts
+        cols = {"amount": (300, 380), "balance": (400, 480)}
+        ws = [{"text": "219", "x0": 120, "x1": 160},          # numero de referencia, no importe
+              {"text": "236588,35", "x0": 405, "x1": 478}]
+        self.assertEqual([w["text"] for w in _row_amounts(ws, cols)], ["236588,35"])
+
+
 class VariasColumnasDeSaldo(unittest.TestCase):
     """Encabezados con mas de una columna de saldo: gana la del saldo de la cuenta, no la de garantia."""
 

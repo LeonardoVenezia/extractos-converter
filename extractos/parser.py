@@ -574,7 +574,7 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
             rest = ws[used:]
             if rest and parse_date(rest[0]["text"], year, mdy) and not looks_like_amount(rest[0]["text"]):
                 rest = rest[1:]                       # value date column: keep operation date only
-            am = [w for w in rest if looks_like_amount(w["text"])]
+            am = _row_amounts(rest, cols)
             marker = _dr_marker(rest, cols)
             marks = {id(w) for w in rest if marker and w["text"].strip().upper() in ("D", "DR", "CR")}
             desc = CUT_RE.sub("", " ".join(w["text"] for w in rest
@@ -786,6 +786,28 @@ def _fix_years_rows(rows, years):
             r["date"] = _d(y, r["date"].month, r["date"].day)
         except ValueError:
             pass
+
+
+WHOLE_RE = re.compile(r"^-?\d{1,7}$")
+
+
+def _row_amounts(rest, cols):
+    """Tokens de importe de un renglon. Un importe impreso sin decimales ('219', '-200000') no se reconoce como
+    importe por si solo, pero si cae dentro de la columna de importe o de saldo lo es: la prueba contra el saldo
+    impreso decide despues si el numero leido es el correcto, y si no cuadra la fila queda marcada."""
+    out = [w for w in rest if looks_like_amount(w["text"])]
+    vistos = {id(w) for w in out}
+    cols_ok = [h for k, h in (cols or {}).items() if k in ("debit", "credit", "balance", "amount")]
+    if cols_ok:
+        for w in rest:
+            if id(w) in vistos or not WHOLE_RE.match(w["text"]):
+                continue
+            xc = (w["x0"] + w["x1"]) / 2
+            if any(h[0] - 2 <= xc <= h[1] + 2 for h in cols_ok):
+                out.append(w)
+                vistos.add(id(w))
+        out.sort(key=lambda w: w["x0"])
+    return out
 
 
 def _assign(am, cols, dec):
