@@ -93,6 +93,14 @@
       "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01004595874%20AL%2031%20DE%20MAYO%202025.pdf",
       "movimientos": 7,
       "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (ES) Ayuntamiento de Teruel, 1er semestre 2026",
+      "path": "/tmp/real/1o-SEMESTRE-BBVA-2026.pdf",
+      "fuente": "https://www.teruel.es/wp-content/uploads/documentos/1o-SEMESTRE-BBVA-2026.pdf",
+      "movimientos": 401,
+      "prueba": "fila_por_fila",
+      "nota": "Impreso del mas nuevo al mas viejo: la cadena se reconcilia leyendo al reves (flag cadena_descendente). No verifica porque la fila mas vieja no tiene saldo previo con que probar su signo."
     }
   ]
 }

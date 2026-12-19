@@ -297,7 +297,7 @@ class SameSeparatorForThousandsAndDecimals(unittest.TestCase):
         from extractos.parser import _reconcile
         raw = [{"date": date(2025, 6, 2), "desc": "PAGO", "cells": {"debit": "100,00", "balance": "no-es-importe"},
                 "page": 1, "raw": "02/06/25 PAGO 100,00 no-es-importe"}]
-        txns, _ = _reconcile(raw, D("1000.00"), ",")
+        txns, _, _desc = _reconcile(raw, D("1000.00"), ",")
         self.assertEqual(len(txns), 1)
         self.assertIn("sin_prueba_saldo_ilegible", txns[0].flags)
         self.assertEqual(txns[0].amount, D("-100.00"))
@@ -327,3 +327,35 @@ class CurrencyAfterTheAmount(unittest.TestCase):
         k = _header_kinds([w("F.", 40), w("OPERACIÓN", 50), w("CONCEPTO", 200), w("IMPORTE", 377),
                            w("SALDO", 482)])
         self.assertIn("date", k)
+
+
+class DescendingStatement(unittest.TestCase):
+    """BBVA España imprime lo más nuevo primero: saldo[fila] = saldo[fila de abajo] + importe[fila]. Se
+    reconcilia leyendo la lista al revés, y solo si eso no obliga a inventar ningún signo ni ningún monto."""
+
+    def test_newest_first_chain_reconciles(self):
+        lines = [
+            (1, _l(("F.", 40), ("OPERACIÓN", 50), ("CONCEPTO", 200), ("IMPORTE", 380), ("SALDO", 500))),
+            (1, _l(("05/06/2026", 40), ("COBRO", 200), ("1.000,00", 380), ("3.000,00", 500))),
+            (1, _l(("04/06/2026", 40), ("PAGO", 200), ("-500,00", 380), ("2.000,00", 500))),
+            (1, _l(("03/06/2026", 40), ("COBRO", 200), ("250,00", 380), ("2.500,00", 500))),
+            (1, _l(("SALDO", 40), ("ANTERIOR", 90), ("2.250,00", 500))),
+        ]
+        st = parse_lines(lines, "AYUNTAMIENTO ESTADO DE CUENTA")
+        self.assertEqual([str(t.date) for t in st.txns], ["2026-06-05", "2026-06-04", "2026-06-03"])
+        self.assertEqual([t.amount for t in st.txns], [D("1000.00"), D("-500.00"), D("250.00")])
+        self.assertEqual(st.opening, D("2250.00"))
+        self.assertEqual(st.closing, D("3000.00"))
+        self.assertTrue(st.verified, st.warnings)
+        self.assertTrue(all("cadena_descendente" in t.flags for t in st.txns))
+
+    def test_no_se_da_vuelta_si_hay_que_deducir_un_monto(self):
+        # una fila sin importe legible: al revés "cerraría" deduciéndolo del saldo, y eso no se acepta
+        lines = [
+            (1, _l(("FECHA", 40), ("CONCEPTO", 200), ("IMPORTE", 380), ("SALDO", 500))),
+            (1, _l(("05/06/2026", 40), ("COBRO", 200), ("1.000,00", 380), ("3.000,00", 500))),
+            (1, _l(("04/06/2026", 40), ("PAGO", 200), ("2.000,00", 500))),
+            (1, _l(("03/06/2026", 40), ("COBRO", 200), ("250,00", 380), ("2.500,00", 500))),
+        ]
+        st = parse_lines(lines, "ESTADO DE CUENTA")
+        self.assertFalse(st.verified)

@@ -597,19 +597,28 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
         if not r["cells"]:
             r["cells"] = {"unreadable": ""}          # dated row with no readable amount: keep it visible
     sections.append({"opening": opening, "closing": closing, "raw": raw[sec_start:], "ccy": sec_ccy})
+    # un extracto impreso al reves termina con el 'saldo anterior': esa linea abre una seccion vacia cuyo saldo
+    # es el inicial del bloque de arriba, no una cuenta nueva
+    if len(sections) > 1 and not sections[-1]["raw"] and sections[-1]["opening"] is not None:
+        if sections[-2]["opening"] is None:
+            sections[-2]["opening"] = sections[-1]["opening"]
+        sections.pop()
     txns, summaries = [], []
     for n, sec in enumerate(sections):
-        part, warns = _reconcile(sec["raw"], sec["opening"], dec)
+        part, warns, desc = _reconcile(sec["raw"], sec["opening"], dec)
         warnings += [(f"[sección {n + 1}] " if len(sections) > 1 else "") + w for w in warns]
         for t in part:
             t.section, t.currency = n, sec["ccy"]
+        # en un extracto descendente la primera fila impresa es la mas nueva: el saldo inicial esta al final
+        first = part[-1] if (desc and part) else (part[0] if part else None)
+        last = part[0] if (desc and part) else (part[-1] if part else None)
         o, c = sec["opening"], sec["closing"]
-        if o is None and part and part[0].balance is not None:
-            o = part[0].balance - part[0].amount
-        if c is None and part and part[-1].balance is not None:
-            c = part[-1].balance
-        if c is not None and part and part[-1].balance is not None and c != part[-1].balance:
-            warnings.append(f"saldo final impreso {c} distinto del último saldo {part[-1].balance}" + (f" (sección {n + 1})" if len(sections) > 1 else ""))
+        if o is None and first is not None and first.balance is not None:
+            o = first.balance - first.amount
+        if c is None and last is not None and last.balance is not None:
+            c = last.balance
+        if c is not None and last is not None and last.balance is not None and c != last.balance:
+            warnings.append(f"saldo final impreso {c} distinto del último saldo {last.balance}" + (f" (sección {n + 1})" if len(sections) > 1 else ""))
         summaries.append({"section": n, "currency": sec["ccy"], "opening": o, "closing": c, "rows": len(part)})
         txns += part
     for g in {t.group for t in txns if "sign_por_seccion" in t.flags}:
@@ -622,7 +631,8 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
                 t.flags.append("sin_prueba")
             warnings.append("sección sin total impreso que cuadre con la suma de sus filas" if g in totals else "sección sin total impreso: signos no verificables")
     _card_signs(txns, all_text, cols, warnings)
-    opening, closing = summaries[0]["opening"], summaries[-1]["closing"]
+    con_filas = [s for s in summaries if s["rows"]] or summaries
+    opening, closing = con_filas[0]["opening"], con_filas[-1]["closing"]
     proof = _prove_by_totals(txns, summaries, warnings)
     st = Statement(bank, dec, opening, closing, txns, warnings, proof=proof)
     st.sections = summaries
@@ -797,7 +807,33 @@ def _dr_marker(ws, cols):
     return 0
 
 
+def _mismatches(txns):
+    return sum(1 for t in txns if any(f.startswith("balance_mismatch") for f in t.flags))
+
+
 def _reconcile(raw, opening, dec):
+    """Reconcilia la cadena de saldos. Algunos bancos (BBVA Espana) imprimen lo mas nuevo primero: ahi la
+    relacion impresa es saldo[fila] = saldo[fila de abajo] + importe[fila], que es la misma cuenta leida al
+    reves. Se prueba esa lectura solo si la normal deja filas sin cuadrar, y se toma unicamente si cierra
+    perfecto y sin tener que inventar el signo de ninguna fila (si hay que inventarlo, el extracto no se da por
+    bueno). Devuelve (txns en el orden impreso, warnings, descendente)."""
+    txns, warns = _reconcile_dir(raw, opening, dec)
+    if len(raw) >= 3 and _mismatches(txns):
+        # el 'saldo anterior' impreso es el que corresponde a la fila mas vieja: sirve de arranque al reves
+        rev, warns2 = _reconcile_dir(list(reversed(raw)), opening, dec)
+        # solo si cierra perfecto y sin inventar nada: ni signos (salvo la fila mas vieja) ni montos deducidos
+        limpio = (not _mismatches(rev)
+                  and not any("sign_inferred" in t.flags for t in rev[1:])
+                  and not any("amount_from_balance" in t.flags for t in rev))
+        if limpio:
+            for t in rev:
+                t.flags.append("cadena_descendente")
+            rev.reverse()
+            return rev, warns2, True
+    return txns, warns, False
+
+
+def _reconcile_dir(raw, opening, dec):
     txns, warnings = [], []
     prev = opening
     unsigned_unverified = 0
