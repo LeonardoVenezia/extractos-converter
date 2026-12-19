@@ -40,6 +40,7 @@ KIND_WORDS["credit"] |= {"お預り金額", "入金", "お預入れ", "bij", "bi
 MULTI_WORDS = {                                       # two-word headings ('Paid out', 'Payment details')
     "paid out": "debit", "paid in": "credit", "money out": "debit", "money in": "credit",
     "payment details": "desc", "post date": "date", "trans date": "date", "transaction date": "date",
+    "f. operacion": "date", "f operacion": "date", "fecha operacion": "date",
 }
 KIND_WORDS["debit"] |= {"debit", "debits", "withdrawal", "withdrawals", "withdrawal(-)"}
 KIND_WORDS["credit"] |= {"credit", "credits", "deposit", "deposits", "deposit(+)"}
@@ -737,9 +738,11 @@ def _assign(am, cols, dec):
             hit = [k for k, h in usable.items() if w["x0"] < h[1] + 2 and w["x1"] > h[0] + 1]
             if len(hit) == 1:                       # overlaps exactly one header: unambiguous
                 k = hit[0]
-            else:                                   # right/left alignment mismatch: last header starting left of the centre
-                left = [k for k, h in usable.items() if h[0] - 2 <= xc]
-                k = max(left, key=lambda k: usable[k][0]) if left else min(usable, key=lambda k: usable[k][0])
+            else:
+                free = [h for h in hit if h not in cells]      # una columna que esta fila todavia no uso
+                pool = free or hit or list(usable)
+                left = [k for k in pool if usable[k][0] - 2 <= xc]
+                k = max(left, key=lambda k: usable[k][0]) if left else min(pool, key=lambda k: usable[k][0])
             cells[k] = w["text"]
         cells.pop("balance_op", None)
         return cells

@@ -301,3 +301,29 @@ class SameSeparatorForThousandsAndDecimals(unittest.TestCase):
         self.assertEqual(len(txns), 1)
         self.assertIn("sin_prueba_saldo_ilegible", txns[0].flags)
         self.assertEqual(txns[0].amount, D("-100.00"))
+
+
+class CurrencyAfterTheAmount(unittest.TestCase):
+    """BBVA España imprime el símbolo detrás del número ('75,29 €', '159.028,14 €') y el '€' del importe queda
+    pegado al número del saldo: el saldo caía en la columna del importe y la fila quedaba sin saldo. También
+    imprime la fecha como 'F. OPERACIÓN', que no es una columna de saldo."""
+
+    def test_amount_and_balance_land_in_their_columns(self):
+        lines = [
+            (1, _l(("F.", 40), ("OPERACIÓN", 50), ("CONCEPTO", 200), ("IMPORTE", 377), ("SALDO", 482))),
+            (1, [_w("30/06/2026", 40), _w("LIQUIDACION", 120), _w("REMESA", 200),
+                 _w("75,29", 384, 30.0), _w("€159.028,14", 412, 78.0), _w("€", 522, 8.0)]),
+            (1, [_w("30/06/2026", 40), _w("CARGO", 120), _w("IMPUESTOS", 200),
+                 _w("810,00", 384, 32.0), _w("€158.952,85", 414, 76.0), _w("€", 522, 8.0)]),
+        ]
+        st = parse_lines(lines, "AYUNTAMIENTO DE TERUEL ESTADO DE CUENTA")
+        self.assertEqual([t.amount for t in st.txns], [D("75.29"), D("810.00")])
+        self.assertEqual([t.balance for t in st.txns], [D("159028.14"), D("158952.85")])
+
+    def test_operating_date_header_is_a_date(self):
+        from extractos.parser import _header_kinds
+        def w(text, x):
+            return {"text": text, "x0": x, "x1": x + 20.0}
+        k = _header_kinds([w("F.", 40), w("OPERACIÓN", 50), w("CONCEPTO", 200), w("IMPORTE", 377),
+                           w("SALDO", 482)])
+        self.assertIn("date", k)
