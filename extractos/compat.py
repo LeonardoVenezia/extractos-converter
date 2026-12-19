@@ -44,9 +44,22 @@ BANCOS = {
          "fecha": "2026-12-15"},
     ],
     "Santander (MX)": [
+        {"archivo": "cuenta de cheques 65504141156, 09/2025", "movimientos": 179, "prueba": "verificado",
+         "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/09.SEP/65504141156.pdf",
+         "fecha": "2026-12-18"},
         {"archivo": "cuenta de cheques 65-50625604-5, 04/2025", "movimientos": 1, "prueba": "verificado",
          "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/04.ABR/65506256045.pdf",
          "fecha": "2026-12-15"},
+    ],
+    "Banorte": [
+        {"archivo": "Enlace Global PM C/Intereses (ZOFEMAT), cuenta 0633443586, 05/2025", "movimientos": 3,
+         "prueba": "verificado",
+         "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/05.MAY/633443586_20250531.PDF",
+         "fecha": "2026-12-18"},
+        {"archivo": "Enlace Global PM C/Intereses (SUBSEMUN), cuenta 0215207308, 07/2025", "movimientos": 1,
+         "prueba": "verificado",
+         "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/07.JUL/215207308_20250731.PDF",
+         "fecha": "2026-12-18"},
     ],
 }
 

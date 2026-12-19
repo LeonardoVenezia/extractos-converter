@@ -51,6 +51,27 @@
       "movimientos": 43,
       "prueba": "sin_prueba",
       "nota": "OCR local (ocrmypdf + tesseract). Informativo: el resultado depende de la version del OCR y un extracto escaneado nunca se da por verificado. La fila del 19/02 no cierra porque el banco imprime su anotacion encima del importe; con spa+eng el resultado es identico al de eng."
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses (SUBSEMUN), cuenta 0215207308, 07/2025",
+      "path": "/tmp/real/215207308_20250731.PDF",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/07.JUL/215207308_20250731.PDF",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses (ZOFEMAT), cuenta 0633443586, 05/2025",
+      "path": "/tmp/real/633443586_20250531.PDF",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/05.MAY/633443586_20250531.PDF",
+      "movimientos": 3,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Santander (MX) cuenta de cheques 65504141156, 09/2025",
+      "path": "/tmp/real/65504141156.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/09.SEP/65504141156.pdf",
+      "movimientos": 179,
+      "prueba": "fila_por_fila"
     }
   ]
 }

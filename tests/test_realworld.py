@@ -147,3 +147,71 @@ class ProofByStatementTotals(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GluedDateAndReference(unittest.TestCase):
+    """Banorte: la fecha se imprime pegada a la referencia del movimiento
+    ('07-MAY-2520250507400140BET0000484235120') y la descripcion sigue en las lineas de abajo."""
+
+    def test_row_with_the_date_glued_to_the_reference(self):
+        lines = [
+            (1, _l(("FECHA", 40), ("DESCRIPCIÓN", 87), ("MONTO", 353), ("DEL", 377), ("DEPOSITO", 390),
+                   ("MONTO", 431), ("DEL", 454), ("RETIRO", 467), ("SALDO", 533))),
+            (1, _l(("30-ABR-25", 53), ("SALDO", 85), ("ANTERIOR", 104), ("1,000.00", 519))),
+            (1, _l(("07-MAY-2520250507400140BET0000484235120", 53), ("SPEI", 190), ("RECIBIDO,", 203),
+                   ("661.20", 386), ("1,661.20", 519))),
+            (1, _l(("CLIENTE", 85), ("MUNICIPIO", 108), ("DE", 139), ("PUERTO", 148), ("VALLARTA", 170))),
+        ]
+        st = parse_lines(lines, "BANCO MERCANTIL DEL NORTE, S.A. BANORTE ESTADO DE CUENTA")
+        self.assertEqual(len(st.txns), 1, [(str(t.date), t.description) for t in st.txns])
+        t = st.txns[0]
+        self.assertEqual(t.date.isoformat(), "2025-05-07")
+        self.assertEqual(t.amount, D("661.20"))
+        self.assertEqual(t.balance, D("1661.20"))
+        self.assertIn("SPEI", t.description)
+        self.assertIn("MUNICIPIO", t.description)
+        self.assertTrue(st.verified, st.warnings)
+
+    def test_a_four_digit_year_is_not_split(self):
+        from extractos.parser import _split_glued_date
+        got = [w["text"] for w in _split_glued_date([_w("01-ABR-2025", 40), _w("PAGO", 90)])]
+        self.assertEqual(got, ["01-ABR-2025", "PAGO"])
+
+
+class ProseWithTheWordDia(unittest.TestCase):
+    """Banorte imprime 'Saldo no disponible al día' en el resumen. Esa palabra no es una columna DIA: si se toma
+    como tal, los numeros de las notas ('1 Antes de Impuestos') se vuelven filas con fecha inventada."""
+
+    def test_footnote_markers_are_not_rows(self):
+        lines = [
+            (1, _l(("FECHA", 40), ("DESCRIPCIÓN", 87), ("DEPOSITO", 390), ("SALDO", 533))),
+            (1, _l(("30-ABR-25", 53), ("SALDO", 85), ("ANTERIOR", 104), ("1,000.00", 519))),
+            (1, _l(("Saldo", 40), ("no", 70), ("disponible", 90), ("al", 130), ("día", 145), ("0.00", 519))),
+            (1, _l(("07-MAY-25", 53), ("SPEI", 190), ("661.20", 386), ("1,661.20", 519))),
+            (1, _l(("1", 50), ("Antes", 53), ("de", 73), ("Impuestos", 82))),
+            (1, _l(("2", 50), ("La", 53), ("GAT", 62), ("REAL", 75), ("es", 92))),
+        ]
+        st = parse_lines(lines, "BANORTE ESTADO DE CUENTA")
+        self.assertEqual(len(st.txns), 1, [(str(t.date), t.description) for t in st.txns])
+        self.assertTrue(st.verified, st.warnings)
+
+
+class LooseClosingParen(unittest.TestCase):
+    """Banorte imprime el saldo inicial con el parentesis de cierre suelto ('(Saldo inicial de $101,698.09)').
+    Un token asi tumbaba el extracto entero con ValueError."""
+
+    def test_amount_with_a_loose_closing_paren(self):
+        from extractos.numbers import parse_amount
+        self.assertEqual(parse_amount("$101,698.09)", "."), D("101698.09"))
+
+    def test_statement_still_reads(self):
+        lines = [
+            (1, _l(("FECHA", 40), ("DESCRIPCIÓN", 87), ("DEPOSITO", 390), ("SALDO", 533))),
+            (1, _l(("Saldo", 40), ("inicial", 70), ("del", 100), ("periodo", 130), ("$", 300),
+                   ("101,698.09)", 310))),
+            (1, _l(("31-JUL-25", 53), ("LIQ.INT", 190), ("19.27", 386), ("101,717.36", 519))),
+            (1, _l(("Saldo", 40), ("final", 70), ("$", 300), ("101,717.36", 310))),
+        ]
+        st = parse_lines(lines, "BANORTE")
+        self.assertEqual(st.opening, D("101698.09"))
+        self.assertTrue(st.verified, st.warnings)

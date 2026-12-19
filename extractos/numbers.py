@@ -50,6 +50,8 @@ def parse_amount(tok: str, dec: str = ",") -> Decimal:
     neg = False
     if t.startswith("(") and t.endswith(")"):
         neg, t = True, t[1:-1]
+    elif t.endswith(")"):
+        t = t[:-1]          # parentesis de cierre suelto: 'de $101,698.09)' (Banorte, cuadro resumen)
     m = re.search(r"\s?(CR|DB|C|D)$", t, re.I)
     if m:
         neg = neg or m.group(1).upper() in ("DB", "D")

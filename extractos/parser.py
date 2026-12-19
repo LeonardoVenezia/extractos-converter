@@ -143,6 +143,30 @@ def _strip_pua(words):
     return [{**w, "text": PUA_RE.sub("", w["text"])} if PUA_RE.search(w["text"]) else w for w in words]
 
 
+# Fecha impresa sin espacio antes de la descripcion: '30-JUN-25SALDO ANTERIOR', '31-JUL-25LIQ.INT.S/TASA'.
+_GLUED_DATE_RE = re.compile(
+    r"^(\d{1,2}[-/.](?:[A-Za-z]{3,10}|\d{1,2})[-/.](?:(?:19|20)\d{2}|\d{2})|\d{1,2}[-/.][A-Za-z]{3,10})"
+    r"(?=\d*[A-Za-z\u00c0-\u00ff])")
+
+
+def _split_glued_date(words):
+    """'30-JUN-25SALDO' -> '30-JUN-25' + 'SALDO'. La fecha pegada a la descripcion no la lee _first_date y
+    la fila se pierde; se parte el token con la x proporcional para que el resto siga siendo descripcion."""
+    out = []
+    for w in words:
+        m = _GLUED_DATE_RE.match(w["text"])
+        if not m or looks_like_amount(w["text"]):
+            out.append(w)
+            continue
+        d = m.group(1)
+        rest = w["text"][len(d):]
+        wid = w["x1"] - w["x0"]
+        cut = w["x0"] + wid * (len(d) / (len(d) + len(rest)))
+        out.append({**w, "text": d, "x1": cut})
+        out.append({**w, "text": rest, "x0": cut})
+    return out
+
+
 def _doubled_core(t):
     """'FFEECCHHAA' -> 'FECHA', '77..4433' -> '7.43'. None when the token is not printed twice over."""
     core = t.strip(".,;:()")
@@ -301,7 +325,9 @@ def parse_pdf(path: str, password: str = None, ocr: bool = True, profile=None) -
             # y las portadas sin texto (escaneadas) no dicen nada
             first_text = ""
             for pno in sorted({p for p, _ in lines}):
-                t = " ".join(w["text"] for p, ws in lines if p == pno for w in ws)
+                # con los glifos sin mapear fuera y los duplicados colapsados: 'BancoSantanderMØxico' es el banco
+                t = " ".join(w["text"] for p, ws in lines if p == pno
+                             for w in _collapse_doubled(_strip_pua(ws)))
                 if len(t.strip()) > 40:
                     first_text = t
                     break
@@ -313,6 +339,17 @@ def parse_pdf(path: str, password: str = None, ocr: bool = True, profile=None) -
     if scanned:
         st.warnings.append("PDF escaneado: leído por OCR, revisar descripciones")
     return st
+
+
+def _amt_or_none(cands, dec):
+    """Primer candidato que sea un importe. Un token raro no puede tumbar el extracto entero: si ninguno
+    parsea se sigue sin ese saldo (y el extracto queda sin prueba, que es lo honesto)."""
+    for c in cands:
+        try:
+            return parse_amount(c["text"], dec)
+        except ValueError:
+            continue
+    return None
 
 
 def _whole_number_amounts(lines) -> bool:
@@ -376,7 +413,8 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
     for li, (pno, ws) in enumerate(lines):
         if pno != last_page:
             last_page, in_head = pno, True      # page header: skip until the column header or a dated row
-        ws = _merge_spaced_letters(_merge_number_parts(_merge_currency(_collapse_doubled(_strip_pua(ws)))))
+        ws = _merge_spaced_letters(_merge_number_parts(_merge_currency(
+            _split_glued_date(_collapse_doubled(_strip_pua(ws))))))
         text = " ".join(w["text"] for w in ws)
         amounts = [w for w in ws if looks_like_amount(w["text"])]
         kinds = _header_kinds(ws)
@@ -418,7 +456,8 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
             cols = new
             if "balance" in kinds:
                 closed = False          # a new table with its own balance column opens a new block
-            if any(norm(w["text"]).strip(":.") in ("dia", "diaconcepto") for w in ws):
+            # 'DIA' como columna: va a la izquierda de la tabla, no en una frase ('Saldo no disponible al dia')
+            if any(norm(w["text"]).strip(":.") in ("dia", "diaconcepto") and i <= 2 for i, w in enumerate(ws)):
                 day_only = True                        # 'DIA' column: day number only, month from the period header
             if cur is None or not cur.get("pending"):
                 cur = None
@@ -431,16 +470,18 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
             if len(raw) > sec_start:                     # a new account/currency block starts: close the previous one
                 sections.append({"opening": opening, "closing": closing, "raw": raw[sec_start:], "ccy": sec_ccy})
                 sec_start, closing = len(raw), None
-            opening = parse_amount(amounts[0 if len(amounts) > 1 and CLOSING_RE.search(norm(text)) else -1]["text"], dec)
+            opening = _amt_or_none([amounts[0 if len(amounts) > 1 and CLOSING_RE.search(norm(text)) else -1]], dec)
             if len(amounts) > 1 and CLOSING_RE.search(norm(text)):
-                closing = parse_amount(amounts[-1]["text"], dec)      # 'Saldo inicial X Saldo final Y' on one line
+                closing = _amt_or_none(amounts[-1:], dec)      # 'Saldo inicial X Saldo final Y' on one line
             sec_ccy = ccy
             cur = None
             closed = False
             continue
         if close_re.search(norm(text)) and amounts:
             amounts = _not_pct(ws, amounts)
-            closing = parse_amount(amounts[-1]["text"], dec)
+            v = _amt_or_none(amounts[-1:], dec)
+            if v is not None:
+                closing = v
             cur = None
             closed = not (prof and prof.get("closing_marker"))   # 'SALDO FINAL AL DIA' se repite: es checkpoint
             continue
