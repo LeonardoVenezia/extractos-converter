@@ -150,6 +150,13 @@
       "fuente": "https://www.teruel.es/wp-content/uploads/documentos/Caixabank-Semestre-2-2025.pdf",
       "movimientos": 79,
       "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banca Mifel cuenta a la vista 12/2024",
+      "path": "/tmp/real/BancaMifel_01600738832_diciembre_2024.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MIFEL/12.DIC/01600738832.pdf",
+      "movimientos": 83,
+      "prueba": "fila_por_fila"
     }
   ]
 }

@@ -58,6 +58,7 @@ SEC_IN_RE = re.compile(r"^\W*(dep[oó]sitos|abonos|ingresos|cr[eé]ditos|deposit
 SEC_OUT_RE = re.compile(r"^\W*(retiros|cargos|d[eé]bitos|egresos|withdrawals|debits|pagos|purchases|compras)\b(?!.*(total|saldo))", re.I)
 TOTAL_RE = re.compile(r"^\W*total", re.I)
 END_RE = re.compile(r"glosario|abreviaturas|total\s+de\s+movimientos|informaci[oó]n\s+fiscal|cuadro\s+resumen"
+                    r"|spei\s+(?:enviados|recibidos)|codi\b|informaci[oó]n\s+spei"
                     r"|^\W*totales\b|^\W*denominaci[oó]n\b", re.I)
 PERIOD_RANGE_RE = re.compile(
     r"(?:\b\d{1,2}\s+[a-z]{3,10}\.?|\b[a-z]{3,10}\.?\s+\d{1,2})(?:,?\s+20\d{2})?\s+"
@@ -877,6 +878,10 @@ def _prints_negatives(raw) -> bool:
     return False
 
 
+# filas de relleno de las tablas de resumen ('Sin cargos | No aplica | 0.00'): no son movimientos
+FILLER_RE = re.compile(r"^\s*(?:sin\s+(?:cargos|movimientos|operaciones)|no\s+aplica)\b", re.I)
+
+
 def _reconcile_dir(raw, opening, dec):
     txns, warnings = [], []
     prev = opening
@@ -884,6 +889,8 @@ def _reconcile_dir(raw, opening, dec):
     neg_printed = _prints_negatives(raw)
     for r in raw:
         c = r["cells"]
+        if "amount" not in c and FILLER_RE.match(str(r.get("desc", "")).strip()):
+            continue                                  # 'Sin cargos No aplica': relleno, no un movimiento
         flags = ["desc_linea_previa"] if r.get("desc_prev") else []
         bal = None
         if "balance" in c:

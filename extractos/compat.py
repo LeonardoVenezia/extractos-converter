@@ -53,6 +53,11 @@ BANCOS = {
          "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/04.ABR/65506256045.pdf",
          "fecha": "2026-12-15"},
     ],
+    "Banca Mifel": [
+        {"archivo": "cuenta a la vista 1600738832, 12/2024", "movimientos": 83, "prueba": "verificado",
+         "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MIFEL/12.DIC/01600738832.pdf",
+         "fecha": "2026-12-19"},
+    ],
     "CaixaBank": [
         {"archivo": "Ayuntamiento de Teruel, cuenta ES**2100***********1280, 2o semestre 2025", "movimientos": 79,
          "prueba": "verificado",
