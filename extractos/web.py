@@ -272,17 +272,17 @@ def _summary_page(st, token, filename, note):
     nivel = st.proof_level
     c = st.row_counts()
     marcadas = c["sin_prueba"] + c["otras"]        # filas que de verdad hay que mirar, no las que solo traen nota
+    # una sola etiqueta para todo lo que no está verificado: la diferencia va en el detalle, no en el veredicto
+    verdict = "Verificado fila por fila" if ok else "Sin verificar"
     if ok:
-        verdict = "Verificado fila por fila"
         detalle = "todas las filas cerraron contra el saldo impreso"
     elif nivel == "signo_del_saldo":
-        # el importe de cada fila se probó contra el saldo, pero el banco no imprime el signo: no es lo mismo
-        # que verificado, y el veredicto no puede leerse igual
-        verdict = "Leído, no verificado"
         detalle = ("los importes cierran contra el saldo, pero el banco no imprime el signo: "
                    "sale de la dirección en que se movió el saldo")
+    elif nivel == "por_total_extracto":
+        detalle = ("cuadra el total del extracto, pero hay filas sin saldo propio: "
+                   f"{marcadas or len(st.txns)} para revisar")
     else:
-        verdict = "NO verificado"
         detalle = (f"{marcadas} de {len(st.txns)} filas para revisar" if marcadas
                    else "revisá el extracto antes de usarlo")
     partes = [

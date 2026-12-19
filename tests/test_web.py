@@ -84,7 +84,7 @@ class Web(unittest.TestCase):
                             flags=["balance_mismatch:-50.00"])],
                        warnings=["1 movimientos no cuadran con el saldo impreso"])
         page = web._summary_page(st, "tok", "extracto.csv", {})
-        self.assertIn("NO verificado", page)
+        self.assertIn("Sin verificar", page)
         self.assertIn("no cuadran con el saldo impreso", page)
         self.assertIn("/d/tok", page)
 
