@@ -14,11 +14,13 @@ from . import profiles
 
 NIVELES = {
     "verificado": "PDF emitido por el banco: cada fila probada contra su saldo impreso",
+    "signo_del_saldo": "PDF emitido por el banco: el importe de cada fila se probó contra el saldo impreso, pero "
+                       "el banco no imprime el signo y sale de la dirección en que se movió el saldo",
     "cuadra_por_total": "PDF emitido por el banco: cuadra contra inicial y final impresos, con filas sin saldo propio",
     "solo_perfil": "sin archivo del banco: perfil de layout de otro proyecto, probado con un PDF sintetico",
     "sin_evidencia": "sin archivo del banco: solo layouts sinteticos del banco de pruebas",
 }
-ORDEN = ["verificado", "cuadra_por_total", "solo_perfil", "sin_evidencia"]
+ORDEN = ["verificado", "signo_del_saldo", "cuadra_por_total", "solo_perfil", "sin_evidencia"]
 
 # Banco -> archivos emitidos por el banco que se leyeron y cerraron contra el saldo impreso.
 BANCOS = {
@@ -96,7 +98,7 @@ BANCOS = {
     ],
     "Banorte": [
         {"archivo": "Enlace Global PM C/Intereses (ZOFEMAT), cuenta 0633443586, 05/2025", "movimientos": 3,
-         "prueba": "verificado",
+         "prueba": "signo_del_saldo",
          "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/05.MAY/633443586_20250531.PDF",
          "fecha": "2026-12-18"},
         {"archivo": "Enlace Global PM C/Intereses (SUBSEMUN), cuenta 0215207308, 07/2025", "movimientos": 1,

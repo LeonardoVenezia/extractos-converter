@@ -657,7 +657,25 @@ def _prove_by_totals(txns, summaries, warnings):
     """
     d = {"level": "sin_prueba", "opening": None, "sum": None, "closing": None, "difference": None, "rows_sin_prueba": 0}
     unproven = [t for t in txns if "sin_prueba" in t.flags]
+    signo = [t for t in txns if "signo_del_saldo" in t.flags]
+    # una fila que no se pudo probar (sin saldo previo impreso, importe ilegible) deja el extracto sin nivel,
+    # aunque las demas se hayan probado: el nivel es del extracto, no de la mayoria de sus filas
+    sin_probar = [t for t in txns if any(f.startswith("sin_prueba") for f in t.flags)]
     if txns and not unproven:
+        if signo and not sin_probar:
+            # El importe de esas filas se probo contra el saldo impreso (|saldo - saldo anterior| = importe), pero
+            # el signo no esta impreso: sale de la direccion en que se movio el saldo. Es un nivel aparte y no se
+            # presenta como verificado: la prueba es de magnitud, no del renglon tal como lo imprime el banco.
+            d["level"] = "signo_del_saldo"
+            d["rows_signo_del_saldo"] = len(signo)
+            warnings.append(f"{len(signo)} de {len(txns)} movimientos se imprimen sin signo: el importe se probó "
+                            f"contra el saldo impreso y el signo sale de la dirección en que se movió el saldo")
+            return d
+        if signo:
+            # hay filas con el signo tomado del saldo y ademas alguna que no se pudo probar: el extracto entero
+            # queda sin nivel, y cada fila dice en que quedo
+            d["rows_signo_del_saldo"] = len(signo)
+            return d
         d["level"] = "fila_por_fila"
         return d
     if not txns or not unproven:
@@ -835,10 +853,35 @@ def _reconcile(raw, opening, dec):
     return txns, warns, False
 
 
+def _dbcr_sign(r):
+    """-1 / +1 si la fila imprime DB/DR (cargo) o CR (abono) al lado del importe; 0 si no dice nada."""
+    txt = " ".join(str(v) for v in r["cells"].values()) + " " + str(r.get("raw", ""))
+    if re.search(r"\b(?:DB|DR)\b", txt, re.I):
+        return -1
+    if re.search(r"\bCR\b", txt, re.I):
+        return 1
+    return 0
+
+
+def _prints_negatives(raw) -> bool:
+    """True cuando el extracto imprime el signo de los cargos ('-45,90', '(45,90)'). En ese caso un importe sin
+    signo es un credito por convencion del banco, no una adivinanza. Si no imprime ninguno, el signo de todos los
+    importes sale del saldo y las filas lo dicen (signo_del_saldo)."""
+    for r in raw:
+        cell = r["cells"].get("amount") or ""
+        fila = " ".join(str(v) for v in r["cells"].values()) + " " + str(r.get("raw", ""))
+        if re.search(r"^\s*[-\u2212(]|^\s*\$\s*[-\u2212(]|\d\s*-\s*$", cell):
+            return True
+        if re.search(r"\b(?:DB|DR)\b", fila, re.I):      # '250,50 DB' / '3.000,00 CR'
+            return True
+    return False
+
+
 def _reconcile_dir(raw, opening, dec):
     txns, warnings = [], []
     prev = opening
     unsigned_unverified = 0
+    neg_printed = _prints_negatives(raw)
     for r in raw:
         c = r["cells"]
         flags = ["desc_linea_previa"] if r.get("desc_prev") else []
@@ -861,7 +904,12 @@ def _reconcile_dir(raw, opening, dec):
         elif "amount" in c:
             amt = parse_amount(c["amount"], dec)
             explicit_sign = bool(re.search(r"[-()]|\b(DB|CR)\b|[DC]$", c["amount"], re.I))
-            if r.get("sec_sign") and not explicit_sign:
+            marca = _dbcr_sign(r)
+            if marca and not explicit_sign:
+                # el banco imprime el signo como DB/CR al lado del importe: se lee, no se adivina
+                amt = marca * abs(amt)
+                flags.append("sign_por_dbcr")
+            elif r.get("sec_sign") and not explicit_sign:
                 amt = r["sec_sign"] * abs(amt)
                 flags.append("sign_por_seccion")
             elif not explicit_sign:
@@ -873,10 +921,14 @@ def _reconcile_dir(raw, opening, dec):
             if amt is None:
                 amt, flags = delta, flags + ["amount_from_balance"]
             elif delta == amt:
-                flags = [f for f in flags if f != "sign_inferred"]
+                if "sign_inferred" in flags and not neg_printed:
+                    # ningun importe del extracto trae signo: este lo confirma el saldo, no el renglon
+                    flags = [f for f in flags if f != "sign_inferred"] + ["signo_del_saldo"]
+                elif "sign_inferred" in flags:
+                    flags = [f for f in flags if f != "sign_inferred"]   # sin '-' es credito, por convencion
             elif delta == -amt and amt != 0 and sign_mode:
                 amt = delta
-                flags.append("sign_fixed_by_balance")
+                flags = [f for f in flags if f != "sign_inferred"] + ["sign_fixed_by_balance", "signo_del_saldo"]
             else:
                 flags.append(f"balance_mismatch:{delta}")
         elif bal is None and "sign_inferred" in flags:

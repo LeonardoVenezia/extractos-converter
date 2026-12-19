@@ -275,15 +275,37 @@ class Footers(unittest.TestCase):
         return parse_pdf(p), truth, opening
     def test_running_footer_is_not_part_of_the_description(self):
         st, truth, opening = self._run()
-        self.assertTrue(st.verified, st.warnings)
+        # este extracto inventado imprime los importes sin signo: el saldo los confirma, nivel signo_del_saldo
+        self.assertIn(st.proof_level, ("fila_por_fila", "signo_del_saldo"), st.warnings)
         self.assertEqual(len(st.txns), len(truth))
         self.assertEqual([t.description for t in st.txns], [desc for _, desc, _, _ in truth])
         self.assertEqual([t.amount for t in st.txns], [amt for _, _, amt, _ in truth])
         self.assertTrue(len({t.page for t in st.txns}) > 1)
     def test_a_line_repeated_on_two_pages_is_dropped_even_if_it_is_not_a_known_word(self):
         st, truth, _ = self._run(footer="Su consulta al 0800-000-0000")
-        self.assertTrue(st.verified, st.warnings)
+        self.assertIn(st.proof_level, ("fila_por_fila", "signo_del_saldo"), st.warnings)
         self.assertEqual([t.description for t in st.txns], [desc for _, desc, _, _ in truth])
+
+
+class SignoDelSaldo(unittest.TestCase):
+    """Extracto que no imprime el signo en ningun renglon: el importe se prueba contra el saldo, el signo no."""
+
+    def _run(self):
+        d = tempfile.mkdtemp(); p = os.path.join(d, "a.pdf"); truth, opening = F.footer_statement(p)
+        return parse_pdf(p), truth
+
+    def test_nivel_propio_y_nunca_verificado(self):
+        st, truth = self._run()
+        self.assertEqual(st.proof_level, "signo_del_saldo")
+        self.assertFalse(st.verified)
+        self.assertEqual([t.amount for t in st.txns], [amt for _, _, amt, _ in truth])
+
+    def test_el_resumen_cuenta_las_filas_de_cada_nivel(self):
+        st, _ = self._run()
+        c = st.row_counts()
+        self.assertEqual(c["signo_del_saldo"], len(st.txns))
+        self.assertEqual(c["verificadas"], 0)
+        self.assertEqual(c["sin_prueba"] + c["otras"], 0)
 
 
 class Locales(unittest.TestCase):

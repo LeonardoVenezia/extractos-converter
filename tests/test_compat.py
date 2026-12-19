@@ -10,7 +10,7 @@ class Registro(unittest.TestCase):
             self.assertIn(fila["nivel"], compat.NIVELES)
             for e in fila["archivos"]:
                 self.assertIn(e["prueba"], compat.NIVELES, e)
-                self.assertIn(e["prueba"], ("verificado", "cuadra_por_total"), e)
+                self.assertIn(e["prueba"], ("verificado", "signo_del_saldo", "cuadra_por_total"), e)
 
     def test_cada_archivo_tiene_fuente_y_movimientos(self):
         for banco, evidencias in compat.BANCOS.items():
@@ -23,7 +23,7 @@ class Registro(unittest.TestCase):
     def test_nivel_es_el_mejor_archivo(self):
         for banco, evidencias in compat.BANCOS.items():
             pruebas = {e["prueba"] for e in evidencias}
-            esperado = "verificado" if "verificado" in pruebas else "cuadra_por_total"
+            esperado = next(n for n in compat.ORDEN if n in pruebas)
             self.assertEqual(compat.nivel_banco(banco), esperado, banco)
 
     def test_un_banco_no_es_verificado_sin_archivo_verificado(self):

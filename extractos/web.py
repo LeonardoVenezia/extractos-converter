@@ -248,6 +248,7 @@ class Handler(BaseHTTPRequestHandler):
 
 PRUEBA_TEXTO = {
     "fila_por_fila": "fila por fila",
+    "signo_del_saldo": "signo del saldo",
     "por_total_extracto": "por total del extracto",
     "sin_prueba": "sin prueba",
 }
@@ -268,11 +269,22 @@ def _summary_page(st, token, filename, note):
     (un solo uso)."""
     import html as _html
     ok = st.verified
-    verdict = "Verificado fila por fila" if ok else "NO verificado"
-    marcadas = sum(1 for t in st.txns if t.flags)
-    detalle = ("todas las filas cerraron contra el saldo impreso" if ok
-               else (f"{marcadas} de {len(st.txns)} filas para revisar" if marcadas
-                     else "revisá el extracto antes de usarlo"))
+    nivel = st.proof_level
+    c = st.row_counts()
+    marcadas = c["sin_prueba"] + c["otras"]        # filas que de verdad hay que mirar, no las que solo traen nota
+    if ok:
+        verdict = "Verificado fila por fila"
+        detalle = "todas las filas cerraron contra el saldo impreso"
+    elif nivel == "signo_del_saldo":
+        # el importe de cada fila se probó contra el saldo, pero el banco no imprime el signo: no es lo mismo
+        # que verificado, y el veredicto no puede leerse igual
+        verdict = "Leído, no verificado"
+        detalle = ("los importes cierran contra el saldo, pero el banco no imprime el signo: "
+                   "sale de la dirección en que se movió el saldo")
+    else:
+        verdict = "NO verificado"
+        detalle = (f"{marcadas} de {len(st.txns)} filas para revisar" if marcadas
+                   else "revisá el extracto antes de usarlo")
     partes = [
         f"<p class=brand>Extractos bancarios</p>",
         f"<h1>{len(st.txns)} movimientos<small>{_html.escape(st.bank)}</small></h1>",
@@ -280,8 +292,13 @@ def _summary_page(st, token, filename, note):
         f"<p class=meta>{detalle}</p>",
         "<dl class=facts>",
     ]
-    if st.proof_level != "fila_por_fila":
-        partes.append(f"<dt>Prueba</dt><dd>{PRUEBA_TEXTO.get(st.proof_level, st.proof_level)}</dd>")
+    if nivel != "fila_por_fila":
+        partes.append(f"<dt>Prueba</dt><dd>{PRUEBA_TEXTO.get(nivel, nivel)}</dd>")
+    if c["signo_del_saldo"] or c["sin_prueba"] or c["otras"]:
+        partes.append(f"<dt>Filas</dt><dd>{c['verificadas']} fila por fila"
+                      + (f" · {c['signo_del_saldo']} con el signo del saldo" if c["signo_del_saldo"] else "")
+                      + (f" · {c['sin_prueba']} sin prueba" if c["sin_prueba"] else "")
+                      + (f" · {c['otras']} con problemas" if c["otras"] else "") + "</dd>")
     if st.opening is not None or st.closing is not None:
         partes.append(f"<dt>Saldo</dt><dd>{_importe(st.opening, st.decimal_sep)}"
                       f" → {_importe(st.closing, st.decimal_sep)}</dd>")

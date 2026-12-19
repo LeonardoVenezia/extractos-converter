@@ -39,10 +39,28 @@ class Statement:
             return self.proof["level"]
         return "fila_por_fila" if self.verified else "sin_prueba"
 
+    def row_counts(self) -> dict:
+        """Cuantas filas de cada nivel: verificadas fila por fila, con el signo tomado del saldo, sin prueba u
+        otras (no cuadran, importe o saldo ilegible)."""
+        c = {"verificadas": 0, "signo_del_saldo": 0, "sin_prueba": 0, "otras": 0}
+        for t in self.txns:
+            fl = t.flags
+            if any(f.startswith(("balance_mismatch", "sin_prueba_monto_ilegible", "sin_prueba_saldo_ilegible"))
+                   for f in fl):
+                c["otras"] += 1
+            elif "sin_prueba" in fl or any(f.startswith("sin_prueba") for f in fl):
+                c["sin_prueba"] += 1
+            elif "signo_del_saldo" in fl:
+                c["signo_del_saldo"] += 1
+            else:
+                c["verificadas"] += 1
+        return c
+
     @property
     def verified(self) -> bool:
         """True when no row is flagged and every row is proven by its own or a later printed balance."""
         bad = ("balance_mismatch", "sin_prueba", "sin_saldo",   # sin_prueba_monto_ilegible matches too
-               "cubierto_por_total_extracto")                   # prueba global, no fila por fila
+               "cubierto_por_total_extracto",                    # prueba global, no fila por fila
+               "signo_del_saldo")                                # prueba de magnitud, signo del saldo
         return bool(self.txns) and not self.warnings and not any(
             f.startswith(bad) for t in self.txns for f in t.flags)
