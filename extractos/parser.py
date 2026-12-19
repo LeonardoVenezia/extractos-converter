@@ -373,7 +373,9 @@ def parse_pdf(path: str, password: str = None, ocr: bool = True, profile=None) -
             import shutil
             shutil.rmtree(tmp, ignore_errors=True)
     st = parse_lines(lines, first_text, profile=profile)
-    if scanned:
+    if scanned == "texto_ilegible":
+        st.warnings.append("la capa de texto del PDF está ilegible (codificación de fuente rota): leído por OCR")
+    elif scanned:
         st.warnings.append("PDF escaneado: leído por OCR, revisar descripciones")
     return st
 
