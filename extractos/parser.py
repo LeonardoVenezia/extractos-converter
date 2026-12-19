@@ -728,13 +728,20 @@ def _prove_by_totals(txns, summaries, warnings):
     extracto NO queda 'verificado' y las filas afectadas se marcan cubierto_por_total_extracto.
     """
     d = {"level": "sin_prueba", "opening": None, "sum": None, "closing": None, "difference": None, "rows_sin_prueba": 0}
-    unproven = [t for t in txns if "sin_prueba" in t.flags]
+    unproven = [t for t in txns if any(f.startswith("sin_prueba") for f in t.flags)]
     signo = [t for t in txns if "signo_del_saldo" in t.flags]
+    descuadran = [t for t in txns if any(f.startswith("balance_mismatch") for f in t.flags)]
     # una fila que no se pudo probar (sin saldo previo impreso, importe ilegible) deja el extracto sin nivel,
     # aunque las demas se hayan probado: el nivel es del extracto, no de la mayoria de sus filas
     sin_probar = [t for t in txns if any(f.startswith(("sin_prueba", "amount_from_balance", "repaired_by_model"))
                                          for f in t.flags)]
     if txns and not unproven:
+        if descuadran:
+            # hay filas que no cierran contra el saldo impreso: el extracto no puede tener nivel fila por fila
+            # aunque todas las filas tengan saldo. Antes el nivel miraba solo las filas 'sin_prueba', asi que un
+            # extracto con 48 de 51 filas descuadradas salia como 'fila_por_fila'.
+            d["rows_descuadran"] = len(descuadran)
+            return d
         if signo and not sin_probar:
             # El importe de esas filas se probo contra el saldo impreso (|saldo - saldo anterior| = importe), pero
             # el signo no esta impreso: sale de la direccion en que se movio el saldo. Es un nivel aparte y no se

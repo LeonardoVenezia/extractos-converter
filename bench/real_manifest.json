@@ -99,7 +99,7 @@
    "path": "/tmp/real/1o-SEMESTRE-BBVA-2026.pdf",
    "fuente": "https://www.teruel.es/wp-content/uploads/documentos/1o-SEMESTRE-BBVA-2026.pdf",
    "movimientos": 401,
-   "prueba": "fila_por_fila",
+   "prueba": "sin_prueba",
    "nota": "Impreso del mas nuevo al mas viejo: la cadena se reconcilia leyendo al reves. No verifica porque la fila mas vieja no tiene saldo previo impreso con el que probar su signo"
   },
   {

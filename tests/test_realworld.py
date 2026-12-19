@@ -457,3 +457,20 @@ class ProseWithHeaderWordsDoesNotMoveTheColumns(unittest.TestCase):
         st = parse_lines(lines, "Estado de cuenta")
         self.assertEqual([t.amount for t in st.txns], [D("100.00"), D("-25.00")])
         self.assertEqual([t.balance for t in st.txns], [D("1100.00"), D("1075.00")])
+
+
+class AStatementWithRowsThatDoNotReconcileHasNoLevel(unittest.TestCase):
+    """El nivel es del extracto. Antes se miraba solo si había filas 'sin_prueba', así que un extracto con filas
+    que no cierran contra su saldo impreso salía como 'fila_por_fila' (Bankinter 2/2024: 48 de 51)."""
+
+    def test_mismatching_row_drops_the_level(self):
+        lines = [
+            (1, _l(("FECHA", 40), ("DESCRIPCION", 120), ("ABONOS", 400), ("SALDO", 520))),
+            (1, _l(("Saldo", 40), ("inicial:", 70), ("1.000,00", 520))),
+            (1, _l(("01/12/2025", 40), ("ABONO", 120), ("100,00", 400), ("1.100,00", 520))),
+            (1, _l(("02/12/2025", 40), ("ABONO", 120), ("250,00", 400), ("1.300,00", 520))),
+        ]
+        st = parse_lines(lines, "Estado de cuenta")
+        self.assertEqual(st.proof_level, "sin_prueba")
+        self.assertEqual(st.proof.get("rows_descuadran"), 1)
+        self.assertFalse(st.verified)
