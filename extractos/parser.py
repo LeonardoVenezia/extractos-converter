@@ -100,18 +100,54 @@ def _merge_currency(words):
     return res
 
 
+def _number_head(t):
+    """Primer trozo de un importe partido por el espacio: '1', '-', '$150', '134,'. None si no lo es."""
+    if re.fullmatch(r"\d{1,3}", t) or t in ("-", "+"):
+        return True
+    if re.fullmatch(r"(?:U\$S|US?\$|\$|€|S/)?\d{1,3}", t):      # '$150' '763.69' en la columna de al lado
+        return True
+    return t.endswith((",", "."))                                  # '134,' + '155.88' (espacio tras el separador)
+
+
+def _merge_bare_separator(words):
+    """'$201' ',' '132.59' -> '$201,132.59': el separador impreso como palabra suelta (HSBC Mexico)."""
+    res, i = [], 0
+    while i < len(words):
+        if 0 < i < len(words) - 1 and words[i]["text"] in (",", ".") \
+                and re.search(r"\d$", words[i - 1]["text"]) and re.match(r"\d", words[i + 1]["text"]):
+            res[-1] = {**res[-1], "text": res[-1]["text"] + words[i]["text"] + words[i + 1]["text"],
+                       "x1": words[i + 1]["x1"]}
+            i += 2
+            continue
+        res.append(words[i])
+        i += 1
+    return res
+
+
 def _merge_number_parts(words):
-    """'1' '554,17' (space thousands separator) and '-' '$936.67' as separate words -> one token."""
+    """Importes que el PDF parte en dos palabras: '1' '554,17', '-' '$936.67', '$150' '763.69' (miles con
+    espacio) y '$134,' '155.88' (espacio despues del separador de miles, como imprime HSBC Mexico)."""
     res, i = [], 0
     while i < len(words):
         w = words[i]
         if i + 1 < len(words):
             n = words[i + 1]
             gap = n["x0"] - w["x1"]
-            joined = w["text"] + (" " if w["text"].isdigit() else "") + n["text"]
-            if gap <= 3.5 and (re.fullmatch(r"\d{1,3}", w["text"]) or w["text"] in ("-", "+")) \
+            joined = w["text"] + (" " if w["text"][-1:].isdigit() else "") + n["text"]
+            # un trozo con simbolo de moneda o con el separador de miles colgando solo puede ser parte de un
+            # importe, asi que se tolera un espacio algo mayor ('$1' '283.46' viene con 3,8 pt en HSBC Mexico)
+            frag = w["text"][:1] in "$€S" or w["text"][-1:] in ",." or w["text"] in ("-", "+")
+            if gap <= (6.0 if frag else 3.5) and _number_head(w["text"]) \
                     and looks_like_amount(joined) and not looks_like_amount(w["text"]):
                 res.append({**w, "text": joined, "x1": n["x1"]})
+                i += 2
+                continue
+            # '17' '4,885.25': el corte cae dentro del numero y sin espacio vuelve a ser un importe bien formado
+            tight = w["text"] + n["text"]
+            if re.fullmatch(r"(?:U\$S|US?\$|\$|€|S/)?\d{1,3}", w["text"]) \
+                    and re.match(r"\d{1,3}[.,]\d{3}[.,]\d{2}$", n["text"]) \
+                    and gap <= 6.0 and looks_like_amount(tight):
+                res.append({**w, "text": tight, "x1": n["x1"]})
                 i += 2
                 continue
         res.append(w)
@@ -413,8 +449,8 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
     for li, (pno, ws) in enumerate(lines):
         if pno != last_page:
             last_page, in_head = pno, True      # page header: skip until the column header or a dated row
-        ws = _merge_spaced_letters(_merge_number_parts(_merge_currency(
-            _split_glued_date(_collapse_doubled(_strip_pua(ws))))))
+        ws = _merge_spaced_letters(_merge_number_parts(_merge_bare_separator(_merge_currency(
+            _split_glued_date(_collapse_doubled(_strip_pua(ws)))))))
         text = " ".join(w["text"] for w in ws)
         amounts = [w for w in ws if looks_like_amount(w["text"])]
         kinds = _header_kinds(ws)

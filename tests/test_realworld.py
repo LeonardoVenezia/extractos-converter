@@ -239,3 +239,28 @@ class SantanderArgentinaLayout(unittest.TestCase):
         self.assertEqual(len(st.txns), 1, [(str(t.date), t.description) for t in st.txns])
         self.assertEqual(st.opening, D("2548842.58"))
         self.assertTrue(st.verified, st.warnings)
+
+
+class NumbersSplitByThePrinter(unittest.TestCase):
+    """HSBC México imprime los importes partidos: '$134, 155.88' (espacio después del separador de miles),
+    '$17 4,885.25' (el corte cae dentro del número) y '$201 , 132.59' (el separador como palabra suelta).
+    Leídos por partes el saldo cambia y la fila no cuadra."""
+
+    def _merge(self, words):
+        from extractos.parser import _merge_bare_separator, _merge_currency, _merge_number_parts
+        got = _merge_number_parts(_merge_bare_separator(_merge_currency(words)))
+        return [w["text"] for w in got]
+
+    def test_space_after_the_thousands_separator(self):
+        self.assertEqual(self._merge([_w("$", 300, 3.6), _w("134,", 304, 12.0), _w("155.88", 320, 20.0)]),
+                         ["$134,155.88"])
+
+    def test_cut_inside_the_number(self):
+        self.assertEqual(self._merge([_w("$17", 300, 14.0), _w("4,885.25", 317, 26.0)]), ["$174,885.25"])
+
+    def test_separator_as_its_own_word(self):
+        self.assertEqual(self._merge([_w("$201", 300, 18.0), _w(",", 320, 2.0), _w("132.59", 324, 22.0)]),
+                         ["$201,132.59"])
+
+    def test_space_thousands_keeps_its_space(self):
+        self.assertEqual(self._merge([_w("$1", 300, 8.0), _w("283.46", 306, 24.0)]), ["$1 283.46"])
