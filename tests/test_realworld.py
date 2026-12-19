@@ -423,3 +423,37 @@ class UnmappedColumnDoesNotOverwriteAReadAmount(unittest.TestCase):
         ]
         st = parse_lines(lines, "Estado de cuenta")
         self.assertEqual([t.amount for t in st.txns], [D("-5.80")])
+
+
+class RightmostNumberIsTheBalance(unittest.TestCase):
+    """Monex: la fila imprime saldo en garantia, disponible y total, y el encabezado solo nombra uno. El saldo de
+    la fila es el ultimo numero; si el que se tomo queda a la izquierda de otro, gana el de mas a la derecha."""
+
+    def test_last_balance_column_wins(self):
+        lines = [
+            (1, _l(("FECHA", 40), ("DESCRIPCION", 120), ("ABONOS", 338), ("CARGOS", 420),
+                   ("GARANTIA", 500), ("SALDO", 624))),
+            (1, _l(("01/12/2025", 40), ("DEPOSITO", 120), ("49.21", 349), ("0.00", 433),
+                   ("0.00", 519), ("0.00", 595), ("1,031.81", 659), ("1,031.81", 736))),
+        ]
+        st = parse_lines(lines, "Estado de cuenta")
+        self.assertEqual([t.amount for t in st.txns], [D("49.21")])
+        self.assertEqual([t.balance for t in st.txns], [D("1031.81")])
+
+
+class ProseWithHeaderWordsDoesNotMoveTheColumns(unittest.TestCase):
+    """Monex: 'Depósito de intereses por saldo Periodo ...' es una descripcion, pero tiene palabras que el parser
+    conoce como encabezado ('Depósito' = abono, 'saldo' = saldo). Tomada como encabezado, movia las columnas a
+    donde estaban esas palabras y las filas siguientes se leian contra columnas falsas."""
+
+    def test_prose_line_keeps_the_columns(self):
+        lines = [
+            (1, _l(("FECHA", 40), ("DESCRIPCION", 120), ("ABONOS", 338), ("CARGOS", 420), ("SALDO", 624))),
+            (1, _l(("01/12/2025", 40), ("DEPOSITO", 120), ("100.00", 349), ("0.00", 433), ("1,100.00", 645))),
+            (1, _l(("Depósito", 108), ("de", 129), ("intereses", 149), ("por", 181), ("saldo", 194),
+                   ("Periodo", 213))),
+            (1, _l(("02/12/2025", 40), ("RETIRO", 120), ("0.00", 349), ("25.00", 433), ("1,075.00", 645))),
+        ]
+        st = parse_lines(lines, "Estado de cuenta")
+        self.assertEqual([t.amount for t in st.txns], [D("100.00"), D("-25.00")])
+        self.assertEqual([t.balance for t in st.txns], [D("1100.00"), D("1075.00")])

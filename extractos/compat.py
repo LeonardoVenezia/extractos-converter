@@ -53,6 +53,11 @@ BANCOS = {
          "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/04.ABR/65506256045.pdf",
          "fecha": "2026-12-15"},
     ],
+    "Banco Monex": [
+        {"archivo": "estado de cuenta fiduciario, contrato 2828424, 12/2025", "movimientos": 15, "prueba": "verificado",
+         "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/12.DIC/2828424.pdf",
+         "fecha": "2026-12-19"},
+    ],
     "Banca Mifel": [
         {"archivo": "cuenta a la vista 1600738832, 12/2024", "movimientos": 83, "prueba": "verificado",
          "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MIFEL/12.DIC/01600738832.pdf",
@@ -103,7 +108,7 @@ BANCOS = {
     ],
     "Banorte": [
         {"archivo": "Enlace Global PM C/Intereses (ZOFEMAT), cuenta 0633443586, 05/2025", "movimientos": 3,
-         "prueba": "signo_del_saldo",
+         "prueba": "verificado",
          "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/05.MAY/633443586_20250531.PDF",
          "fecha": "2026-12-18"},
         {"archivo": "Enlace Global PM C/Intereses (SUBSEMUN), cuenta 0215207308, 07/2025", "movimientos": 1,

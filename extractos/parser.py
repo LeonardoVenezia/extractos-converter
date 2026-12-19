@@ -479,6 +479,7 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
                                                               # de descripciones ven el mismo texto
 
     cols = {}                      # kind -> (x0, x1) of header word
+    cols_rows = 0                  # filas leidas con esas columnas: mientras sea 0, el encabezado puede corregirse
     raw, warnings = [], []
     opening = closing = None
     sections, sec_start, ccy, sec_ccy = [], 0, None, None
@@ -534,6 +535,13 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
                     if cur is None or not cur.get("pending"):
                         cur = None
                     continue
+        choque = [] if (not cols or not cols_rows) else [k for k in kinds
+                                                         if k in cols and abs(kinds[k]["x0"] - cols[k][0]) > 40]
+        if choque:
+            # Una frase con palabras de encabezado ('Depósito de intereses por saldo Periodo') movia las columnas a
+            # donde estaban esas palabras y descolocaba los importes de las filas siguientes. Si las columnas
+            # conocidas no coinciden, esto no es el encabezado de esta tabla: se sigue como texto.
+            kinds = {}
         if not amounts and d is None and len(kinds) >= 2 and ("balance" in kinds or "debit" in kinds
                                                              or "amount" in kinds or "credit" in kinds):
             new = {k: (w["x0"], w["x1"]) for k, w in kinds.items()}
@@ -614,6 +622,7 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
                 raw.append(cur)
                 continue
             cells = _assign(am, cols, dec)
+            cols_rows += 1
             balance_only = "balance" in cells and not any(k in cells for k in ("amount", "debit", "credit"))
             if marker and "balance" in cells:
                 v = parse_amount(cells["balance"], dec)
@@ -847,6 +856,7 @@ def _row_amounts(rest, cols):
 def _assign(am, cols, dec):
     """Map amount tokens to columns by header x-position; fallback by order."""
     cells = {}
+    usado = {}
     usable = {k: v for k, v in cols.items() if k in ("debit", "credit", "balance", "balance_op", "amount")}
     if usable:
         for w in am:
@@ -863,7 +873,12 @@ def _assign(am, cols, dec):
                 left = [k for k in pool if usable[k][0] - 2 <= xc]
                 k = max(left, key=lambda k: usable[k][0]) if left else min(pool, key=lambda k: usable[k][0])
             cells[k] = w["text"]
+            usado[k] = w
         cells.pop("balance_op", None)
+        # El saldo es el ultimo numero del renglon. Si el encabezado tiene columnas que no nombra (saldo en
+        # garantia, disponible, total) el saldo asignado puede ser el de una de ellas: manda el de mas a la derecha.
+        if "balance" in cells and "balance" in usado and am[-1]["x1"] > usado["balance"]["x1"] + 2:
+            cells["balance"] = am[-1]["text"]
         # Si el encabezado no cayo sobre los valores (columnas impresas corridas), la fila queda sin saldo o sin
         # importe aunque los dos numeros esten: se completan por posicion, el de mas a la derecha es el saldo.
         if len(am) >= 2:

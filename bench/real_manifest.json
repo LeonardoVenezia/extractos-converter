@@ -1,162 +1,169 @@
 {
-  "nota": "Extractos reales usados como evidencia. Los archivos no estan en el repo: se descargan de 'fuente' y se corren con `python -m bench.real_bench --dir <carpeta>`.",
-  "archivos": [
-    {
-      "archivo": "Credicoop cuenta corriente 03/2020",
-      "path": "/tmp/real/30714678619-Credicoop-1911000305423-20200301-20200331.pdf",
-      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20200301-20200331.pdf",
-      "movimientos": 23,
-      "prueba": "fila_por_fila"
-    },
-    {
-      "archivo": "Credicoop cuenta corriente 02/2025",
-      "path": "/tmp/real/30714678619-Credicoop-1911000305423-20250201-20250228.pdf",
-      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20250201-20250228.pdf",
-      "movimientos": 16,
-      "prueba": "fila_por_fila"
-    },
-    {
-      "archivo": "BBVA (AR) Resumen Pymes 07/2026",
-      "path": "/tmp/real/30716684888-BBVA-274298020-20260701-20260717.pdf",
-      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20260701-20260717.pdf",
-      "movimientos": 13,
-      "prueba": "fila_por_fila"
-    },
-    {
-      "archivo": "BBVA (MX) CASH MANAGEMENT 06/2025",
-      "path": "/tmp/real/0115906687.pdf",
-      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BBVA/06.JUN/0115906687.pdf",
-      "movimientos": 5,
-      "prueba": "por_total_extracto"
-    },
-    {
-      "archivo": "BBVA (MX) CASH MANAGEMENT 02/2018",
-      "path": "/tmp/real/ESTADO_DE_CUENTA_FEBRERO_2018.pdf",
-      "fuente": "https://transparencia.info.jalisco.gob.mx/sites/default/files/ESTADO%20DE%20CUENTA%20FEBRERO%202018.pdf",
-      "movimientos": 18,
-      "prueba": "fila_por_fila"
-    },
-    {
-      "archivo": "Santander (MX) cuenta de cheques 04/2025",
-      "path": "/tmp/real/65506256045.pdf",
-      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/04.ABR/65506256045.pdf",
-      "movimientos": 1,
-      "prueba": "fila_por_fila"
-    },
-    {
-      "archivo": "Santander (MX) cuenta de cheques 02/2024 (escaneado, sin capa de texto)",
-      "tipo": "escaneado",
-      "path": "/tmp/real/santander_65509560352_febrero_2024.pdf",
-      "fuente": "https://www.itei.org.mx/v3/documentos/art8-5x/santander/santander_65509560352_febrero_2024.pdf",
-      "movimientos": 43,
-      "prueba": "sin_prueba",
-      "nota": "OCR local (ocrmypdf + tesseract). Informativo: el resultado depende de la version del OCR y un extracto escaneado nunca se da por verificado. La fila del 19/02 no cierra porque el banco imprime su anotacion encima del importe; con spa+eng el resultado es identico al de eng."
-    },
-    {
-      "archivo": "Banorte Enlace Global PM C/Intereses (SUBSEMUN), cuenta 0215207308, 07/2025",
-      "path": "/tmp/real/215207308_20250731.PDF",
-      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/07.JUL/215207308_20250731.PDF",
-      "movimientos": 1,
-      "prueba": "fila_por_fila"
-    },
-    {
-      "archivo": "Banorte Enlace Global PM C/Intereses (ZOFEMAT), cuenta 0633443586, 05/2025",
-      "path": "/tmp/real/633443586_20250531.PDF",
-      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/05.MAY/633443586_20250531.PDF",
-      "movimientos": 3,
-      "prueba": "signo_del_saldo"
-    },
-    {
-      "archivo": "Santander (MX) cuenta de cheques 65504141156, 09/2025",
-      "path": "/tmp/real/65504141156.pdf",
-      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/09.SEP/65504141156.pdf",
-      "movimientos": 179,
-      "prueba": "fila_por_fila"
-    },
-    {
-      "archivo": "Banamex cuenta de cheques 4687744, 01/2025",
-      "path": "/tmp/real/Estado_de_cuenta_BANAMEX_enero_2025.pdf",
-      "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_enero_2025.pdf",
-      "movimientos": 3,
-      "prueba": "fila_por_fila"
-    },
-    {
-      "archivo": "Banamex cuenta de cheques 4687744, 11/2025",
-      "path": "/tmp/real/Estado_de_cuenta_BANAMEX_noviembre_2025.pdf",
-      "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_noviembre_2025.pdf",
-      "movimientos": 5,
-      "prueba": "fila_por_fila"
-    },
-    {
-      "archivo": "Scotiabank (MX) cuenta de cheques 01004595874, 05/2025",
-      "path": "/tmp/real/01004595874_AL_31_DE_MAYO_2025.pdf",
-      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01004595874%20AL%2031%20DE%20MAYO%202025.pdf",
-      "movimientos": 7,
-      "prueba": "fila_por_fila"
-    },
-    {
-      "archivo": "BBVA (ES) Ayuntamiento de Teruel, 1er semestre 2026",
-      "path": "/tmp/real/1o-SEMESTRE-BBVA-2026.pdf",
-      "fuente": "https://www.teruel.es/wp-content/uploads/documentos/1o-SEMESTRE-BBVA-2026.pdf",
-      "movimientos": 401,
-      "prueba": "fila_por_fila",
-      "nota": "Impreso del mas nuevo al mas viejo: la cadena se reconcilia leyendo al reves. No verifica porque la fila mas vieja no tiene saldo previo impreso con el que probar su signo"
-    },
-    {
-      "archivo": "Banregio ESTADO DE CUENTA UNICO 06/2025",
-      "path": "/tmp/real/Banregio_133029130019_junio_2025.pdf",
-      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/133029130019%20AL%2030%20JUNIO%202025.pdf",
-      "movimientos": 2,
-      "prueba": "fila_por_fila"
-    },
-    {
-      "archivo": "Banregio ESTADO DE CUENTA UNICO 02/2025",
-      "path": "/tmp/real/Banregio_133031510015_febrero_2025.pdf",
-      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/133-03151-001-5%20AL%2028%20FEBRERO.pdf",
-      "movimientos": 1,
-      "prueba": "fila_por_fila"
-    },
-    {
-      "archivo": "Banco del Bajio CUENTA CONECTA 12/2025",
-      "path": "/tmp/real/BanBajio_0028634390201_diciembre_2025.pdf",
-      "fuente": "https://apitransparencia.tlaquepaque.gob.mx/assets/biblioteca/9fd6952b5ffb0641ac2873cbf94513b9.pdf",
-      "movimientos": 2,
-      "prueba": "fila_por_fila"
-    },
-    {
-      "archivo": "Banco del Bajio CUENTA CONECTA 06/2025",
-      "path": "/tmp/real/BanBajio_0053966500301_junio_2025.pdf",
-      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/0053966500301%20AL%2030%20DE%20JUNIO%202025.pdf",
-      "movimientos": 1,
-      "prueba": "fila_por_fila"
-    },
-    {
-      "archivo": "Banco Azteca CUENTA EMPRESARIAL 12/2025",
-      "path": "/tmp/real/BancoAzteca_01720133526108_diciembre_2025.pdf",
-      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Diciembre2025.pdf",
-      "movimientos": 39,
-      "prueba": "fila_por_fila"
-    },
-    {
-      "archivo": "Banco Azteca CUENTA EMPRESARIAL 10/2025",
-      "path": "/tmp/real/BancoAzteca_01720133526108_octubre_2025.pdf",
-      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108%20AL%2031%20DE%20OCTUBRE.pdf",
-      "movimientos": 21,
-      "prueba": "fila_por_fila"
-    },
-    {
-      "archivo": "CaixaBank Ayuntamiento de Teruel, 2o semestre 2025",
-      "path": "/tmp/real/CaixaBank_2100_semestre2_2025.pdf",
-      "fuente": "https://www.teruel.es/wp-content/uploads/documentos/Caixabank-Semestre-2-2025.pdf",
-      "movimientos": 79,
-      "prueba": "fila_por_fila"
-    },
-    {
-      "archivo": "Banca Mifel cuenta a la vista 12/2024",
-      "path": "/tmp/real/BancaMifel_01600738832_diciembre_2024.pdf",
-      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MIFEL/12.DIC/01600738832.pdf",
-      "movimientos": 83,
-      "prueba": "fila_por_fila"
-    }
-  ]
+ "nota": "Extractos reales usados como evidencia. Los archivos no estan en el repo: se descargan de 'fuente' y se corren con `python -m bench.real_bench --dir <carpeta>`.",
+ "archivos": [
+  {
+   "archivo": "Credicoop cuenta corriente 03/2020",
+   "path": "/tmp/real/30714678619-Credicoop-1911000305423-20200301-20200331.pdf",
+   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20200301-20200331.pdf",
+   "movimientos": 23,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Credicoop cuenta corriente 02/2025",
+   "path": "/tmp/real/30714678619-Credicoop-1911000305423-20250201-20250228.pdf",
+   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20250201-20250228.pdf",
+   "movimientos": 16,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "BBVA (AR) Resumen Pymes 07/2026",
+   "path": "/tmp/real/30716684888-BBVA-274298020-20260701-20260717.pdf",
+   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20260701-20260717.pdf",
+   "movimientos": 13,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "BBVA (MX) CASH MANAGEMENT 06/2025",
+   "path": "/tmp/real/0115906687.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BBVA/06.JUN/0115906687.pdf",
+   "movimientos": 5,
+   "prueba": "por_total_extracto"
+  },
+  {
+   "archivo": "BBVA (MX) CASH MANAGEMENT 02/2018",
+   "path": "/tmp/real/ESTADO_DE_CUENTA_FEBRERO_2018.pdf",
+   "fuente": "https://transparencia.info.jalisco.gob.mx/sites/default/files/ESTADO%20DE%20CUENTA%20FEBRERO%202018.pdf",
+   "movimientos": 18,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Santander (MX) cuenta de cheques 04/2025",
+   "path": "/tmp/real/65506256045.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/04.ABR/65506256045.pdf",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Santander (MX) cuenta de cheques 02/2024 (escaneado, sin capa de texto)",
+   "tipo": "escaneado",
+   "path": "/tmp/real/santander_65509560352_febrero_2024.pdf",
+   "fuente": "https://www.itei.org.mx/v3/documentos/art8-5x/santander/santander_65509560352_febrero_2024.pdf",
+   "movimientos": 43,
+   "prueba": "sin_prueba",
+   "nota": "OCR local (ocrmypdf + tesseract). Informativo: el resultado depende de la version del OCR y un extracto escaneado nunca se da por verificado. La fila del 19/02 no cierra porque el banco imprime su anotacion encima del importe; con spa+eng el resultado es identico al de eng."
+  },
+  {
+   "archivo": "Banorte Enlace Global PM C/Intereses (SUBSEMUN), cuenta 0215207308, 07/2025",
+   "path": "/tmp/real/215207308_20250731.PDF",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/07.JUL/215207308_20250731.PDF",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banorte Enlace Global PM C/Intereses (ZOFEMAT), cuenta 0633443586, 05/2025",
+   "path": "/tmp/real/633443586_20250531.PDF",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/05.MAY/633443586_20250531.PDF",
+   "movimientos": 3,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Santander (MX) cuenta de cheques 65504141156, 09/2025",
+   "path": "/tmp/real/65504141156.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/09.SEP/65504141156.pdf",
+   "movimientos": 179,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banamex cuenta de cheques 4687744, 01/2025",
+   "path": "/tmp/real/Estado_de_cuenta_BANAMEX_enero_2025.pdf",
+   "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_enero_2025.pdf",
+   "movimientos": 3,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banamex cuenta de cheques 4687744, 11/2025",
+   "path": "/tmp/real/Estado_de_cuenta_BANAMEX_noviembre_2025.pdf",
+   "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_noviembre_2025.pdf",
+   "movimientos": 5,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Scotiabank (MX) cuenta de cheques 01004595874, 05/2025",
+   "path": "/tmp/real/01004595874_AL_31_DE_MAYO_2025.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01004595874%20AL%2031%20DE%20MAYO%202025.pdf",
+   "movimientos": 7,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "BBVA (ES) Ayuntamiento de Teruel, 1er semestre 2026",
+   "path": "/tmp/real/1o-SEMESTRE-BBVA-2026.pdf",
+   "fuente": "https://www.teruel.es/wp-content/uploads/documentos/1o-SEMESTRE-BBVA-2026.pdf",
+   "movimientos": 401,
+   "prueba": "fila_por_fila",
+   "nota": "Impreso del mas nuevo al mas viejo: la cadena se reconcilia leyendo al reves. No verifica porque la fila mas vieja no tiene saldo previo impreso con el que probar su signo"
+  },
+  {
+   "archivo": "Banregio ESTADO DE CUENTA UNICO 06/2025",
+   "path": "/tmp/real/Banregio_133029130019_junio_2025.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/133029130019%20AL%2030%20JUNIO%202025.pdf",
+   "movimientos": 2,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banregio ESTADO DE CUENTA UNICO 02/2025",
+   "path": "/tmp/real/Banregio_133031510015_febrero_2025.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/133-03151-001-5%20AL%2028%20FEBRERO.pdf",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco del Bajio CUENTA CONECTA 12/2025",
+   "path": "/tmp/real/BanBajio_0028634390201_diciembre_2025.pdf",
+   "fuente": "https://apitransparencia.tlaquepaque.gob.mx/assets/biblioteca/9fd6952b5ffb0641ac2873cbf94513b9.pdf",
+   "movimientos": 2,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco del Bajio CUENTA CONECTA 06/2025",
+   "path": "/tmp/real/BanBajio_0053966500301_junio_2025.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/0053966500301%20AL%2030%20DE%20JUNIO%202025.pdf",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Azteca CUENTA EMPRESARIAL 12/2025",
+   "path": "/tmp/real/BancoAzteca_01720133526108_diciembre_2025.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Diciembre2025.pdf",
+   "movimientos": 39,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Azteca CUENTA EMPRESARIAL 10/2025",
+   "path": "/tmp/real/BancoAzteca_01720133526108_octubre_2025.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108%20AL%2031%20DE%20OCTUBRE.pdf",
+   "movimientos": 21,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "CaixaBank Ayuntamiento de Teruel, 2o semestre 2025",
+   "path": "/tmp/real/CaixaBank_2100_semestre2_2025.pdf",
+   "fuente": "https://www.teruel.es/wp-content/uploads/documentos/Caixabank-Semestre-2-2025.pdf",
+   "movimientos": 79,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banca Mifel cuenta a la vista 12/2024",
+   "path": "/tmp/real/BancaMifel_01600738832_diciembre_2024.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MIFEL/12.DIC/01600738832.pdf",
+   "movimientos": 83,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Monex estado de cuenta fiduciario 12/2025",
+   "path": "/tmp/real/Monex_2828424_diciembre_2025.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/12.DIC/2828424.pdf",
+   "movimientos": 15,
+   "prueba": "fila_por_fila"
+  }
+ ]
 }
