@@ -129,6 +129,20 @@
       "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/0053966500301%20AL%2030%20DE%20JUNIO%202025.pdf",
       "movimientos": 1,
       "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Azteca CUENTA EMPRESARIAL 12/2025",
+      "path": "/tmp/real/BancoAzteca_01720133526108_diciembre_2025.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Diciembre2025.pdf",
+      "movimientos": 39,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Azteca CUENTA EMPRESARIAL 10/2025",
+      "path": "/tmp/real/BancoAzteca_01720133526108_octubre_2025.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108%20AL%2031%20DE%20OCTUBRE.pdf",
+      "movimientos": 21,
+      "prueba": "fila_por_fila"
     }
   ]
 }

@@ -51,6 +51,14 @@ BANCOS = {
          "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/04.ABR/65506256045.pdf",
          "fecha": "2026-12-15"},
     ],
+    "Banco Azteca": [
+        {"archivo": "CUENTA EMPRESARIAL AZTECA 01720133526108, 12/2025", "movimientos": 39, "prueba": "verificado",
+         "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Diciembre2025.pdf",
+         "fecha": "2026-12-19"},
+        {"archivo": "CUENTA EMPRESARIAL AZTECA 01720133526108, 10/2025", "movimientos": 21, "prueba": "verificado",
+         "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108%20AL%2031%20DE%20OCTUBRE.pdf",
+         "fecha": "2026-12-19"},
+    ],
     "Banregio": [
         {"archivo": "ESTADO DE CUENTA UNICO, cuenta 133-02913-001-9, 06/2025", "movimientos": 2, "prueba": "verificado",
          "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/133029130019%20AL%2030%20JUNIO%202025.pdf",

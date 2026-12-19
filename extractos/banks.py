@@ -28,6 +28,7 @@ BANKS = {
     "Banamex": ("MX", ["banamex", "citibanamex", "banco nacional de mexico"]),
     "Banregio": ("MX", ["banregio"]),
     "Banco del Bajío": ("MX", ["banco del bajio", "banbajio"]),
+    "Banco Azteca": ("MX", ["banco azteca"]),
     "HSBC (MX)": ("MX", ["hsbc mexico"]),
     "Scotiabank (MX)": ("MX", ["scotiabank inverlat"]),
     "Banco de Chile": ("CL", ["banco de chile"]),
@@ -70,6 +71,10 @@ def _earliest(text: str, loose: bool):
     for name, (_, kws) in BANKS.items():
         for kw in kws:
             pat = _kw_pattern(kw) if loose else r"\b" + re.escape(kw)
+            if loose and kw.isascii() and kw.isalnum():
+                # una clave corta como 'bci' aparece dentro de una cadena base64 del QR y el banco entero
+                # se detecta mal: en modo laxo se exige que sea una palabra
+                pat = r"\b" + pat + r"\b"
             m = re.search(pat, t)
             if m and (best_pos is None or m.start() < best_pos):
                 best, best_pos = name, m.start()

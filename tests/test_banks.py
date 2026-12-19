@@ -20,6 +20,13 @@ class Deteccion(unittest.TestCase):
         self.assertEqual(detect_bank("BANCO DEL BAJIO S.A. ... PAGO A BBVA BANCOMER"), "Banco del Bajío")
         self.assertEqual(detect_bank("BBVA BANCOMER ... transferencia desde BANCO DEL BAJIO"), "BBVA (MX)")
 
+    def test_banco_azteca(self):
+        self.assertEqual(detect_bank("BANCO AZTECA SA INSTITUCION DE BANCA MULTIPLE"), "Banco Azteca")
+
+    def test_una_clave_corta_no_gana_dentro_de_un_qr(self):
+        # la cadena base64 del QR de Banco Azteca contiene 'bci' y hacia detectar Banco de Chile
+        self.assertEqual(detect_bank("HJFNgqbIAKEKsEpbj35dKC7T+bhJrkkz+xuynOaIxigsNt3fuTbnQJSdJAtSDOJGQF9+p"), "Desconocido")
+
     def test_sin_banco_es_desconocido(self):
         self.assertEqual(detect_bank("ESTADO DE CUENTA, periodo enero"), "Desconocido")
 
