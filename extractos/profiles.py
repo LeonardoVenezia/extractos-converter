@@ -20,6 +20,20 @@ verificado. Un perfil no validado nunca se presenta como "banco soportado".
 
 Cuando aparezca un PDF real de uno de estos bancos, se corre, se compara con este perfil y
 recién ahí el banco pasa a la tabla de verificados del README.
+
+Contraste con otras implementaciones públicas (2026-12-18). Dos lectores independientes de extractos
+argentinos describen los mismos layouts, y sirven para corregir el perfil sin dejar de ser hipótesis:
+  Macro:    github.com/code-swat/converter (lib/parsers/macro.py) - mismas seis columnas
+            (FECHA, DESCRIPCION, REFERENCIA, DEBITOS, CREDITOS, SALDO), 'SALDO ULTIMO EXTRACTO AL dd/mm/aaaa'
+            como saldo inicial y 'SALDO FINAL AL DIA dd/mm/aaaa' como marcador.
+  Santander: github.com/agussala2003/ContableAI (SantanderStatementParser.cs) y
+            github.com/Leonard0Enrique/Estudio_contable_origgi (Parses/banco_santander.py) - encabezado
+            'Fecha | Comprobante | Movimiento | Débito | Crédito | Saldo en cuenta', 'Saldo Inicial' en una fila
+            con fecha, 'Saldo total' como cierre de la sumatoria y 'Detalle impositivo' como corte; el numero de
+            comprobante es un entero suelto en su columna y el menos de un saldo en descubierto viene pegado al
+            simbolo de moneda, no al numero. De ahi salieron el cierre 'SALDO TOTAL' y los cortes
+            'Total en pesos/dolares'.
+Ninguno de los dos es evidencia de compatibilidad: son descripciones de layout, igual que este archivo.
 """
 
 SOURCE = "https://github.com/javiergradiche/extractos-ar-claude-plugin/blob/HEAD/formats/{slug}.json"
@@ -50,16 +64,17 @@ PROFILES = {
         "columns": [("date", "Fecha"), ("ref", "Comprobante"), ("desc", "Movimiento"),
                     ("debit", "Débito"), ("credit", "Crédito"), ("balance", "Saldo en cuenta")],
         "opening": r"SALDO\s+INICIAL",
-        "closing": r"Total",
+        "closing": r"Total|SALDO\s+TOTAL",
         "closing_marker": False,
         "stop": ["Movimientos en dólares", "Detalle impositivo", "Legales",
-                 "Unidad de Información Financiera"],
+                 "Unidad de Información Financiera", "Total en pesos", "Total en dólares"],
         "skip_rows": ["No tenés movimientos en pesos este período.",
                       "No tenés movimientos en dólares este período."],
         "negative": "minus_prefix",
-        "notes": "El cierre declarado es la palabra 'Total' sola; se ancla al principio de la línea. "
-                 "Si un extracto la imprime antes del final, el saldo final no cuadra y el extracto "
-                 "queda marcado, no verificado.",
+        "notes": "El cierre declarado es 'Total' al principio de la línea (cierra el bloque de cada cuenta) y "
+                 "'SALDO TOTAL' al final, que es la suma de los bloques. Si un extracto imprime 'Total' antes del "
+                 "final, el saldo no cuadra y el extracto queda marcado, no verificado. 'Total en pesos/dólares' "
+                 "abren cuadros de resumen, no movimientos.",
         "validated": False,
     },
     "macro": {

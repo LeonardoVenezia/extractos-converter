@@ -86,6 +86,15 @@ Cuatro bancos tienen un perfil de layout escrito **sin un PDF emitido por el ban
 
 Cada perfil se prueba con un PDF **sintético** dibujado desde ese mismo layout declarado (`tests/fixtures.py`, `profile_statement`): el test comprueba que el parser mapea las columnas declaradas, no inventa filas y cierra contra un saldo. Eso prueba el mapeo, no el banco. En los tests de Galicia, Santander y Macro el mismo PDF sintético **no** cierra si se apaga el perfil, así que ahí el perfil es lo que hace la diferencia.
 
+**Contraste con otras implementaciones públicas (2026-12-18).** Dos lectores independientes de extractos argentinos describen los mismos dos layouts, así que los perfiles se contrastaron con ellos: siguen siendo hipótesis (no hay PDF del banco), pero ya no dependen de una sola descripción.
+
+| Perfil | Fuente independiente | Qué confirma |
+|---|---|---|
+| Macro | [code-swat/converter](https://github.com/code-swat/converter) (`lib/parsers/macro.py`) | las seis columnas (FECHA, DESCRIPCION, REFERENCIA, DEBITOS, CREDITOS, SALDO), `SALDO ULTIMO EXTRACTO AL dd/mm/aaaa` como inicial y `SALDO FINAL AL DIA dd/mm/aaaa` como marcador |
+| Santander (AR) | [agussala2003/ContableAI](https://github.com/agussala2003/ContableAI) (`SantanderStatementParser.cs`) y [Leonard0Enrique/Estudio_contable_origgi](https://github.com/Leonard0Enrique/Estudio_contable_origgi) (`Parses/banco_santander.py`) | encabezado `Fecha / Comprobante / Movimiento / Débito / Crédito / Saldo en cuenta`, `Saldo Inicial` en una fila con fecha, `Saldo total` como cierre de la sumatoria, `Detalle impositivo` como corte, el comprobante como entero suelto en su columna y el menos de un saldo en descubierto pegado al símbolo de moneda |
+
+De ahí salieron dos cambios al perfil de Santander (AR): el cierre ahora también reconoce `SALDO TOTAL`, y `Total en pesos` / `Total en dólares` cortan la tabla porque abren cuadros de resumen. El resto quedó igual, y el perfil sigue marcado NO validado: una descripción de layout, aunque la hagan dos equipos distintos, no prueba que el banco imprima así.
+
 Se activan solos cuando el PDF menciona el banco (`--no-profile` los apaga, `--profile <banco>` fuerza uno). El CSV marca cada fila con `perfil_no_validado` y el XLSX lo anota en la hoja Resumen, para que nadie confunda "leí este archivo" con "este banco está soportado".
 
 Un perfil pasa a la tabla de bancos verificados solo cuando aparece un PDF emitido por ese banco y cierra contra su saldo impreso. Los datos de layout se tomaron de ese repo (licencia MIT, archivo `formats/<banco>.json`); el código de este repo es propio.

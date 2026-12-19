@@ -215,3 +215,27 @@ class LooseClosingParen(unittest.TestCase):
         st = parse_lines(lines, "BANORTE")
         self.assertEqual(st.opening, D("101698.09"))
         self.assertTrue(st.verified, st.warnings)
+
+
+class SantanderArgentinaLayout(unittest.TestCase):
+    """Santander Argentina, contrastado con dos lectores publicos del mismo layout (no es evidencia de
+    compatibilidad: no hay PDF del banco). El encabezado es 'Fecha | Comprobante | Movimiento | Debito |
+    Credito | Saldo en cuenta', la fila 'Saldo Inicial' trae fecha, cada cuenta cierra con 'Total' y el
+    extracto con 'SALDO TOTAL', y 'Total en pesos' abre el cuadro de resumen: nada de eso es un movimiento."""
+
+    def test_saldo_total_cierra_y_total_en_pesos_corta(self):
+        lines = [
+            (1, _l(("FECHA", 40), ("COMPROBANTE", 100), ("MOVIMIENTO", 190), ("DÉBITO", 380),
+                   ("CRÉDITO", 450), ("SALDO", 530), ("EN", 560), ("CUENTA", 585))),
+            (1, _l(("30/08/25", 40), ("Saldo", 100), ("Inicial", 140), ("$", 480), ("2.548.842,58", 500))),
+            (1, _l(("01/09/25", 40), ("0001234", 100), ("PAGO", 190), ("PROVEEDOR", 240),
+                   ("$", 360), ("-15.200,00", 380), ("2.533.642,58", 500))),
+            (1, _l(("Total", 40), ("2.533.642,58", 500))),
+            (1, _l(("Total", 40), ("en", 70), ("pesos", 90), ("2.533.642,58", 500))),
+            (1, _l(("01/09/25", 40), ("FUERA", 190), ("DE", 240), ("TABLA", 260), ("1,00", 380))),
+        ]
+        st = parse_lines(lines, "Banco Santander Argentina S.A. RESUMEN DE CUENTA")
+        self.assertEqual(st.profile, "santander")
+        self.assertEqual(len(st.txns), 1, [(str(t.date), t.description) for t in st.txns])
+        self.assertEqual(st.opening, D("2548842.58"))
+        self.assertTrue(st.verified, st.warnings)
