@@ -842,19 +842,33 @@ def _fix_years_rows(rows, years):
 WHOLE_RE = re.compile(r"^-?\d{1,7}$|^-?\d{1,7}[.,]\d$")     # importes sin decimales o con uno solo
 
 
+def _col_boxes(cols):
+    """Caja de cada columna para ubicar un numero: va desde la izquierda de su encabezado hasta la izquierda de la
+    columna siguiente. Los importes se imprimen alineados a la derecha, asi que su borde derecho se pasa del borde
+    derecho del encabezado ('IMPORTE' termina en 431 y el valor en 441); con la caja del encabezado sola, un
+    importe corto como '9,5' o '63' quedaba afuera y la fila terminaba con el monto deducido del saldo."""
+    out = {}
+    for k, h in cols.items():
+        sig = min([o[0] for o in cols.values() if o[0] > h[1]], default=None)
+        der = h[1] + 12 if sig is None else min(sig - 2, h[1] + 12)   # el valor se pasa un poco del encabezado
+        out[k] = (h[0] - 2, der)
+    return out
+
+
 def _row_amounts(rest, cols):
     """Tokens de importe de un renglon. Un importe impreso sin decimales ('219', '-200000') no se reconoce como
     importe por si solo, pero si cae dentro de la columna de importe o de saldo lo es: la prueba contra el saldo
     impreso decide despues si el numero leido es el correcto, y si no cuadra la fila queda marcada."""
     out = [w for w in rest if looks_like_amount(w["text"])]
     vistos = {id(w) for w in out}
-    cols_ok = [h for k, h in (cols or {}).items() if k in ("debit", "credit", "balance", "amount")]
+    cajas = _col_boxes(cols or {})
+    cols_ok = [cajas[k] for k in ("debit", "credit", "balance", "amount") if k in cajas]
     if cols_ok:
         for w in rest:
             if id(w) in vistos or not WHOLE_RE.match(w["text"]):
                 continue
             xc = (w["x0"] + w["x1"]) / 2
-            if any(h[0] - 2 <= xc <= h[1] + 2 for h in cols_ok):
+            if any(h[0] <= xc <= h[1] for h in cols_ok):
                 out.append(w)
                 vistos.add(id(w))
         out.sort(key=lambda w: w["x0"])
@@ -1096,13 +1110,17 @@ def _reconcile(raw, opening, dec):
     perfecto y sin tener que inventar el signo de ninguna fila (si hay que inventarlo, el extracto no se da por
     bueno). Devuelve (txns en el orden impreso, warnings, descendente)."""
     txns, warns = _reconcile_dir(raw, opening, dec)
-    if len(raw) >= 3 and _mismatches(txns):
+    mal = _mismatches(txns)
+    if len(raw) >= 3 and mal:
         # el 'saldo anterior' impreso es el que corresponde a la fila mas vieja: sirve de arranque al reves
         rev, warns2 = _reconcile_dir(list(reversed(raw)), opening, dec)
-        # solo si cierra perfecto y sin inventar nada: ni signos (salvo la fila mas vieja) ni montos deducidos
-        limpio = (not _mismatches(rev)
-                  and not any("sign_inferred" in t.flags for t in rev[1:])
-                  and not any("amount_from_balance" in t.flags for t in rev))
+        mal_rev = _mismatches(rev)
+        # Se toma la lectura al reves cuando deja menos filas sin cerrar que la normal y sin deducir ningun monto.
+        # Un extracto impreso al reves en el que el banco mismo no
+        # cierra una fila no cierra de ninguna de las dos formas: quedarse con la normal marcaria las 50 filas
+        # restantes con el importe y el signo corridos, y eso es peor que marcar la que no cierra. La fila que no
+        # cierre queda marcada igual, y con una sola fila marcada el extracto no tiene nivel.
+        limpio = mal_rev < mal and not any("amount_from_balance" in t.flags for t in rev)
         if limpio:
             for t in rev:
                 t.flags.append("cadena_descendente")

@@ -164,6 +164,22 @@
    "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/12.DIC/2828424.pdf",
    "movimientos": 15,
    "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Bankinter Ayuntamiento de Teruel, 2o semestre 2024",
+   "path": "/tmp/real/Bankinter_semestre2_2024.pdf",
+   "fuente": "https://www.teruel.es/wp-content/uploads/2025/04/Bankinter-Semestre-2-2024.pdf",
+   "movimientos": 51,
+   "prueba": "sin_prueba",
+   "nota": "Impreso del mas nuevo al mas viejo y sin signos: se lee al reves. No verifica por dos filas: la mas vieja no tiene saldo anterior impreso y en la del 12/08/2024 el saldo se mueve 32,58 mientras el importe impreso dice 10,86 (el banco no cierra su propia cadena ahi)"
+  },
+  {
+   "archivo": "Bankinter Ayuntamiento de Teruel, 2o semestre 2025",
+   "path": "/tmp/real/Bankinter_semestre2_2025.pdf",
+   "fuente": "https://www.teruel.es/wp-content/uploads/documentos/Bankinter-Semestre-2-2025.pdf",
+   "movimientos": 52,
+   "prueba": "sin_prueba",
+   "nota": "51 de 52 filas probadas contra su saldo; la mas vieja no tiene saldo anterior impreso"
   }
  ]
 }

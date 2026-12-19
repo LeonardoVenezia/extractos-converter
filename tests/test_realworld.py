@@ -492,3 +492,24 @@ class AnUnknownRowMarkIsNotProof(unittest.TestCase):
         self.assertEqual(st.proof_level, "sin_prueba")
         self.assertFalse(st.verified)
         self.assertEqual(st.row_counts()["otras"], 1)
+
+
+class DescendingStatementWithOneBadRow(unittest.TestCase):
+    """Bankinter imprime lo más nuevo primero y sin signos. Si además una fila no cierra contra su saldo, la
+    lectura normal marca todas las filas con el importe y el signo corridos: hay que quedarse con la lectura al
+    revés, que explica el documento salvo esa fila, y marcar solo esa."""
+
+    def test_reversed_reading_is_taken_when_it_explains_the_document(self):
+        lines = [
+            (1, _l(("FECHA", 40), ("DESCRIPCION", 200), ("IMPORTE", 390), ("SALDO", 470))),
+            (1, _l(("31/12/2024", 40), ("MOV", 200), ("50,00", 400), ("1.200,00", 480))),
+            (1, _l(("30/12/2024", 40), ("MOV", 200), ("40,00", 400), ("1.150,00", 480))),
+            (1, _l(("29/12/2024", 40), ("MOV", 200), ("100,00", 400), ("1.100,00", 480))),
+            (1, _l(("28/12/2024", 40), ("MOV", 200), ("100,00", 400), ("1.000,00", 480))),
+        ]
+        st = parse_lines(lines, "Estado de cuenta")
+        self.assertEqual(len(st.txns), 4)
+        marcadas = [t for t in st.txns if any(f.startswith("balance_mismatch") for f in t.flags)]
+        self.assertEqual(len(marcadas), 1, [(t.date, t.amount, t.flags) for t in st.txns])
+        self.assertEqual(st.proof_level, "sin_prueba")
+        self.assertFalse(st.verified)
