@@ -4,6 +4,7 @@ Pipeline: PDF words (with coordinates) -> visual lines -> column map from header
 -> transaction rows -> sign/amount reconciliation against printed balances.
 No network, no LLM: deterministic. Rows that cannot be proven are flagged, never guessed.
 """
+import bisect
 import re
 from collections import Counter
 from datetime import date
@@ -465,6 +466,8 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
         lines = [(pno, [{**w, "text": as_decimal_amount(w["text"])} if INT_AMOUNT_RE.match(w["text"]) else w
                         for w in ws]) for pno, ws in lines]
     dec = guess_decimal_sep(w["text"] for _, ws in lines for w in ws if looks_like_amount(w["text"]))
+    lines = [(pno, _norm_words(ws)) for pno, ws in lines]     # normalizado una vez: el recorrido y la asociacion
+                                                              # de descripciones ven el mismo texto
 
     cols = {}                      # kind -> (x0, x1) of header word
     raw, warnings = [], []
@@ -474,13 +477,22 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
     last_page = 0
     in_head = False
     repeated = _repeated_non_txn_lines(lines, year, mdy)     # page footers/running headers are never a description
-    pending_desc = ""
+    pending_run = []               # renglones de texto que pertenecen al movimiento de abajo, todavia sin leer
+    row_at = {}                    # li del renglon de importes -> fila, para pegarle el texto impreso arriba
+    page_of = [pno for pno, _ in lines]
+    mov = _movement_lines(lines, year, mdy)                  # unicos destinos posibles de un renglon de texto
+    mov_idx = sorted(mov)
+    lim = _gap_limit(lines)                                  # hasta donde dos renglones son del mismo bloque
+    head_block = True               # entre el encabezado de la tabla y el primer movimiento, en un extracto que
+                                    # imprime la descripcion debajo de los importes, hay encabezado y no descripcion:
+                                    # titulos de cuenta y pedazos del propio encabezado caen ahi
+    lado = _desc_side(lines, mov, mov_idx, page_of, lim, repeated, year, mdy)   # donde imprime la descripcion
     closed = False                 # after the printed closing balance the rest is informational (taxes, legales)
     for li, (pno, ws) in enumerate(lines):
         if pno != last_page:
             last_page, in_head = pno, True      # page header: skip until the column header or a dated row
-        ws = _merge_spaced_letters(_merge_number_parts(_merge_bare_separator(_merge_currency(
-            _split_glued_date(_collapse_doubled(_strip_pua(ws)))))))
+        if not ws:                                   # la normalizacion puede dejar el renglon sin nada
+            continue
         text = " ".join(w["text"] for w in ws)
         amounts = [w for w in ws if looks_like_amount(w["text"])]
         kinds = _header_kinds(ws)
@@ -520,6 +532,7 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
                 if k not in new and not any(abs(v[0] - n[0]) < 6 for n in new.values()):
                     new[k] = v
             cols = new
+            head_block = True
             if "balance" in kinds:
                 closed = False          # a new table with its own balance column opens a new block
             # 'DIA' como columna: va a la izquierda de la tabla, no en una frase ('Saldo no disponible al dia')
@@ -542,6 +555,7 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
             sec_ccy = ccy
             cur = None
             closed = False
+            head_block = False
             continue
         if close_re.search(norm(text)) and amounts:
             amounts = _not_pct(ws, amounts)
@@ -571,6 +585,7 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
         if closed and d is not None:
             continue                                   # informational table after the closing balance
         if d is not None and (amounts or cur is None or True):
+            head_block = False
             rest = ws[used:]
             if rest and parse_date(rest[0]["text"], year, mdy) and not looks_like_amount(rest[0]["text"]):
                 rest = rest[1:]                       # value date column: keep operation date only
@@ -579,13 +594,14 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
             marks = {id(w) for w in rest if marker and w["text"].strip().upper() in ("D", "DR", "CR")}
             desc = CUT_RE.sub("", " ".join(w["text"] for w in rest
                                             if w not in am and id(w) not in marks and not CCY_ONLY_RE.match(w["text"]))).strip()
-            prev_desc, pending_desc = pending_desc, ""
+            prev_desc, pending_run = " ".join(pending_run), []
             if prev_desc:
                 desc = (prev_desc + " " + desc).strip()
             if not am:
                 if not re.search(r"[A-Za-zÁÉÍÓÚÑÜáéíóúñü]{3}", desc):
                     continue                           # '1/1 0076132 7': a page marker, not a movement
                 cur = {"date": d, "desc": desc, "cells": {}, "page": pno, "pending": True, "raw": text, "noyear": noyear, "sec_sign": sec_sign, "grp": grp}
+                row_at[li] = cur
                 raw.append(cur)
                 continue
             cells = _assign(am, cols, dec)
@@ -599,22 +615,31 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
                 cur["pending"] = True
             if prev_desc:
                 cur["desc_prev"] = True
+            row_at[li] = cur
             raw.append(cur)
-        elif cur is None and not noise and not amounts and not kinds and _desc_belongs_to_next_row(lines, li, year, mdy):
-            pending_desc = text
-        elif cur is not None and not noise:
-            if amounts and cur.get("pending"):
-                filled = _assign(amounts, cols, dec)
-                for k, v in cur["cells"].items():
-                    filled.setdefault(k, v)      # keep a balance already printed on the row itself
-                cur["cells"] = filled
-                cur.pop("pending")
-                cur["desc"] += " " + " ".join(w["text"] for w in ws if w not in amounts)
-            elif not amounts and not kinds:
-                if _desc_belongs_to_next_row(lines, li, year, mdy):
-                    pending_desc, cur = text, None
-                else:
+        elif cur is not None and not noise and amounts and cur.get("pending"):
+            filled = _assign(amounts, cols, dec)
+            for k, v in cur["cells"].items():
+                filled.setdefault(k, v)          # keep a balance already printed on the row itself
+            cur["cells"] = filled
+            cur.pop("pending")
+            cur["desc"] += " " + " ".join(w["text"] for w in ws if w not in amounts)
+        elif not noise and not amounts and not kinds and not (
+                head_block and (lado == "arriba" or li + 1 not in mov)):
+            owner = _desc_owner(li, mov, mov_idx, page_of, lines, lim, lado)
+            if owner is None:                    # sin renglones de movimiento reconocibles: regla de siempre
+                if cur is None and _desc_belongs_to_next_row(lines, li, year, mdy):
+                    pending_run = [text]
+                elif cur is not None:
                     cur["desc"] += " " + text
+            elif owner > li:                     # el movimiento esta abajo: la descripcion se imprime arriba
+                pending_run.append(text)
+            elif owner < li:                     # el movimiento esta arriba: continua su descripcion
+                r = row_at.get(owner)
+                if r is not None:
+                    r["desc"] = (r["desc"] + " " + text).strip()
+            else:
+                cur["desc"] += " " + text
         elif noise and cur is not None and not cur.get("pending"):
             cur = None
 
@@ -841,6 +866,144 @@ def _assign(am, cols, dec):
     else:
         cells["amount"] = am[0]["text"]
     return cells
+
+
+def _norm_words(ws):
+    """Normalizacion de un renglon: glifos sin mapear afuera, duplicados colapsados, fecha pegada partida,
+    moneda y partes de importe unidas. La usan el recorrido y la busqueda de renglones de movimiento, asi los dos
+    ven exactamente el mismo texto."""
+    return _merge_spaced_letters(_merge_number_parts(_merge_bare_separator(_merge_currency(
+        _split_glued_date(_collapse_doubled(_strip_pua(ws)))))))
+
+
+def _own_desc(ws, year, mdy):
+    """True si el renglon del movimiento trae descripcion propia y no solo fecha, importes y una referencia."""
+    d, used = _first_date(ws, year, mdy)
+    rest = ws[used:] if d is not None else ws
+    if rest and parse_date(rest[0]["text"], year, mdy) and not looks_like_amount(rest[0]["text"]):
+        rest = rest[1:]                                   # columna de fecha valor
+    toks = [w["text"] for w in rest
+            if not looks_like_amount(w["text"]) and not CCY_ONLY_RE.match(w["text"])
+            and w["text"].strip().upper() not in ("D", "DR", "CR")]
+    if not toks or _looks_like_reference(toks):
+        return False
+    return bool(re.search(r"[A-Za-zÁÉÍÓÚÑÜáéíóúñü]{3}", " ".join(toks)))
+
+
+def _movement_lines(lines, year, mdy):
+    """Renglones que son un movimiento: fecha y al menos un importe. La descripcion de un movimiento puede estar
+    impresa arriba o abajo de su renglon de importes, asi que estos son los unicos destinos posibles de un
+    renglon de texto. Devuelve {li: (top, trae_descripcion_propia)}."""
+    out = {}
+    for li, (_pno, ws) in enumerate(lines):
+        if not ws:
+            continue
+        t = norm(" ".join(w["text"] for w in ws))
+        if NOISE_RE.search(t) or TOTAL_RE.match(t) or END_RE.search(t):
+            continue
+        if SEC_IN_RE.search(t) or SEC_OUT_RE.search(t):
+            continue
+        if _first_date(ws, year, mdy)[0] is None:
+            continue
+        if not any(looks_like_amount(w["text"]) for w in ws):
+            continue
+        out[li] = (ws[0]["top"], _own_desc(ws, year, mdy))
+    return out
+
+
+def _gap_limit(lines):
+    """Separacion vertical maxima entre dos renglones del mismo bloque: la mediana de las separaciones de la
+    pagina, con un piso. Un pie de pagina, un recuadro de resumen o el encabezado de la tabla quedan separados
+    por mucho mas que eso, y entonces no se pegan a la descripcion de ningun movimiento."""
+    gaps = {}
+    for i in range(1, len(lines)):
+        (p0, w0), (p1, w1) = lines[i - 1], lines[i]
+        if p0 != p1 or not w0 or not w1:
+            continue
+        g = w1[0]["top"] - w0[0]["top"]
+        if g > 0:
+            gaps.setdefault(p0, []).append(g)
+    lim = {}
+    for pno, gs in gaps.items():
+        gs.sort()
+        lim[pno] = max(16.0, 1.6 * gs[len(gs) // 2])
+    return lim
+
+
+def _same_block(lines, a, li, lim, page_of):
+    """True si entre el renglon de texto y el del movimiento no hay un salto vertical grande: la descripcion se
+    imprime pegada a su renglon, no separada por un blanco."""
+    lo, hi = (a, li) if a < li else (li, a)
+    tope = lim.get(page_of[li], 16.0)
+    for j in range(lo, hi):
+        if lines[j + 1][1][0]["top"] - lines[j][1][0]["top"] > tope:
+            return False
+    return True
+
+
+def _desc_side(lines, mov, mov_idx, page_of, lim, repeated, year, mdy):
+    """De que lado de su renglon de importes imprime el banco la descripcion de un movimiento.
+
+    Cada banco usa una sola convencion en todo el extracto: la descripcion va arriba del renglon de importes
+    (layout 'descripcion y despues los numeros') o debajo (el renglon de importes abre el bloque). Se decide una
+    vez, contando de que lado cae cada renglon de texto que tiene un movimiento arriba y otro abajo. Decidirlo por
+    renglon seria adivinar: entre dos movimientos el texto puede pertenecer a cualquiera de los dos."""
+    arriba = abajo = 0
+    for li, (pno, ws) in enumerate(lines):
+        if not ws or li in mov:
+            continue
+        if any(looks_like_amount(w["text"]) for w in ws) or _first_date(ws, year, mdy)[0] is not None:
+            continue
+        t = norm(" ".join(w["text"] for w in ws))
+        if NOISE_RE.search(t) or t.strip() in repeated or SEC_IN_RE.search(t) or SEC_OUT_RE.search(t):
+            continue
+        if TOTAL_RE.match(t) or END_RE.search(t):
+            continue
+        k = bisect.bisect_left(mov_idx, li)
+        prev = mov_idx[k - 1] if k else None
+        nxt = mov_idx[k] if k < len(mov_idx) else None
+        if prev is None or nxt is None or page_of[prev] != pno or page_of[nxt] != pno:
+            continue
+        if not (_same_block(lines, prev, li, lim, page_of) and _same_block(lines, nxt, li, lim, page_of)):
+            continue
+        dp, dn = ws[0]["top"] - mov[prev][0], mov[nxt][0] - ws[0]["top"]
+        if dp < dn - 1:                          # pegado al de arriba: el texto es de ese movimiento
+            arriba += 1
+        elif dn < dp - 1:                        # pegado al de abajo: el texto es del de abajo
+            abajo += 1
+    if not arriba and not abajo:
+        # ningun renglon de texto entre dos movimientos: no hay geometria que votar. Si los movimientos traen su
+        # propia descripcion en su renglon, el bloque sigue abajo y el texto es del de arriba; si traen solo una
+        # referencia, su descripcion esta impresa arriba y el texto es del de abajo
+        propias = sum(1 for _top, propia in mov.values() if propia)
+        return "arriba" if propias * 2 >= len(mov) else "abajo"
+    return "arriba" if arriba >= abajo else "abajo"
+
+
+def _desc_owner(li, mov, mov_idx, page_of, lines, lim, lado):
+    """A que movimiento pertenece un renglon de texto.
+
+    Primero manda el renglon de arriba: si trae su propia descripcion, el bloque sigue abajo y el texto es su
+    continuacion. Si no la trae, decide la convencion del extracto (`lado`): el mismo banco imprime la descripcion
+    siempre del mismo lado de los importes. Decidirlo renglon por renglon seria adivinar, porque entre dos
+    movimientos el texto puede pertenecer a cualquiera de los dos.
+
+    En los dos casos el movimiento elegido tiene que estar en el mismo bloque: un blanco grande de por medio es un
+    pie de pagina, un recuadro de resumen o el encabezado de la tabla, no una descripcion."""
+    k = bisect.bisect_left(mov_idx, li)
+    prev = mov_idx[k - 1] if k else None
+    nxt = mov_idx[k] if k < len(mov_idx) else None
+    if prev is not None and page_of[prev] != page_of[li]:
+        prev = None
+    if nxt is not None and page_of[nxt] != page_of[li]:
+        nxt = None
+    cerca = lambda a: a is not None and _same_block(lines, a, li, lim, page_of)
+    if cerca(prev) and mov[prev][1]:
+        return prev                      # el de arriba ya trae descripcion propia: esto la continua
+    for a in ((prev, nxt) if lado == "arriba" else (nxt, prev)):
+        if cerca(a):
+            return a
+    return None
 
 
 def _desc_belongs_to_next_row(lines, li, year, mdy):
