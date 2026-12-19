@@ -72,6 +72,27 @@
       "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/09.SEP/65504141156.pdf",
       "movimientos": 179,
       "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banamex cuenta de cheques 4687744, 01/2025",
+      "path": "/tmp/real/Estado_de_cuenta_BANAMEX_enero_2025.pdf",
+      "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_enero_2025.pdf",
+      "movimientos": 3,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banamex cuenta de cheques 4687744, 11/2025",
+      "path": "/tmp/real/Estado_de_cuenta_BANAMEX_noviembre_2025.pdf",
+      "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_noviembre_2025.pdf",
+      "movimientos": 5,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Scotiabank (MX) cuenta de cheques 01004595874, 05/2025",
+      "path": "/tmp/real/01004595874_AL_31_DE_MAYO_2025.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01004595874%20AL%2031%20DE%20MAYO%202025.pdf",
+      "movimientos": 7,
+      "prueba": "fila_por_fila"
     }
   ]
 }

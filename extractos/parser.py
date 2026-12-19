@@ -413,13 +413,16 @@ def _repeated_non_txn_lines(lines, year, mdy) -> set:
 
 
 def parse_lines(lines, first_text="", profile=None) -> Statement:
+    all_text = " ".join(w["text"] for _, ws in lines for w in ws)
     bank = detect_bank(first_text)
+    if bank == "Desconocido":
+        # el nombre del banco puede estar solo en el pie legal de una pagina posterior (Scotiabank Mexico)
+        bank = detect_bank(all_text)
     prof = _profiles.get(profile) if isinstance(profile, str) else profile
     if prof is None:
         prof = _profiles.for_bank(bank)          # hipótesis de layout, nunca prueba de soporte
     open_re = _with_profile(OPENING_RE, prof["opening"] if prof else None)
     close_re = _with_profile(CLOSING_RE, prof["closing"] if prof else None)
-    all_text = " ".join(w["text"] for _, ws in lines for w in ws)
     years = Counter(re.findall(r"\b(20\d{2})\b", all_text))
     year = int(years.most_common(1)[0][0]) if years else None
     if year is None:                                  # '01-MAR-24', '04/03/24': two-digit year in a dated header

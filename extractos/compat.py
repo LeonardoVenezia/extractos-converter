@@ -51,6 +51,19 @@ BANCOS = {
          "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/04.ABR/65506256045.pdf",
          "fecha": "2026-12-15"},
     ],
+    "Banamex": [
+        {"archivo": "cuenta de cheques 4687744, 01/2025", "movimientos": 3, "prueba": "verificado",
+         "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_enero_2025.pdf",
+         "fecha": "2026-12-18"},
+        {"archivo": "cuenta de cheques 4687744, 11/2025", "movimientos": 5, "prueba": "verificado",
+         "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_noviembre_2025.pdf",
+         "fecha": "2026-12-18"},
+    ],
+    "Scotiabank (MX)": [
+        {"archivo": "cuenta de cheques 01004595874, 05/2025", "movimientos": 7, "prueba": "verificado",
+         "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01004595874%20AL%2031%20DE%20MAYO%202025.pdf",
+         "fecha": "2026-12-18"},
+    ],
     "Banorte": [
         {"archivo": "Enlace Global PM C/Intereses (ZOFEMAT), cuenta 0633443586, 05/2025", "movimientos": 3,
          "prueba": "verificado",

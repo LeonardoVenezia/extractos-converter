@@ -264,3 +264,20 @@ class NumbersSplitByThePrinter(unittest.TestCase):
 
     def test_space_thousands_keeps_its_space(self):
         self.assertEqual(self._merge([_w("$1", 300, 8.0), _w("283.46", 306, 24.0)]), ["$1 283.46"])
+
+
+class BankNameOnlyInTheFooter(unittest.TestCase):
+    """Scotiabank México no imprime el banco en la primera página: el nombre está en el pie legal de una
+    posterior. Sin buscarlo ahí el extracto quedaba como banco desconocido aunque las filas cerraran."""
+
+    def test_detects_bank_from_a_later_page(self):
+        lines = [
+            (1, _l(("FECHA", 40), ("CONCEPTO", 90), ("DEPÓSITO", 360), ("RETIRO", 450), ("SALDO", 545))),
+            (1, _l(("02/05/25", 40), ("SALDO", 90), ("ANTERIOR", 130), ("1.000,00", 545))),
+            (1, _l(("08/05/25", 40), ("TRASPASO", 90), ("100,00", 450), ("900,00", 545))),
+            (3, _l(("Scotiabank", 40), ("Inverlat", 90), ("S.A.", 140))),
+        ]
+        st = parse_lines(lines, "ESTADO DE CUENTA CHEQUES PAGINA 1 DE 3")
+        self.assertEqual(st.bank, "Scotiabank (MX)")
+        self.assertEqual(len(st.txns), 1, [t.description for t in st.txns])
+        self.assertTrue(st.verified, st.warnings)
