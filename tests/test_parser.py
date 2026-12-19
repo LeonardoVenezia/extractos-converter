@@ -289,6 +289,27 @@ class Footers(unittest.TestCase):
         self.assertEqual([t.description for t in st.txns], [desc for _, desc, _, _ in truth])
 
 
+class VariasColumnasDeSaldo(unittest.TestCase):
+    """Encabezados con mas de una columna de saldo: gana la del saldo de la cuenta, no la de garantia."""
+
+    def _words(self, textos):
+        return [{"text": t, "x0": 100 * i, "x1": 100 * i + 80, "top": 0} for i, t in enumerate(textos)]
+
+    def test_gana_saldo_total_sobre_saldo_en_garantia(self):
+        from extractos.parser import _header_kinds
+        k = _header_kinds(self._words(["Fechas", "Descripción", "Referencia", "Abonos", "Cargos", "Movimiento",
+                                       "garantia", "Saldo", "en", "garantia", "Saldo", "disponible", "Saldo", "total"]))
+        self.assertEqual(k["balance"]["text"], "Saldo")
+        self.assertIn(k["balance"]["x0"], (100 * 10, 100 * 12))   # 'Saldo disponible' o 'Saldo total', nunca la de garantia
+        self.assertEqual(k["debit"]["text"], "Cargos")
+        self.assertEqual(k["credit"]["text"], "Abonos")
+
+    def test_no_gana_saldo_anterior(self):
+        from extractos.parser import _header_kinds
+        k = _header_kinds(self._words(["Fecha", "Concepto", "Importe", "Saldo", "anterior", "Saldo", "actual"]))
+        self.assertEqual(k["balance"]["x0"], 100 * 5)     # la de 'Saldo actual'
+
+
 class SignoDelSaldo(unittest.TestCase):
     """Extracto que no imprime el signo en ningun renglon: el importe se prueba contra el saldo, el signo no."""
 

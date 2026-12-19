@@ -30,6 +30,7 @@ BANKS = {
     "Banco del Bajío": ("MX", ["banco del bajio", "banbajio"]),
     "Banco Azteca": ("MX", ["banco azteca"]),
     "Banca Mifel": ("MX", ["banca mifel", "mifel"]),
+    "Banco Monex": ("MX", ["banco monex"]),
     "HSBC (MX)": ("MX", ["hsbc mexico"]),
     "Scotiabank (MX)": ("MX", ["scotiabank inverlat"]),
     "Banco de Chile": ("CL", ["banco de chile"]),

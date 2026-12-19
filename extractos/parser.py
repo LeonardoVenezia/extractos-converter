@@ -284,8 +284,26 @@ def _period(text, year):
     return None
 
 
+# Cuando el encabezado trae varias columnas de saldo, gana la que dice el saldo de la cuenta: 'Saldo total' o
+# 'Saldo disponible' antes que 'Saldo en garantia', y nunca 'Saldo anterior' (ese es el inicial).
+SALDO_BUENO = ("total", "disponible", "actual", "final", "corriente", "cuenta")
+SALDO_MALO = ("garantia", "anterior", "inicial", "promedio", "minimo", "requerido", "prom")
+
+
+def _saldo_score(words, i):
+    cola = [norm(x["text"]).strip(":.") for x in words[i + 1:i + 3]]
+    texto = " ".join(c for c in cola if c)
+    score = 0
+    if any(b in texto for b in SALDO_BUENO):
+        score += 3
+    if any(m in texto for m in SALDO_MALO):
+        score -= 3
+    return score
+
+
 def _header_kinds(words):
     kinds = {}
+    saldos = []                                       # candidatos a columna de saldo, con su puntaje
     for i, w in enumerate(words):
         t = norm(w["text"]).strip(":.")
         if t == "valor" and i and VALUE_DATE_RE.match(norm(words[i - 1]["text"]).strip(":.")):
@@ -293,7 +311,10 @@ def _header_kinds(words):
         hit = False
         for k, vocab in KIND_WORDS.items():
             if t in vocab:
-                kinds.setdefault(k, w)
+                if k == "balance":
+                    saldos.append((_saldo_score(words, i), w))
+                else:
+                    kinds.setdefault(k, w)
                 hit = True
         if not hit and "/" in t:                      # 'Retiro/Cargo', 'Depósito/Abono': one heading, two words
             sides = [x.strip() for x in t.split("/") if x.strip()]
@@ -316,6 +337,8 @@ def _header_kinds(words):
                             if part in vocab:
                                 kinds.setdefault(k, {**w, "text": part, "x0": x0, "x1": x1})
                     break
+    if saldos:
+        kinds["balance"] = max(saldos, key=lambda p: p[0])[1]     # empate: el primero impreso
     return kinds
 
 
