@@ -14,7 +14,7 @@ import pdfplumber
 
 from .banks import detect_bank, norm
 from . import profiles as _profiles
-from .model import Statement, Txn
+from .model import Statement, Txn, row_level
 from .numbers import (INT_AMOUNT_RE, MESES, as_decimal_amount, guess_decimal_sep, looks_like_amount,
                       parse_amount, parse_date)
 
@@ -728,19 +728,20 @@ def _prove_by_totals(txns, summaries, warnings):
     extracto NO queda 'verificado' y las filas afectadas se marcan cubierto_por_total_extracto.
     """
     d = {"level": "sin_prueba", "opening": None, "sum": None, "closing": None, "difference": None, "rows_sin_prueba": 0}
-    unproven = [t for t in txns if any(f.startswith("sin_prueba") for f in t.flags)]
-    signo = [t for t in txns if "signo_del_saldo" in t.flags]
-    descuadran = [t for t in txns if any(f.startswith("balance_mismatch") for f in t.flags)]
+    niveles = [(t, row_level(t.flags)) for t in txns]
+    unproven = [t for t, n in niveles if n == "sin_prueba"]
+    signo = [t for t, n in niveles if n == "signo_del_saldo"]
+    otras = [t for t, n in niveles if n == "otra"]
     # una fila que no se pudo probar (sin saldo previo impreso, importe ilegible) deja el extracto sin nivel,
     # aunque las demas se hayan probado: el nivel es del extracto, no de la mayoria de sus filas
     sin_probar = [t for t in txns if any(f.startswith(("sin_prueba", "amount_from_balance", "repaired_by_model"))
                                          for f in t.flags)]
     if txns and not unproven:
-        if descuadran:
-            # hay filas que no cierran contra el saldo impreso: el extracto no puede tener nivel fila por fila
-            # aunque todas las filas tengan saldo. Antes el nivel miraba solo las filas 'sin_prueba', asi que un
-            # extracto con 48 de 51 filas descuadradas salia como 'fila_por_fila'.
-            d["rows_descuadran"] = len(descuadran)
+        if otras:
+            # Cualquier fila que no cierre contra el saldo impreso, o que tenga una marca que no prueba nada, deja
+            # el extracto sin nivel: el nivel es del extracto, no de la mayoria de sus filas. Antes se miraba solo
+            # la marca 'sin_prueba', asi que un extracto con 48 de 51 filas descuadradas salia 'fila_por_fila'.
+            d["rows_descuadran"] = len(otras)
             return d
         if signo and not sin_probar:
             # El importe de esas filas se probo contra el saldo impreso (|saldo - saldo anterior| = importe), pero

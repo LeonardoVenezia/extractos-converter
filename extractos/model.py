@@ -4,6 +4,35 @@ from decimal import Decimal
 from typing import List, Optional
 
 
+# Marcas que no le quitan la prueba a la fila: dicen de donde salio el signo, que la descripcion venia de la
+# linea de arriba, o que el saldo se probo en un renglon posterior. Cualquier marca que no este aca deja la fila
+# fuera del veredicto: una marca nueva no puede pasar como probada por olvido, tiene que sumarse a proposito.
+MARCAS_QUE_PRUEBAN = frozenset({
+    "desc_linea_previa", "sign_por_dbcr", "sign_por_seccion", "sign_inferred", "signo_convencion_tarjeta",
+    "cubierto_por_saldo_posterior", "cubierto_por_total", "cadena_descendente",
+    "perfil_validado", "perfil_no_validado",
+})
+
+SIN_PRUEBA_FUERTE = ("amount_from_balance", "repaired_by_model", "sin_saldo", "cubierto_por_total_extracto")
+
+
+def row_level(flags) -> str:
+    """En que quedo una fila: 'verificada', 'signo_del_saldo', 'sin_prueba' u 'otra'.
+
+    Una sola fuente para el veredicto del extracto y para el conteo de filas. El default es 'otra': una marca que
+    no figure en MARCAS_QUE_PRUEBAN no cuenta como probada, asi una marca nueva no se cuela en el veredicto."""
+    fl = list(flags)
+    if any(f.startswith("balance_mismatch") or f in SIN_PRUEBA_FUERTE for f in fl):
+        return "otra"
+    if any(f == "sin_prueba" or f.startswith("sin_prueba") for f in fl):
+        return "sin_prueba"
+    if "signo_del_saldo" in fl:
+        return "signo_del_saldo"
+    if all(f in MARCAS_QUE_PRUEBAN for f in fl):
+        return "verificada"
+    return "otra"
+
+
 @dataclass
 class Txn:
     date: date
@@ -41,31 +70,17 @@ class Statement:
 
     def row_counts(self) -> dict:
         """Cuantas filas de cada nivel: verificadas fila por fila, con el signo tomado del saldo, sin prueba u
-        otras (no cuadran, importe o saldo ilegible)."""
+        otras (no cuadran, importe o saldo ilegible, marca desconocida)."""
         c = {"verificadas": 0, "signo_del_saldo": 0, "sin_prueba": 0, "otras": 0}
         for t in self.txns:
-            fl = t.flags
-            if any(f.startswith(("balance_mismatch", "sin_prueba_monto_ilegible", "sin_prueba_saldo_ilegible",
-                                 "amount_from_balance", "repaired_by_model"))
-                   for f in fl):
-                c["otras"] += 1
-            elif "sin_prueba" in fl or any(f.startswith("sin_prueba") for f in fl):
-                c["sin_prueba"] += 1
-            elif "signo_del_saldo" in fl:
-                c["signo_del_saldo"] += 1
-            else:
-                c["verificadas"] += 1
+            nivel = row_level(t.flags)
+            c["verificadas" if nivel == "verificada" else nivel.replace("otra", "otras")] += 1
         return c
 
     @property
     def verified(self) -> bool:
-        """True when no row is flagged and every row is proven by its own or a later printed balance."""
+        """True only when every row is proven against a printed balance and nothing was flagged."""
         # El parser nunca deja pasar un importe que no leyo del renglon: si lo dedujo del saldo o lo propuso el
         # modelo de reparacion, la fila queda marcada y el extracto no se da por verificado.
-        bad = ("balance_mismatch", "sin_prueba", "sin_saldo",   # sin_prueba_monto_ilegible matches too
-               "cubierto_por_total_extracto",                    # prueba global, no fila por fila
-               "signo_del_saldo",                                # prueba de magnitud, signo del saldo
-               "amount_from_balance",                            # el importe se dedujo del saldo, no se leyo
-               "repaired_by_model")                              # el importe lo propuso el modelo
-        return bool(self.txns) and not self.warnings and not any(
-            f.startswith(bad) for t in self.txns for f in t.flags)
+        return bool(self.txns) and not self.warnings and all(
+            row_level(t.flags) == "verificada" for t in self.txns)

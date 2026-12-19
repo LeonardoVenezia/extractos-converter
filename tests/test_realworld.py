@@ -474,3 +474,21 @@ class AStatementWithRowsThatDoNotReconcileHasNoLevel(unittest.TestCase):
         self.assertEqual(st.proof_level, "sin_prueba")
         self.assertEqual(st.proof.get("rows_descuadran"), 1)
         self.assertFalse(st.verified)
+
+
+class AnUnknownRowMarkIsNotProof(unittest.TestCase):
+    """La regla es "cualquier fila que no cierre o no se pruebe baja el nivel", no una lista de estados: si mañana
+    alguien agrega una marca nueva y se olvida de clasificarla, la fila no puede pasar como probada."""
+
+    def test_unknown_flag_leaves_the_row_out(self):
+        from datetime import date
+        from extractos.model import Statement, Txn, row_level
+        self.assertEqual(row_level([]), "verificada")
+        self.assertEqual(row_level(["desc_linea_previa"]), "verificada")
+        self.assertEqual(row_level(["marca_del_futuro"]), "otra")
+        txns = [Txn(date(2025, 12, 1), "OK", D("100"), D("1100")),
+                Txn(date(2025, 12, 2), "RARA", D("50"), D("1150"), flags=["marca_del_futuro"])]
+        st = Statement("Banco", ".", D("1000"), D("1150"), txns, warnings=[])
+        self.assertEqual(st.proof_level, "sin_prueba")
+        self.assertFalse(st.verified)
+        self.assertEqual(st.row_counts()["otras"], 1)
