@@ -4,10 +4,11 @@ from extractos import web
 from tests import fixtures as F
 
 
-def post(url, pdf, fmt="csv"):
+def post(url, pdf, fmt="csv", ver=False):
     b = uuid.uuid4().hex
     body = (f'--{b}\r\nContent-Disposition: form-data; name="fmt"\r\n\r\n{fmt}\r\n'
-            f'--{b}\r\nContent-Disposition: form-data; name="pdf"; filename="a.pdf"\r\nContent-Type: application/pdf\r\n\r\n').encode() + pdf + f"\r\n--{b}--\r\n".encode()
+            + (f'--{b}\r\nContent-Disposition: form-data; name="ver"\r\n\r\n1\r\n' if ver else '')
+            + f'--{b}\r\nContent-Disposition: form-data; name="pdf"; filename="a.pdf"\r\nContent-Type: application/pdf\r\n\r\n').encode() + pdf + f"\r\n--{b}--\r\n".encode()
     req = urllib.request.Request(url, body, {"Content-Type": f"multipart/form-data; boundary={b}"})
     try:
         return urllib.request.urlopen(req)
@@ -44,6 +45,32 @@ class Web(unittest.TestCase):
         try: self.assertEqual(post(self.url, self.pdf).code, 503)
         finally: web._slots = old
         self.assertEqual(post(self.url, self.pdf).status, 200)
+    def test_resumen_antes_de_descargar(self):
+        r = post(self.url, self.pdf, ver=True)
+        self.assertEqual(r.status, 200)
+        page = r.read().decode()
+        self.assertIn("Verificado fila por fila", page)
+        self.assertIn("12 movimientos", page)
+        link = [w for w in page.split("'") if w.startswith("/d/")][0]
+        got = urllib.request.urlopen(self.url.rstrip("/") + link)
+        self.assertEqual(len(got.read().decode().strip().splitlines()), 13)
+        with self.assertRaises(urllib.error.HTTPError) as e:      # el enlace es de un solo uso
+            urllib.request.urlopen(self.url.rstrip("/") + link)
+        self.assertEqual(e.exception.code, 404)
+
+    def test_resumen_dice_no_verificado_y_por_que(self):
+        from datetime import date
+        from decimal import Decimal as D
+        from extractos.model import Statement, Txn
+        st = Statement("Banco X", ",", D("100.00"), D("50.00"),
+                       [Txn(date(2026, 10, 3), "PAGO", D("-10.00"), D("90.00"),
+                            flags=["balance_mismatch:-50.00"])],
+                       warnings=["1 movimientos no cuadran con el saldo impreso"])
+        page = web._summary_page(st, "tok", "extracto.csv", {})
+        self.assertIn("NO verificado", page)
+        self.assertIn("no cuadran con el saldo impreso", page)
+        self.assertIn("/d/tok", page)
+
     def test_rejects_non_pdf(self):
         self.assertEqual(post(self.url, b"hola").code, 400)
     def test_page_limit(self):
