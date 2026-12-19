@@ -45,6 +45,23 @@ class Web(unittest.TestCase):
         try: self.assertEqual(post(self.url, self.pdf).code, 503)
         finally: web._slots = old
         self.assertEqual(post(self.url, self.pdf).status, 200)
+    def test_si_el_ocr_no_termina_a_tiempo_lo_dice(self):
+        """Un pedido de la web no queda colgado: corte limpio y mensaje, nunca un archivo vacio."""
+        viejo = web.parse_pdf
+        def lento(*a, **k):
+            from extractos.ocr import OcrTimeout
+            raise OcrTimeout("tarde")
+        web.parse_pdf = lento
+        try:
+            r = post(self.url, self.pdf)
+        finally:
+            web.parse_pdf = viejo
+        self.assertEqual(r.code, 504)
+        pagina = r.read().decode()
+        self.assertIn("No se pudo convertir", pagina)
+        self.assertIn("OCR pasó el límite", pagina)
+        self.assertIn("terminal", pagina)
+
     def test_resumen_antes_de_descargar(self):
         r = post(self.url, self.pdf, ver=True)
         self.assertEqual(r.status, 200)

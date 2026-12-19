@@ -15,6 +15,7 @@ from email.policy import default as _policy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .export import to_csv, to_csv_split, to_ofx, to_qif, to_xlsx
+from .ocr import OcrTimeout
 from .parser import parse_pdf
 
 MAX_BYTES = int(float(os.environ.get("MAX_MB", "10")) * 1024 * 1024)
@@ -25,6 +26,9 @@ _slots = threading.BoundedSemaphore(MAX_CONCURRENT)   # OCR/parse is CPU heavy: 
 _usage = defaultdict(list)           # client -> [(ts, pages)]
 _results = {}                        # token -> (bytes, ctype, filename, ts): un solo uso, 5 minutos
 RESULT_TTL = 300
+# Un pedido de la web no puede quedar colgado: el OCR de un escaneo tarda ~20 s por pagina, asi que con el tope
+# de 10 paginas podria pasar de los tres minutos. Se corta a los 120 s y se dice que hacer. El CLI no tiene tope.
+OCR_TIMEOUT = float(os.environ.get("OCR_TIMEOUT", "120"))
 
 CSS = """
 :root{--ok:#0f7b3f;--ok-bg:#e9f6ee;--warn:#8a5300;--warn-bg:#fdf1de;--ink:#14171a;--muted:#5b6570;
@@ -151,7 +155,14 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def _err(self, code, msg):
-        self._send(code, "text/html; charset=utf-8", f"<p>{msg}</p><p><a href=/>Volver</a></p>".encode())
+        """Los errores se ven como el resto del sitio: el mismo encabezado, el motivo en una linea y la vuelta."""
+        page = ("<!doctype html><html lang=es><meta charset=utf-8>"
+                "<meta name=viewport content=\"width=device-width,initial-scale=1\"><title>No se pudo</title>"
+                f"<style>{CSS.replace('%%', '%')}</style><div class=wrap><div class=card>"
+                "<p class=brand>Extractos bancarios</p>"
+                f"<h1>No se pudo convertir</h1><p class=meta>{msg}</p>"
+                "<a class=back href=/>Probar con otro archivo</a></div></div>")
+        self._send(code, "text/html; charset=utf-8", page.encode())
 
     def do_GET(self):
         if self.path.startswith("/d/"):
@@ -198,7 +209,11 @@ class Handler(BaseHTTPRequestHandler):
             with open(src, "wb") as f:
                 f.write(pdf)
             try:
-                st = parse_pdf(src)
+                st = parse_pdf(src, ocr_timeout=OCR_TIMEOUT)
+            except OcrTimeout:
+                return self._err(504, "El PDF es un escaneo o tiene la capa de texto rota y el OCR pasó el límite "
+                                      "de tiempo de la web. Probá con menos páginas o usá el programa desde la "
+                                      "terminal, que no tiene tope.")
             except Exception as e:
                 return self._err(422, f"No pude leer el extracto: {e}")
             ctype, filename, data = self._render(st, fmt, d)

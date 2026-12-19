@@ -3,6 +3,7 @@ present)."""
 import os
 import re
 import shutil
+import time
 import subprocess
 import tempfile
 
@@ -53,7 +54,20 @@ def _lang() -> str:
     return "spa+eng" if "spa" in out else "eng"
 
 
-def _ocr_tesseract(pdf_path: str, out_path: str) -> str:
+class OcrTimeout(RuntimeError):
+    """El OCR no terminó a tiempo. Lo usa la web para cortar limpio en vez de dejar el pedido colgado."""
+
+
+def _restante(deadline):
+    if deadline is None:
+        return None
+    left = deadline - time.monotonic()
+    if left <= 0:
+        raise OcrTimeout("OCR fuera de tiempo")
+    return left
+
+
+def _ocr_tesseract(pdf_path: str, out_path: str, deadline=None) -> str:
     """Renderiza cada pagina y deja que tesseract escriba el PDF con texto encima. Es el camino que aguanta los
     PDFs que ocrmypdf rechaza por tamano de imagen (paginas con un mapa de bits gigante)."""
     if not shutil.which("tesseract"):
@@ -67,7 +81,12 @@ def _ocr_tesseract(pdf_path: str, out_path: str) -> str:
             png = os.path.join(tmp, f"p{i}.png")
             page.get_pixmap(dpi=300).save(png)
             base = os.path.join(tmp, f"p{i}")
-            r = subprocess.run(["tesseract", png, base, "-l", _lang(), "pdf"], capture_output=True, text=True)
+            left = _restante(deadline)
+            try:
+                r = subprocess.run(["tesseract", png, base, "-l", _lang(), "pdf"], capture_output=True, text=True,
+                                   timeout=left)
+            except subprocess.TimeoutExpired:
+                raise OcrTimeout("OCR fuera de tiempo")
             if r.returncode != 0 or not os.path.exists(base + ".pdf"):
                 raise RuntimeError("OCR falló: " + (r.stderr or "")[-300:])
             parts.append(base + ".pdf")
@@ -80,20 +99,25 @@ def _ocr_tesseract(pdf_path: str, out_path: str) -> str:
     return out_path
 
 
-def ocr_pdf(pdf_path: str, out_path: str) -> str:
+def ocr_pdf(pdf_path: str, out_path: str, timeout: float = None) -> str:
+    deadline = None if timeout is None else time.monotonic() + timeout
     if shutil.which("ocrmypdf"):
-        r = subprocess.run(["ocrmypdf", "--force-ocr", "--deskew", "--oversample", "300", "--max-image-mpixels", "0",
-                            "-l", _lang(), pdf_path, out_path], capture_output=True, text=True)
+        try:
+            r = subprocess.run(["ocrmypdf", "--force-ocr", "--deskew", "--oversample", "300",
+                                "--max-image-mpixels", "0", "-l", _lang(), pdf_path, out_path],
+                               capture_output=True, text=True, timeout=_restante(deadline))
+        except subprocess.TimeoutExpired:
+            raise OcrTimeout("OCR fuera de tiempo")
         if r.returncode == 0 and os.path.exists(out_path) and os.path.getsize(out_path) > 0:
             return out_path
-    return _ocr_tesseract(pdf_path, out_path)
+    return _ocr_tesseract(pdf_path, out_path, deadline)
 
 
-def ensure_text(pdf_path: str):
+def ensure_text(pdf_path: str, timeout: float = None):
     """Returns (path_with_text, tmpdir_or_None, motivo) where motivo is False or why OCR was needed:
     'escaneado' (no hay capa de texto) o 'texto_ilegible' (la hay, pero con la codificacion rota)."""
     if has_text(pdf_path) and readable(_sample_text(pdf_path)):
         return pdf_path, None, False
     motivo = "texto_ilegible" if has_text(pdf_path) else "escaneado"
     tmp = tempfile.mkdtemp(prefix="extractos-")
-    return ocr_pdf(pdf_path, os.path.join(tmp, "ocr.pdf")), tmp, motivo
+    return ocr_pdf(pdf_path, os.path.join(tmp, "ocr.pdf"), timeout), tmp, motivo

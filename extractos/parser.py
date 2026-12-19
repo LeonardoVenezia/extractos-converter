@@ -349,12 +349,12 @@ def _first_date(words, year, mdy=False):
     return None, 0
 
 
-def parse_pdf(path: str, password: str = None, ocr: bool = True, profile=None) -> Statement:
+def parse_pdf(path: str, password: str = None, ocr: bool = True, profile=None, ocr_timeout: float = None) -> Statement:
     tmp = None
     scanned = False
     if ocr and password is None:
         from .ocr import ensure_text
-        path, tmp, scanned = ensure_text(path)
+        path, tmp, scanned = ensure_text(path, timeout=ocr_timeout)
     try:
         with pdfplumber.open(path, password=password) as pdf:
             lines = _lines(pdf)

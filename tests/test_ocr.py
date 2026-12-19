@@ -1,6 +1,9 @@
 """Cuando la capa de texto esta pero no se puede leer: hay que OCR, no devolver basura."""
+import os
+import tempfile
 import unittest
 
+from extractos import ocr
 from extractos.ocr import readable
 
 BASURA_PDFIUM = ("ˆ(cid:228)¯(cid:213)ª`@(cid:201)(cid:213)ª¯˙(cid:217)`(cid:211)\n"
@@ -24,6 +27,17 @@ class Legibilidad(unittest.TestCase):
     def test_un_texto_corto_no_dispara_ocr(self):
         # no hay con que decidir en dos lineas, y OCR sobre un PDF bueno lo empeora
         self.assertTrue(readable("SALDO 1.000,00"))
+
+
+class Tope(unittest.TestCase):
+    def test_sin_tiempo_no_arranca_el_ocr(self):
+        """La web le pasa un tope; el CLI no. Con el tope vencido se corta antes de rasterizar una sola pagina."""
+        from tests import fixtures as F
+        with tempfile.TemporaryDirectory() as d:
+            src = os.path.join(d, "a.pdf")
+            F.es_statement(src)
+            with self.assertRaises(ocr.OcrTimeout):
+                ocr.ocr_pdf(src, os.path.join(d, "out.pdf"), timeout=0)
 
 
 if __name__ == "__main__":
