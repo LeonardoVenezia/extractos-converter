@@ -321,6 +321,14 @@ class ImportesSinDecimales(unittest.TestCase):
               {"text": "236588,35", "x0": 405, "x1": 478}]
         self.assertEqual([w["text"] for w in _row_amounts(ws, cols)], ["219", "236588,35"])
 
+    def test_un_importe_con_un_solo_decimal_tambien(self):
+        from extractos.parser import _row_amounts
+        cols = {"amount": (300, 380), "balance": (400, 480)}
+        ws = [{"text": "29/08/2024", "x0": 40, "x1": 110},
+              {"text": "119,7", "x0": 330, "x1": 370},
+              {"text": "669898,3", "x0": 405, "x1": 478}]
+        self.assertEqual([w["text"] for w in _row_amounts(ws, cols)], ["119,7", "669898,3"])
+
     def test_un_entero_fuera_de_las_columnas_no_es_importe(self):
         from extractos.parser import _row_amounts
         cols = {"amount": (300, 380), "balance": (400, 480)}

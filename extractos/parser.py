@@ -788,7 +788,7 @@ def _fix_years_rows(rows, years):
             pass
 
 
-WHOLE_RE = re.compile(r"^-?\d{1,7}$")
+WHOLE_RE = re.compile(r"^-?\d{1,7}$|^-?\d{1,7}[.,]\d$")     # importes sin decimales o con uno solo
 
 
 def _row_amounts(rest, cols):
