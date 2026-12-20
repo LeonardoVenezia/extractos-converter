@@ -27,6 +27,16 @@ class Deteccion(unittest.TestCase):
         # la cadena base64 del QR de Banco Azteca contiene 'bci' y hacia detectar Banco de Chile
         self.assertEqual(detect_bank("HJFNgqbIAKEKsEpbj35dKC7T+bhJrkkz+xuynOaIxigsNt3fuTbnQJSdJAtSDOJGQF9+p"), "Desconocido")
 
+    def test_bancos_espanoles_que_imprimen_su_nombre(self):
+        # el Ayuntamiento de Teruel publica extractos de varios bancos; dos de ellos dicen el nombre y no estaban
+        # en la lista, asi que quedaban como Desconocido aunque el nombre este impreso en la primera linea
+        self.assertEqual(detect_bank("UNICAJA BANCO n.º cuenta IBAN: ES** 2103 ******** **** 5967"), "Unicaja")
+        self.assertEqual(detect_bank("CAJAMAR Número de cuenta: ES******3900*******0013"), "Cajamar")
+
+    def test_un_iban_enmascarado_no_inventa_el_banco(self):
+        # Ibercaja 2/2025 no imprime el nombre en ninguna pagina: el banco es Desconocido, no se adivina
+        self.assertEqual(detect_bank("Ayuntamiento de Teruel Número de cuenta: 20853852 **8879"), "Desconocido")
+
     def test_banco_monex(self):
         self.assertEqual(detect_bank("FIDEICOMISO F/3087 BANCO MONEX, S.A INSTITUCION DE BANCA MULTIPLE"), "Banco Monex")
 

@@ -21,6 +21,9 @@ BANKS = {
     "Santander (ES)": ("ES", ["banco santander, s.a", "santander.es"]),
     "CaixaBank": ("ES", ["caixabank"]),
     "Sabadell": ("ES", ["banco sabadell", "sabadell"]),
+    "Unicaja": ("ES", ["unicaja"]),
+    "Cajamar": ("ES", ["cajamar"]),
+    "Ibercaja": ("ES", ["ibercaja"]),
     "BBVA (MX)": ("MX", ["bbva mexico", "bbva bancomer", "bancomer"]),
     "Banorte": ("MX", ["banorte"]),
     # 'Banco Santander Mxico' es lo que queda cuando el PDF imprime la e con un glifo de fuente sin mapear
