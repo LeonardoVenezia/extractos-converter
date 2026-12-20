@@ -479,7 +479,7 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
                                                               # de descripciones ven el mismo texto
 
     cols = {}                      # kind -> (x0, x1) of header word
-    cols_rows = 0                  # filas leidas con esas columnas: mientras sea 0, el encabezado puede corregirse
+    cols_kinds = 0                 # columnas que nombraba el encabezado aceptado: una linea con menos no lo pisa
     raw, warnings = [], []
     opening = closing = None
     sections, sec_start, ccy, sec_ccy = [], 0, None, None
@@ -535,12 +535,12 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
                     if cur is None or not cur.get("pending"):
                         cur = None
                     continue
-        choque = [] if (not cols or not cols_rows) else [k for k in kinds
-                                                         if k in cols and abs(kinds[k]["x0"] - cols[k][0]) > 40]
-        if choque:
+        choque = [] if not cols else [k for k in kinds if k in cols and abs(kinds[k]["x0"] - cols[k][0]) > 40]
+        if choque and len(kinds) <= cols_kinds:
             # Una frase con palabras de encabezado ('Depósito de intereses por saldo Periodo') movia las columnas a
-            # donde estaban esas palabras y descolocaba los importes de las filas siguientes. Si las columnas
-            # conocidas no coinciden, esto no es el encabezado de esta tabla: se sigue como texto.
+            # donde estaban esas palabras y descolocaba los importes de las filas siguientes. Cuando dos lineas se
+            # pelean por ser el encabezado gana la que nombra mas columnas: la de verdad nombra cuatro o cinco, la
+            # frase nombra dos. Si no gana, se sigue como texto.
             kinds = {}
         if not amounts and d is None and len(kinds) >= 2 and ("balance" in kinds or "debit" in kinds
                                                              or "amount" in kinds or "credit" in kinds):
@@ -549,6 +549,7 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
                 if k not in new and not any(abs(v[0] - n[0]) < 6 for n in new.values()):
                     new[k] = v
             cols = new
+            cols_kinds = len(kinds)
             head_block = True
             if "balance" in kinds:
                 closed = False          # a new table with its own balance column opens a new block
@@ -622,7 +623,6 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
                 raw.append(cur)
                 continue
             cells = _assign(am, cols, dec)
-            cols_rows += 1
             balance_only = "balance" in cells and not any(k in cells for k in ("amount", "debit", "credit"))
             if marker and "balance" in cells:
                 v = parse_amount(cells["balance"], dec)

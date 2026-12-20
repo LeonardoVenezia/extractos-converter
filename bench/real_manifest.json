@@ -228,6 +228,50 @@
    "movimientos": 3,
    "prueba": "fila_por_fila",
    "nota": "3 movimientos, saldo impreso en cada fila y saldo inicial derivado (marcado con asterisco)"
+  },
+  {
+   "archivo": "Banca Mifel cuenta a la vista 11/2025",
+   "path": "/tmp/real/BancaMifel_01600738891_noviembre_2025.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/11.NOV/01600738891.pdf",
+   "movimientos": 151,
+   "prueba": "fila_por_fila",
+   "nota": "151 de 151 filas probadas contra su saldo, 20 paginas"
+  },
+  {
+   "archivo": "BBVA (MX) CASH MANAGEMENT cuenta 0115329094, 12/2025",
+   "path": "/tmp/real/BBVA_0115329094_diciembre_2025.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BBVA/12.DIC/0115329094.pdf",
+   "movimientos": 345,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Santander (MX) cuenta de cheques 65504141156, 07/2025",
+   "path": "/tmp/real/Santander_65504141156_julio_2025.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/07.JUL/65504141156.pdf",
+   "movimientos": 187,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Monex estado de cuenta fiduciario 09/2025",
+   "path": "/tmp/real/Monex_2828424_septiembre_2025.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/09.SEP/2828424.pdf",
+   "movimientos": 14,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Monex estado de cuenta fiduciario 10/2025",
+   "path": "/tmp/real/Monex_2828424_octubre_2025.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/10.OCT/2828424.pdf",
+   "movimientos": 12,
+   "prueba": "fila_por_fila",
+   "nota": "el bloque de intereses de la primera fila trae 'Deposito de intereses por saldo Periodo' como linea, que se tomaba por encabezado y movia las columnas"
+  },
+  {
+   "archivo": "Banca Mifel cuenta a la vista 01600738832, 11/2025",
+   "path": "/tmp/real/Mifel_01600738832_noviembre_2025.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/11.NOV/01600738832.pdf",
+   "movimientos": 3,
+   "prueba": "fila_por_fila"
   }
  ]
 }
