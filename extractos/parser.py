@@ -586,7 +586,11 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
         period_table = (not amounts and d is None and len(kinds) >= 2
                         and open_re.search(norm(text)) and close_re.search(norm(text)))
         choque = [] if not cols else [k for k in kinds if k in cols and abs(kinds[k]["x0"] - cols[k][0]) > 40]
-        if choque and len(kinds) <= cols_kinds:
+        # una linea con dos o tres palabras de encabezado es prosa; un encabezado de verdad nombra fecha, debito y
+        # credito juntos aunque la tabla nueva tenga menos columnas que la anterior (Credicoop cambia de tabla en
+        # cada seccion y el documento se leia con las columnas de la tabla de arriba)
+        encabezado_completo = {"debit", "credit"} <= set(kinds) and len(kinds) >= 3
+        if choque and len(kinds) <= cols_kinds and not encabezado_completo:
             # Una frase con palabras de encabezado ('Depósito de intereses por saldo Periodo') movia las columnas a
             # donde estaban esas palabras y descolocaba los importes de las filas siguientes. Cuando dos lineas se
             # pelean por ser el encabezado gana la que nombra mas columnas: la de verdad nombra cuatro o cinco, la
@@ -598,9 +602,10 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
         if not amounts and d is None and len(kinds) >= 2 and ("balance" in kinds or "debit" in kinds
                                                              or "amount" in kinds or "credit" in kinds):
             new = {k: (w["x0"], w["x1"]) for k, w in kinds.items()}
-            for k, v in cols.items():                  # repeated header may be garbled: keep columns seen before
-                if k not in new and not any(abs(v[0] - n[0]) < 6 for n in new.values()):
-                    new[k] = v
+            if not choque:                             # un encabezado corrido es otra tabla: no hereda columnas
+                for k, v in cols.items():              # repeated header may be garbled: keep columns seen before
+                    if k not in new and not any(abs(v[0] - n[0]) < 6 for n in new.values()):
+                        new[k] = v
             cols = new
             cols_kinds = len(kinds)
             head_block = True

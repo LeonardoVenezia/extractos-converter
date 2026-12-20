@@ -732,3 +732,32 @@ class FechaPegadaAReferencia(unittest.TestCase):
         from extractos.parser import _split_glued_date
         ws = [{"text": "07-FEB-25755,377.00", "x0": 40, "x1": 200, "top": 100.0}]
         self.assertEqual([w["text"] for w in _split_glued_date(ws)], ["07-FEB-25755,377.00"])
+
+
+class EncabezadoCorrido(unittest.TestCase):
+    """Una tabla nueva con las columnas corridas y sin columna de saldo (Credicoop cambia de tabla en cada
+    sección): el encabezado nuevo manda y no hereda la columna de saldo de la tabla de arriba, que si no se come
+    el importe de la fila."""
+
+    @staticmethod
+    def _w(text, x0):
+        return {"text": text, "x0": x0, "x1": x0 + 6.0 * len(text), "top": 100.0}
+
+    def _lines(self):
+        return [
+            (1, [self._w(t, x) for t, x in [("Fecha", 31), ("Descripción", 178), ("Débito", 363),
+                                            ("Crédito", 458), ("Saldo", 564)]]),
+            (1, [self._w(t, x) for t, x in [("02/01/24", 25), ("SALDO", 73), ("INICIAL", 120),
+                                            ("288.183,33", 560)]]),
+            (1, [self._w(t, x) for t, x in [("Fecha", 31), ("Referencia", 242), ("Débito", 432),
+                                            ("Crédito", 537)]]),
+            (1, [self._w(t, x) for t, x in [("02/01/24", 25), ("SOSTEN", 73), ("MUTUO", 110), ("011−000", 321),
+                                            ("861189", 363), ("80.000,00", 553)]]),
+        ]
+
+    def test_el_encabezado_corrido_manda_y_no_hereda_el_saldo(self):
+        from extractos.parser import parse_lines
+        st = parse_lines(self._lines(), "")
+        fila = [t for t in st.txns if "SOSTEN" in (t.description or "")]
+        self.assertEqual(len(fila), 1, [(t.description, t.amount) for t in st.txns])
+        self.assertEqual(fila[0].amount, D("80000.00"))
