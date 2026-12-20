@@ -31,7 +31,8 @@ RESULT_TTL = 300
 OCR_TIMEOUT = float(os.environ.get("OCR_TIMEOUT", "120"))
 
 CSS = """
-:root{--ok:#0f7b3f;--ok-bg:#e9f6ee;--warn:#8a5300;--warn-bg:#fdf1de;--ink:#14171a;--muted:#5b6570;
+:root{--ok:#0f7b3f;--ok-bg:#e9f6ee;--warn:#8a5300;--warn-bg:#fdf1de;--bad:#a1281d;--bad-bg:#fdecea;
+      --ink:#14171a;--muted:#5b6570;
       --line:#e4e7eb;--accent:#0f7b3f}
 *{box-sizing:border-box}
 body{margin:0;background:#f4f6f8;color:var(--ink);
@@ -45,7 +46,8 @@ h1 small{display:block;font-size:1rem;font-weight:500;color:var(--muted);letter-
 .verdict{display:inline-flex;align-items:center;gap:10px;margin:20px 0 4px;padding:10px 16px;
          border-radius:999px;font-weight:600;font-size:1rem}
 .verdict.ok{background:var(--ok-bg);color:var(--ok)}
-.verdict.warn{background:var(--warn-bg);color:var(--warn)}
+.verdict.parcial{background:var(--warn-bg);color:var(--warn)}
+.verdict.bad{background:var(--bad-bg);color:var(--bad)}
 .dot{width:9px;height:9px;border-radius:50%%;background:currentColor;flex:0 0 auto}
 .meta{color:var(--muted);margin:10px 0 0;font-size:.95rem}
 dl.facts{display:grid;grid-template-columns:auto 1fr;gap:8px 20px;margin:24px 0 0;font-size:.95rem}
@@ -273,26 +275,32 @@ def _summary_page(st, token, filename, note):
     nivel = st.proof_level
     c = st.row_counts()
     marcadas = c["sin_prueba"] + c["otras"]        # filas que de verdad hay que mirar, no las que solo traen nota
-    # una sola etiqueta para todo lo que no está verificado: la diferencia va en el detalle, no en el veredicto
-    verdict = "Verificado fila por fila" if ok else "Sin verificar"
+    probadas = c["verificadas"] + c["por_total_seccion"] + c["signo_del_saldo"]
+    # Tres estados, no dos: el veredicto no puede decir menos de lo que la prueba dice (36 de 40 filas cerradas
+    # contra su saldo no es "sin verificar") ni más (una sola fila sin probar no es "verificado").
+    if ok:
+        verdict, clase = "Verificado fila por fila", "ok"
+    elif nivel != "sin_prueba" or probadas:
+        verdict, clase = "Parcialmente verificado", "parcial"
+    else:
+        verdict, clase = "Sin verificar", "bad"
     if ok:
         detalle = "todas las filas cerraron contra el saldo impreso"
     elif nivel == "signo_del_saldo":
         detalle = ("los importes cierran contra el saldo, pero el banco no imprime el signo: "
                    "sale de la dirección en que se movió el saldo")
     elif nivel == "por_total_seccion":
-        detalle = ("cada fila suma contra el total impreso de su tabla, pero no contra un saldo propio: "
-                   f"{c['por_total_seccion']} de {len(st.txns)} filas")
+        detalle = "cada fila suma contra el total impreso de su tabla, pero no contra un saldo propio"
     elif nivel == "por_total_extracto":
-        detalle = ("cuadra el total del extracto, pero hay filas sin saldo propio: "
-                   f"{marcadas or len(st.txns)} para revisar")
+        detalle = "cuadra el total del extracto, pero hay filas sin saldo propio"
+    elif not probadas:
+        detalle = "ninguna fila se pudo probar contra un saldo impreso"
     else:
-        detalle = (f"{marcadas} de {len(st.txns)} filas para revisar" if marcadas
-                   else "revisá el extracto antes de usarlo")
+        detalle = "no todas las filas cerraron contra el saldo impreso"
     partes = [
         f"<p class=brand>Extractos bancarios</p>",
         f"<h1>{len(st.txns)} movimientos<small>{_html.escape(st.bank)}</small></h1>",
-        f"<p class='verdict {'ok' if ok else 'warn'}'><span class=dot></span>{verdict}</p>",
+        f"<p class='verdict {clase}'><span class=dot></span>{verdict}</p>",
         f"<p class=meta>{detalle}</p>",
         "<dl class=facts>",
     ]
@@ -314,22 +322,15 @@ def _summary_page(st, token, filename, note):
                       "inicial: sale de restarle al primer saldo el primer movimiento.</p>")
     partes.append(f"<a class='btn{'' if ok else ' sec'}' href='/d/{token}'>"
                   f"Descargar {_html.escape(filename)}</a>")
-    # el pie dice qué falta probar en este extracto, no una frase genérica: en los niveles por total no hay
-    # "filas marcadas" que revisar, lo que falta es la prueba contra un saldo propio.
+    # el pie dice qué hacer, no cuántas filas: el conteo ya está arriba, y repetirlo hace que no se lea ninguno
     if ok:
         pie = "El enlace se usa una sola vez y vence en 5 minutos."
-    elif nivel == "por_total_seccion":
-        pie = (f"Sin verificar: {c['por_total_seccion']} de {len(st.txns)} filas se probaron solo por el total "
-               f"impreso de su tabla, no contra un saldo propio.")
-    elif nivel == "signo_del_saldo":
-        pie = (f"Sin verificar: {c['signo_del_saldo']} de {len(st.txns)} filas tienen el importe probado contra el "
-               f"saldo, pero el signo sale de la dirección en que se movió el saldo.")
-    elif nivel == "por_total_extracto":
-        pie = "Sin verificar: el extracto cuadra contra el saldo inicial y final impresos, no fila por fila."
+    elif clase == "parcial":
+        pie = "Revisá el detalle antes de usarlo."
     elif marcadas:
-        pie = "Sin verificar: revisá las filas marcadas antes de usarlo."
+        pie = "Revisá las filas marcadas antes de usarlo."
     else:
-        pie = "Sin verificar: revisá el extracto antes de usarlo."
+        pie = "Revisá el extracto antes de usarlo."
     partes.append(f"<p class=hint>{pie}</p>")
     if st.warnings:
         n = len(st.warnings)

@@ -98,12 +98,29 @@ class Web(unittest.TestCase):
                        warnings=["2 de 2 movimientos se prueban por el total impreso de su tabla"],
                        proof={"level": "por_total_seccion"})
         page = web._summary_page(st, "tok", "extracto.csv", {})
-        self.assertIn("Sin verificar", page)
+        self.assertIn("Parcialmente verificado", page)           # hay prueba: no es "sin verificar"
+        self.assertNotIn("Sin verificar", page)
         self.assertIn("por total de su tabla", page)
-        self.assertIn("2 de 2 filas", page)
-        self.assertIn("2 de 2 filas se probaron solo por el total impreso de su tabla", page)
+        self.assertIn("2 por el total de su tabla", page)        # el conteo va en la fila Filas, una sola vez
+        self.assertIn("Revisá el detalle antes de usarlo.", page)
         self.assertNotIn("revisá las filas marcadas", page)      # en este nivel no hay filas marcadas que revisar
         self.assertNotIn("Verificado fila por fila", page)
+
+    def test_tres_estados_del_veredicto(self):
+        from datetime import date
+        from decimal import Decimal as D
+        from extractos.model import Statement, Txn
+        filas = [Txn(date(2026, 9, 2), "OK", D("10.00"), D("90.00")),
+                 Txn(date(2026, 9, 3), "MAL", D("-10.00"), D("95.00"), flags=["balance_mismatch:-15.00"])]
+        parcial = web._summary_page(Statement("Banco X", ",", D("100.00"), D("95.00"), filas,
+                                              warnings=["1 movimiento no cuadra"]), "t", "a.csv", {})
+        self.assertIn("Parcialmente verificado", parcial)        # una fila cerrada, otra no: ni verde ni rojo
+        self.assertIn("verdict parcial", parcial)
+        sin = web._summary_page(Statement("Banco X", ",", None, None,
+                                          [Txn(date(2026, 9, 3), "MAL", D("-10.00"), None, flags=["sin_prueba"])],
+                                          warnings=["sin saldo"]), "t", "a.csv", {})
+        self.assertIn("Sin verificar", sin)                      # ninguna fila probada
+        self.assertIn("verdict bad", sin)
 
     def test_rejects_non_pdf(self):
         self.assertEqual(post(self.url, b"hola").code, 400)
