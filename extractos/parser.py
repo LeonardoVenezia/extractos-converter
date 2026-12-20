@@ -706,6 +706,10 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
     con_filas = [s for s in summaries if s["rows"]] or summaries
     opening, closing = con_filas[0]["opening"], con_filas[-1]["closing"]
     proof = _prove_by_totals(txns, summaries, warnings)
+    if proof["level"] == "sin_prueba" and txns and all(t.balance is None for t in txns):
+        # sin saldo en ninguna fila no hay contra que probar ningun importe: se lee, no se prueba. Decirlo con
+        # todas las letras es la diferencia entre "no pude" y "el extracto no lo trae".
+        warnings.append("el extracto no imprime saldo por fila: no hay contra qué probar los importes")
     if any(x.get("opening_derived") for x in summaries):
         proof["opening_derived"] = True      # el extracto no imprime el saldo inicial: se calcula del primer renglon
     st = Statement(bank, dec, opening, closing, txns, warnings, proof=proof)

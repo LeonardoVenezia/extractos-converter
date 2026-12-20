@@ -293,7 +293,7 @@ def _summary_page(st, token, filename, note):
         "<dl class=facts>",
     ]
     if nivel != "fila_por_fila":
-        partes.append(f"<dt>Prueba</dt><dd>{PRUEBA_TEXTO.get(nivel, nivel)}</dd>")
+        partes.append(f"<dt>Nivel</dt><dd>{PRUEBA_TEXTO.get(nivel, nivel)}</dd>")
     if c["signo_del_saldo"] or c["sin_prueba"] or c["otras"]:
         partes.append(f"<dt>Filas</dt><dd>{c['verificadas']} fila por fila"
                       + (f" · {c['signo_del_saldo']} con el signo del saldo" if c["signo_del_saldo"] else "")
