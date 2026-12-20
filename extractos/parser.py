@@ -535,6 +535,11 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
                     if cur is None or not cur.get("pending"):
                         cur = None
                     continue
+        # Encabezado de una tabla de periodos ('Mes | Saldo inicial | Depositos | Retiros | Saldo final'): sus
+        # renglones son meses, no movimientos. Se decide antes de la pelea por encabezados, porque una tabla de
+        # resumen anterior deja columnas que hacen perder esa pelea al encabezado de verdad.
+        period_table = (not amounts and d is None and len(kinds) >= 2
+                        and open_re.search(norm(text)) and close_re.search(norm(text)))
         choque = [] if not cols else [k for k in kinds if k in cols and abs(kinds[k]["x0"] - cols[k][0]) > 40]
         if choque and len(kinds) <= cols_kinds:
             # Una frase con palabras de encabezado ('Depósito de intereses por saldo Periodo') movia las columnas a
@@ -542,6 +547,9 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
             # pelean por ser el encabezado gana la que nombra mas columnas: la de verdad nombra cuatro o cinco, la
             # frase nombra dos. Si no gana, se sigue como texto.
             kinds = {}
+        if period_table:
+            closed, cur = True, None     # se saltean sus renglones hasta que otra tabla de movimientos la reabra
+            continue
         if not amounts and d is None and len(kinds) >= 2 and ("balance" in kinds or "debit" in kinds
                                                              or "amount" in kinds or "credit" in kinds):
             new = {k: (w["x0"], w["x1"]) for k, w in kinds.items()}
@@ -710,6 +718,8 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
         # sin saldo en ninguna fila no hay contra que probar ningun importe: se lee, no se prueba. Decirlo con
         # todas las letras es la diferencia entre "no pude" y "el extracto no lo trae".
         warnings.append("el extracto no imprime saldo por fila: no hay contra qué probar los importes")
+    if not txns:
+        warnings.append("no se encontró una lista de movimientos: el documento puede ser un resumen, una carátula o un extracto sin movimientos")
     if any(x.get("opening_derived") for x in summaries):
         proof["opening_derived"] = True      # el extracto no imprime el saldo inicial: se calcula del primer renglon
     st = Statement(bank, dec, opening, closing, txns, warnings, proof=proof)
@@ -908,7 +918,12 @@ def _assign(am, cols, dec):
         # Si el encabezado no cayo sobre los valores (columnas impresas corridas), la fila queda sin saldo o sin
         # importe aunque los dos numeros esten: se completan por posicion, el de mas a la derecha es el saldo.
         if len(am) >= 2:
-            if cells.get("balance") is None or cells.get("balance") == cells.get("amount"):
+            # Un importe que ya cayo en la columna de abonos o de cargos no es el saldo: hay extractos que imprimen
+            # el saldo solo en el segundo renglon del movimiento (Monex casa de bolsa) y ahi el ultimo numero del
+            # primer renglon es el cargo 0.00. Inventarle un saldo ahi es peor que dejarlo vacio: sin saldo propio
+            # la fila se prueba contra el saldo del renglon siguiente.
+            ya_es_importe = any(usado.get(k) is am[-1] for k in ("debit", "credit"))
+            if (cells.get("balance") is None or cells.get("balance") == cells.get("amount")) and not ya_es_importe:
                 cells["balance"] = am[-1]["text"]    # el numero de mas a la derecha es el saldo
             if (cells.get("amount") is None or cells.get("amount") == cells.get("balance")) \
                     and not ({"debit", "credit"} & set(cells)):

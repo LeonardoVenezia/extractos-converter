@@ -272,6 +272,118 @@
    "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/11.NOV/01600738832.pdf",
    "movimientos": 3,
    "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Monex estado de cuenta fiduciario 07/2024",
+   "path": "/tmp/real/Monex_2828424_julio_2024.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MONEX/07.JUL/2828424.pdf",
+   "movimientos": 11,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Monex estado de cuenta fiduciario 10/2024",
+   "path": "/tmp/real/Monex_2828424_octubre_2024.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MONEX/10.OCT/2828424.pdf",
+   "movimientos": 10,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Monex estado de cuenta fiduciario 11/2024",
+   "path": "/tmp/real/Monex_2828424_noviembre_2024.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MONEX/11.NOV/2828424.pdf",
+   "movimientos": 7,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Monex estado de cuenta fiduciario 12/2024",
+   "path": "/tmp/real/Monex_2828424_diciembre_2024.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MONEX/12.DIC/2828424.pdf",
+   "movimientos": 18,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Monex estado de cuenta fiduciario 01/2025",
+   "path": "/tmp/real/Monex_2828424_enero_2025.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/01.ENE/2828424.pdf",
+   "movimientos": 12,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Monex estado de cuenta fiduciario 03/2025",
+   "path": "/tmp/real/Monex_2828424_marzo_2025.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/03.MAR/2828424.pdf",
+   "movimientos": 12,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Monex estado de cuenta fiduciario 04/2025",
+   "path": "/tmp/real/Monex_2828424_abril_2025.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/04.ABR/2828424.pdf",
+   "movimientos": 12,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Monex estado de cuenta fiduciario 06/2025",
+   "path": "/tmp/real/Monex_2828424_junio_2025.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/06.JUN/2828424.pdf",
+   "movimientos": 14,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Monex estado de cuenta fiduciario 07/2025",
+   "path": "/tmp/real/Monex_2828424_julio_2025.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/07.JUL/2828424.pdf",
+   "movimientos": 12,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Monex estado de cuenta fiduciario 08/2025",
+   "path": "/tmp/real/Monex_2828424_agosto_2025.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/08.AGO/2828424.pdf",
+   "movimientos": 9,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Monex estado de cuenta fiduciario 11/2025",
+   "path": "/tmp/real/Monex_2828424_noviembre_2025.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/11.NOV/2828424.pdf",
+   "movimientos": 9,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Monex casa de bolsa, contrato 2830867, 06/2025 (resumen de rendimientos, sin movimientos)",
+   "path": "/tmp/real/Monex_2830867_casa_de_bolsa_jun2025.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/06.JUN/2830867.pdf",
+   "movimientos": 0,
+   "prueba": "sin_prueba"
+  },
+  {
+   "archivo": "Banco Monex casa de bolsa, contrato 2830867, 11/2024",
+   "path": "/tmp/real/Monex_2830867_casa_de_bolsa_11.NOV.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MONEX/11.NOV/2830867.pdf",
+   "movimientos": 4,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Monex casa de bolsa, contrato 2830867, 10/2024",
+   "path": "/tmp/real/Monex_2830867_casa_de_bolsa_10.OCT.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MONEX/10.OCT/2830867.pdf",
+   "movimientos": 6,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Monex casa de bolsa, contrato 2830867, 07/2024",
+   "path": "/tmp/real/Monex_2830867_casa_de_bolsa_07.JUL.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MONEX/07.JUL/2830867.pdf",
+   "movimientos": 6,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Monex casa de bolsa, contrato 2830867, 12/2024",
+   "path": "/tmp/real/Monex_2830867_casa_de_bolsa_12.DIC.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MONEX/12.DIC/2830867.pdf",
+   "movimientos": 4,
+   "prueba": "por_total_extracto"
   }
  ]
 }

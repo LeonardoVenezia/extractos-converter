@@ -582,3 +582,38 @@ class PerfilesNoValidados(unittest.TestCase):
                     self.assertIn(kind, cols, (slug, kind))
             self.assertNotIn("ref", cols)
             self.assertNotIn("skip", cols)
+
+
+class PeriodSummary(unittest.TestCase):
+    """Una tabla de periodos ('Mes | Saldo inicial | Depósitos | Retiros | Saldo final') no es una lista de
+    movimientos: sus renglones son meses, no operaciones. Leerlos como movimientos inventaba trece filas en el
+    estado de cuenta de casa de bolsa de Monex, que no trae ni un movimiento."""
+
+    @staticmethod
+    def _w(text, x0):
+        return {"text": text, "x0": x0, "x1": x0 + 6.0 * len(text), "top": 100.0}
+
+    def _lines(self, head):
+        out = [(1, [self._w(t, x) for t, x in head])]
+        for mes, vals in [("ENERO", ("0.00", "0.00", "0.00", "0.00")),
+                          ("JUNIO", ("4,703,334.53", "2,297,603.98", "0.00", "7,041,887.78")),
+                          ("JULIO", ("7,041,887.78", "2,114,009.80", "4,617,198.22", "4,587,769.70"))]:
+            ws = [self._w("01", 40), self._w(mes, 70), self._w("2025", 120)]
+            ws += [self._w(v, 260 + 100 * i) for i, v in enumerate(vals)]
+            out.append((1, ws))
+        return out
+
+    def test_month_rows_are_not_movements(self):
+        from extractos.parser import parse_lines
+        head = [("Mes", 40), ("Saldo", 120), ("inicial", 175), ("Depósitos", 260), ("Retiros", 360),
+                ("Saldo", 450), ("final", 505)]
+        st = parse_lines(self._lines(head), "Banco Monex")
+        self.assertEqual(len(st.txns), 0)
+        self.assertEqual(st.proof_level, "sin_prueba")
+        self.assertTrue(any("no se encontró una lista de movimientos" in w for w in st.warnings))
+
+    def test_the_same_rows_under_a_movements_header_are_read(self):
+        from extractos.parser import parse_lines
+        head = [("Fecha", 40), ("Concepto", 120), ("Importe", 260), ("Saldo", 450)]
+        st = parse_lines(self._lines(head), "Banco Monex")
+        self.assertEqual(len(st.txns), 3)

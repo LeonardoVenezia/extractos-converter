@@ -10,14 +10,17 @@ class Registro(unittest.TestCase):
             self.assertIn(fila["nivel"], compat.NIVELES)
             for e in fila["archivos"]:
                 self.assertIn(e["prueba"], compat.NIVELES, e)
-                self.assertIn(e["prueba"], ("verificado", "signo_del_saldo", "cuadra_por_total"), e)
+                self.assertIn(e["prueba"], ("verificado", "signo_del_saldo", "cuadra_por_total", "sin_movimientos"), e)
 
     def test_cada_archivo_tiene_fuente_y_movimientos(self):
         for banco, evidencias in compat.BANCOS.items():
             self.assertTrue(evidencias, banco)
             for e in evidencias:
                 self.assertTrue(e["fuente"].startswith("http"), e)
-                self.assertGreater(e["movimientos"], 0, e)
+                if e["prueba"] == "sin_movimientos":
+                    self.assertEqual(e["movimientos"], 0, e)     # un resumen no trae movimientos, y se dice
+                else:
+                    self.assertGreater(e["movimientos"], 0, e)
                 self.assertRegex(e["fecha"], r"^\d{4}-\d{2}-\d{2}$")
 
     def test_nivel_es_el_mejor_archivo(self):
