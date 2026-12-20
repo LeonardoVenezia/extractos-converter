@@ -679,3 +679,40 @@ class SaldoInicial(unittest.TestCase):
         fila = [("Saldo", 467), ("inicial:", 487), ("0.00", 595), ("988.40", 665), ("988.40", 742)]
         st = parse_lines(self._lines(fila), "Banco Monex")
         self.assertEqual(st.opening, D("988.40"))
+
+
+class ResumenDeDosCuentas(unittest.TestCase):
+    """El resumen imprime dos cuentas antes del detalle. El detalle se controla contra el saldo inicial y el cierre
+    de su cuenta; si no se pueden separar, el archivo se rechaza con el motivo escrito."""
+
+    @staticmethod
+    def _w(text, x0):
+        return {"text": text, "x0": x0, "x1": x0 + 6.0 * len(text), "top": 100.0}
+
+    def _lines(self, saldo_fila, cierre_cuenta1="86.346,66"):
+        return [
+            (1, [self._w(t, x) for t, x in [("Saldo", 40), ("inicial", 70), ("86.339,23", 120)]]),
+            (1, [self._w(t, x) for t, x in [("Saldo", 40), ("final", 70), (cierre_cuenta1, 110)]]),
+            (1, [self._w(t, x) for t, x in [("Saldo", 40), ("inicial", 70), ("0,00", 120)]]),          # segunda cuenta
+            (1, [self._w(t, x) for t, x in [("Saldo", 40), ("final", 70), ("0,00", 100)]]),
+            (1, [self._w(t, x) for t, x in [("Saldo", 40), ("final", 70), ("del", 110), ("periodo", 130),
+                                            ("anterior", 190), ("86.339,23", 260)]]),                  # vuelve a la primera
+            (1, [self._w(t, x) for t, x in [("Fecha", 40), ("Descripción", 150), ("Depósito", 400),
+                                            ("Retiro", 470), ("Saldo", 560)]]),
+            (1, [self._w(t, x) for t, x in [("03/11/2025", 40), ("PAGO", 150), ("7,43", 420), (saldo_fila, 560)]]),
+        ]
+
+    def test_el_detalle_cierra_contra_el_cierre_de_su_cuenta(self):
+        from extractos.parser import parse_lines
+        st = parse_lines(self._lines("86.346,66"), "Banco Santander")
+        self.assertEqual(len(st.txns), 1)
+        self.assertEqual(st.proof_level, "fila_por_fila")
+        self.assertEqual(st.closing, D("86346.66"))
+        self.assertTrue(any("más de una cuenta" in w for w in st.warnings))
+
+    def test_si_no_se_pueden_separar_se_rechaza_con_el_motivo(self):
+        from extractos.parser import parse_lines
+        # la fila cierra contra 99.999,00, que no es el cierre impreso de ninguna de las dos cuentas
+        st = parse_lines(self._lines("99.999,00", cierre_cuenta1="98.000,00"), "Banco Santander")
+        self.assertNotEqual(st.proof_level, "fila_por_fila")
+        self.assertTrue(any("saldo final impreso" in w and "distinto del último saldo" in w for w in st.warnings), st.warnings)
