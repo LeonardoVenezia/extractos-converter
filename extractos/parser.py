@@ -510,6 +510,7 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
     raw, warnings = [], []
     opening = closing = None
     sections, sec_start, ccy, sec_ccy = [], 0, None, None
+    pares_impresos = []            # (saldo inicial, saldo de cierre) que imprime el resumen de arriba, por cuenta
     cur = None
     last_page = 0
     in_head = False
@@ -599,6 +600,10 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
             ccy = "USD" if re.search(r"d[oó]lar|usd|u\$s", norm(text)) else "ARS" if re.search(r"pesos|\bars\b", norm(text)) else ccy
         if open_re.search(norm(text)) and amounts:
             amounts = _not_pct(ws, amounts)
+            if len(raw) == sec_start and opening is not None:
+                # un resumen que trae dos cuentas antes del detalle: cada par (inicial, cierre) queda anotado para
+                # poder controlar el detalle contra el suyo y no contra el de la cuenta de al lado
+                pares_impresos.append((opening, closing))
             if len(raw) > sec_start:                     # a new account/currency block starts: close the previous one
                 sections.append({"opening": opening, "closing": closing, "raw": raw[sec_start:], "ccy": sec_ccy})
                 sec_start, closing = len(raw), None
@@ -724,7 +729,13 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
         if c is None and last is not None and last.balance is not None:
             c = last.balance
         if c is not None and last is not None and last.balance is not None and c != last.balance:
-            warnings.append(f"saldo final impreso {c} distinto del último saldo {last.balance}" + (f" (sección {n + 1})" if len(sections) > 1 else ""))
+            propio = [q for q in pares_impresos if q[0] == o and q[1] == last.balance]
+            if propio:                                   # el cierre de esta cuenta, no el de la de al lado
+                c = propio[0][1]
+                warnings.append("el resumen imprime más de una cuenta: el detalle se controla contra el saldo "
+                                "inicial y el cierre de la suya")
+            else:
+                warnings.append(f"saldo final impreso {c} distinto del último saldo {last.balance}" + (f" (sección {n + 1})" if len(sections) > 1 else ""))
         summaries.append({"section": n, "currency": sec["ccy"], "opening": o, "closing": c, "rows": len(part),
                           "opening_derived": derived_opening})
         txns += part

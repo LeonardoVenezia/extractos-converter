@@ -51,6 +51,10 @@ BANCOS = {
          "fecha": "2026-12-15"},
     ],
     "Santander (MX)": [
+        {"archivo": "cuenta de cheques 65-50625604-5, 11/2025 (escaneado, leído por OCR): el resumen trae dos cuentas y el detalle se controla contra la suya",
+         "movimientos": 1, "prueba": "verificado",
+         "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/11.NOV/65506256045.pdf",
+         "fecha": "2026-12-20"},
         {"archivo": "cuenta de cheques 65504141156, 07/2024", "movimientos": 172, "prueba": "verificado",
          "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/SANTANDER/07.JUL/65504141156.pdf",
          "fecha": "2026-12-20"},

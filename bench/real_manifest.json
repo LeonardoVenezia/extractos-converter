@@ -580,6 +580,13 @@
    "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/09.SEP/65506256045.pdf",
    "movimientos": 1,
    "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Santander (MX) cuenta de cheques 65-50625604-5, 11/2025 (escaneado, OCR)",
+   "path": "/tmp/real/Santander_65506256045_2025-11_ocr.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/11.NOV/65506256045.pdf",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
   }
  ]
 }
