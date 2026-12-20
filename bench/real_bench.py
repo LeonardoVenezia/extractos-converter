@@ -24,12 +24,18 @@ def main(argv=None):
     ap.add_argument("--manifest", default=os.path.join(os.path.dirname(__file__), "real_manifest.json"))
     ap.add_argument("--dir", help="carpeta donde buscar cada archivo por nombre (si no, se usa el path del manifest)")
     ap.add_argument("--sin-ocr", action="store_true", help="saltear los escaneados (no correr OCR)")
+    # 123 archivos reales no entran en una corrida corta: se puede partir en tandas por posicion en el manifest
+    ap.add_argument("--desde", type=int, default=1, help="primer archivo del manifest a correr (1 = el primero)")
+    ap.add_argument("--hasta", type=int, default=None, help="ultimo archivo del manifest a correr (inclusive)")
     a = ap.parse_args(argv)
     with open(a.manifest, encoding="utf-8") as fh:
         man = json.load(fh)
 
     corridos = faltan = fallas = informativos = 0
-    for e in man["archivos"]:
+    tanda = man["archivos"][a.desde - 1:(a.hasta or len(man["archivos"]))]
+    if a.desde != 1 or a.hasta:
+        print(f"TANDA   archivos {a.desde} a {a.desde + len(tanda) - 1} de {len(man['archivos'])}")
+    for e in tanda:
         escaneado = e.get("tipo") == "escaneado"
         if escaneado and a.sin_ocr:
             print(f"SALTEADO {e['archivo']}  (escaneado, --sin-ocr)")
