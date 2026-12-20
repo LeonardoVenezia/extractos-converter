@@ -384,6 +384,118 @@
    "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MONEX/12.DIC/2830867.pdf",
    "movimientos": 4,
    "prueba": "por_total_extracto"
+  },
+  {
+   "archivo": "Banca Mifel cuenta a la vista 01600738832, 11/2024 (mes sin movimientos)",
+   "path": "/tmp/real/Mifel_01600738832_2024-11.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MIFEL/11.NOV/01600738832.pdf",
+   "movimientos": 0,
+   "prueba": "sin_prueba"
+  },
+  {
+   "archivo": "Banca Mifel cuenta a la vista 01600738832, 01/2025",
+   "path": "/tmp/real/Mifel_01600738832_2025-01.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/01.ENE/01600738832.pdf",
+   "movimientos": 10,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banca Mifel cuenta a la vista 01600738832, 02/2025",
+   "path": "/tmp/real/Mifel_01600738832_2025-02.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/02.FEB/01600738832.pdf",
+   "movimientos": 4,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banca Mifel cuenta a la vista 01600738832, 03/2025",
+   "path": "/tmp/real/Mifel_01600738832_2025-03.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/03.MAR/01600738832.pdf",
+   "movimientos": 9,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banca Mifel cuenta a la vista 01600738832, 04/2025",
+   "path": "/tmp/real/Mifel_01600738832_2025-04.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/04.ABR/01600738832.pdf",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banca Mifel cuenta a la vista 01600738832, 06/2025",
+   "path": "/tmp/real/Mifel_01600738832_2025-06.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/06.JUN/01600738832.pdf",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banca Mifel cuenta a la vista 01600738832, 07/2025",
+   "path": "/tmp/real/Mifel_01600738832_2025-07.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/07.JUL/01600738832.pdf",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banca Mifel cuenta a la vista 01600738832, 10/2025",
+   "path": "/tmp/real/Mifel_01600738832_2025-10.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/10.OCT/01600738832.pdf",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banca Mifel cuenta a la vista 01600738891, 01/2025",
+   "path": "/tmp/real/Mifel_01600738891_2025-01.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/01.ENE/01600738891.pdf",
+   "movimientos": 2,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banca Mifel cuenta a la vista 01600738891, 02/2025",
+   "path": "/tmp/real/Mifel_01600738891_2025-02.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/02.FEB/01600738891.pdf",
+   "movimientos": 33,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banca Mifel cuenta a la vista 01600738891, 03/2025",
+   "path": "/tmp/real/Mifel_01600738891_2025-03.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/03.MAR/01600738891.pdf",
+   "movimientos": 57,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banca Mifel cuenta a la vista 01600738891, 04/2025",
+   "path": "/tmp/real/Mifel_01600738891_2025-04.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/04.ABR/01600738891.pdf",
+   "movimientos": 41,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banca Mifel cuenta a la vista 01600738891, 06/2025",
+   "path": "/tmp/real/Mifel_01600738891_2025-06.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/06.JUN/01600738891.pdf",
+   "movimientos": 76,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banca Mifel cuenta a la vista 01600738891, 07/2025",
+   "path": "/tmp/real/Mifel_01600738891_2025-07.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/07.JUL/01600738891.pdf",
+   "movimientos": 74,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banca Mifel cuenta a la vista 01600738891, 09/2025",
+   "path": "/tmp/real/Mifel_01600738891_2025-09.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/09.SEP/01600738891.pdf",
+   "movimientos": 61,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banca Mifel cuenta a la vista 01600738891, 10/2025",
+   "path": "/tmp/real/Mifel_01600738891_2025-10.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/10.OCT/01600738891.pdf",
+   "movimientos": 108,
+   "prueba": "fila_por_fila"
   }
  ]
 }

@@ -50,6 +50,7 @@ KIND_WORDS["amount"] |= {"amount"}
 _ALL_WORDS = set().union(*KIND_WORDS.values())
 OPENING_RE = re.compile(r"saldo\s+final\s+del\s+per[ií]odo\s+anterior|saldo\s+(de\s+liquidaci[oó]n\s+)?(anterior|inicial|apertura|previo)|saldo\s+al\s+inicio|opening\s+balance|balance\s+(brought|carried)\s+forward|previous\s+balance|beginning\s+balance", re.I)
 CLOSING_RE = re.compile(r"saldo\s+(de\s+liquidaci[oó]n\s+)?(final|al\s+cierre|nuevo|al\s+corte)"
+                        r"|saldo\s+a\s+(la\s+)?fecha\s+de\s+corte"     # 'Saldo a fecha de corte 6.853,35'
                         r"|saldo\s+al\s+\d{1,2}/(?:\d{1,2}/)?\d{2,4}|saldo\s+al\s+\d{1,2}\s+de\s+[a-záéíóú]+"
                         r"|total\s+saldo|closing\s+balance|ending\s+balance", re.I)
 NOISE_RE = re.compile(r"p[aá]gina\s+\d|page\s+\d|^\d+\s*/\s*\d+$|contin[uú][aáe]|contin[uú]ed|resumen\s+de\s+cuenta", re.I)

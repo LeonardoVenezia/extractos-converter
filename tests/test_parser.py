@@ -617,3 +617,36 @@ class PeriodSummary(unittest.TestCase):
         head = [("Fecha", 40), ("Concepto", 120), ("Importe", 260), ("Saldo", 450)]
         st = parse_lines(self._lines(head), "Banco Monex")
         self.assertEqual(len(st.txns), 3)
+
+
+class MesSinMovimientos(unittest.TestCase):
+    """Un mes sin movimientos trae la tabla vacía y, debajo, la sección 'Cargos objetados por el cliente' con el
+    renglón de relleno 'Sin cargos | No aplica | 0.00'. Ese renglón no es un movimiento: si entra, el extracto queda
+    dado por verificado con una fila inventada."""
+
+    @staticmethod
+    def _w(text, x0):
+        return {"text": text, "x0": x0, "x1": x0 + 6.0 * len(text), "top": 100.0}
+
+    def _lines(self, cierre):
+        return [
+            (1, [self._w(t, x) for t, x in [("Saldo", 55), ("inicial", 100), ("0.00", 519)]]),
+            (1, [self._w(t, x) for t, x in [("Fecha", 55), ("Referencia", 131), ("Descripción", 244),
+                                            ("Retiros", 362), ("Depósitos", 427), ("Saldo", 510)]]),
+            (1, [self._w(t, x) for t, x in [("Suma", 55), ("de", 78), ("retiros", 89), ("y", 114),
+                                            ("depósitos", 120), ("0.00", 389), ("0.00", 459)]]),
+            (1, [self._w(t, x) for t, x in cierre]),
+            (1, [self._w(t, x) for t, x in [("Cargos", 232), ("objetados", 265), ("por", 311), ("el", 327),
+                                            ("cliente", 338)]]),
+            (1, [self._w(t, x) for t, x in [("Fecha", 45), ("Referencia", 171), ("Descripción", 339),
+                                            ("Importe", 496)]]),
+            (1, [self._w(t, x) for t, x in [("30/04/2025", 35), ("Sin", 160), ("cargos", 174), ("No", 270),
+                                            ("aplica", 282), ("0.00", 514)]]),
+        ]
+
+    def test_el_relleno_de_cargos_objetados_no_es_un_movimiento(self):
+        from extractos.parser import parse_lines
+        cierre = [("Saldo", 55), ("a", 78), ("fecha", 84), ("de", 106), ("corte", 117), ("0.00", 519)]
+        st = parse_lines(self._lines(cierre), "Banca Mifel")
+        self.assertEqual(len(st.txns), 0)
+        self.assertTrue(any("no se encontró una lista de movimientos" in w for w in st.warnings))
