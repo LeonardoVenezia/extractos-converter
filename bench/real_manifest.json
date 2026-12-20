@@ -1177,6 +1177,20 @@
    "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00002372703%20AL%2031%20MAYO%202025.pdf",
    "movimientos": 3,
    "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Bansí cuenta 000113052 del consejo municipal del deporte, 08/2026",
+   "path": "/tmp/real/Bansi_000113052_2026-08.pdf",
+   "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/bansi/2026/ECCU_000113052_agosto_2026.pdf",
+   "movimientos": 10,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Bansí cuenta 000113052 del instituto municipal de la mujer, 07/2026",
+   "path": "/tmp/real/Bansi_000113052_2026-07.pdf",
+   "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2026/V-X-BANSI-Julio2026.pdf",
+   "movimientos": 21,
+   "prueba": "fila_por_fila"
   }
  ]
 }

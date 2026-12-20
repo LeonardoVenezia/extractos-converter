@@ -352,6 +352,16 @@ BANCOS = {
          "fuente": "https://www.teruel.es/wp-content/uploads/documentos/Caixabank-Semestre-2-2025.pdf",
          "fecha": "2026-12-19"},
     ],
+    "Bansí": [
+        {"archivo": "cuenta 000113052 del consejo municipal del deporte, 08/2026", "movimientos": 10,
+         "prueba": "verificado",
+         "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/bansi/2026/ECCU_000113052_agosto_2026.pdf",
+         "fecha": "2026-12-20"},
+        {"archivo": "misma cuenta del instituto municipal de la mujer, 07/2026", "movimientos": 21,
+         "prueba": "verificado",
+         "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2026/V-X-BANSI-Julio2026.pdf",
+         "fecha": "2026-12-20"},
+    ],
     "Sabadell": [
         {"archivo": "Sabadell México, cuenta 00002372703 del municipio de Tlajomulco, 05/2025", "movimientos": 3,
          "prueba": "verificado",
