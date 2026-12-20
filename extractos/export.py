@@ -31,7 +31,7 @@ def to_xlsx(st, path):
     for r in ws.iter_rows(min_row=2, min_col=1, max_col=1):
         r[0].number_format = "yyyy-mm-dd"
     ws2 = wb.create_sheet("Resumen")
-    for k, v in [("banco", st.bank), ("saldo inicial", st.opening), ("saldo final", st.closing),
+    for k, v in [("banco", st.bank), ("periodo", st.periodo), ("saldo inicial", st.opening), ("saldo final", st.closing),
                  ("movimientos", len(st.txns)), ("verificado contra saldos", st.verified),
                  ("prueba", st.proof_level),
                  ("perfil de layout", st.profile or ""),

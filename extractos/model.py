@@ -4,6 +4,9 @@ from decimal import Decimal
 from typing import List, Optional
 
 
+MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+         "noviembre", "diciembre")
+
 # Marcas que no le quitan la prueba a la fila: dicen de donde salio el signo, que la descripcion venia de la
 # linea de arriba, o que el saldo se probo en un renglon posterior. Cualquier marca que no este aca deja la fila
 # fuera del veredicto: una marca nueva no puede pasar como probada por olvido, tiene que sumarse a proposito.
@@ -76,6 +79,21 @@ class Statement:
                 and "por_total_seccion" in niveles:
             return "por_total_seccion"      # probado por el total de su seccion, nunca fila por fila
         return "sin_prueba"
+
+    @property
+    def periodo(self) -> str:
+        """Rango que cubren los movimientos, para el título de la página y el nombre del archivo: 'septiembre
+        2024' si cae en un mes, 'septiembre - octubre 2024' si cruza meses del mismo año, con los años si cruza
+        años. Sale de las fechas leídas de las filas; un extracto sin movimientos no tiene período."""
+        if not self.txns:
+            return ""
+        ds = sorted(t.date for t in self.txns)
+        a, b = ds[0], ds[-1]
+        if (a.year, a.month) == (b.year, b.month):
+            return f"{MESES[a.month - 1]} {a.year}"
+        if a.year == b.year:
+            return f"{MESES[a.month - 1]} - {MESES[b.month - 1]} {b.year}"
+        return f"{MESES[a.month - 1]} {a.year} - {MESES[b.month - 1]} {b.year}"
 
     def row_counts(self) -> dict:
         """Cuantas filas de cada nivel: verificadas fila por fila, con el signo tomado del saldo, sin prueba u

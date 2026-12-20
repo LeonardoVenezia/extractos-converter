@@ -33,6 +33,7 @@ class Web(unittest.TestCase):
     def test_csv_and_xlsx(self):
         r = post(self.url, self.pdf)
         self.assertEqual(r.status, 200); self.assertEqual(r.headers["X-Verificado"], "true")
+        self.assertIn("2026-10", r.headers["Content-Disposition"])      # el período queda en el nombre del archivo
         self.assertEqual(len(r.read().decode().strip().splitlines()), 13)
         r = post(self.url, self.pdf, "xlsx")
         self.assertEqual(r.read()[:2], b"PK")
@@ -105,6 +106,31 @@ class Web(unittest.TestCase):
         self.assertIn("Revisá el detalle antes de usarlo.", page)
         self.assertNotIn("revisá las filas marcadas", page)      # en este nivel no hay filas marcadas que revisar
         self.assertNotIn("Verificado fila por fila", page)
+
+    def test_el_nombre_del_archivo_lleva_banco_y_periodo(self):
+        from datetime import date
+        from decimal import Decimal as D
+        from extractos.model import Statement, Txn
+        st = Statement("Banco Credicoop", ",", None, None,
+                       [Txn(date(2024, 9, 2), "A", D("1")), Txn(date(2024, 9, 30), "B", D("1"))])
+        self.assertEqual(web._nombre_archivo(st, "csv"), "extracto-banco-credicoop-2024-09.csv")
+        self.assertEqual(web._nombre_archivo(st, "csv", "split"), "extracto-banco-credicoop-2024-09-split.csv")
+        cruza = Statement("Banco Credicoop", ",", None, None,
+                          [Txn(date(2024, 12, 30), "A", D("1")), Txn(date(2025, 1, 5), "B", D("1"))])
+        self.assertEqual(web._nombre_archivo(cruza, "ofx"),
+                         "extracto-banco-credicoop-2024-12_a_2025-01.ofx")
+        self.assertEqual(st.periodo, "septiembre 2024")
+        self.assertEqual(cruza.periodo, "diciembre 2024 - enero 2025")
+        self.assertEqual(Statement("X", ",", None, None, []).periodo, "")
+
+    def test_el_periodo_aparece_en_la_tarjeta(self):
+        from datetime import date
+        from decimal import Decimal as D
+        from extractos.model import Statement, Txn
+        st = Statement("Banco Credicoop", ",", D("0.00"), D("0.00"),
+                       [Txn(date(2024, 9, 2), "A", D("1"), D("1"))])
+        page = web._summary_page(st, "t", "extracto.csv", {})
+        self.assertIn("Banco Credicoop · septiembre 2024", page)
 
     def test_tres_estados_del_veredicto(self):
         from datetime import date

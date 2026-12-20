@@ -5,7 +5,9 @@ Limits (configurable by env): MAX_MB (default 10), MAX_PAGES (default 10), DAILY
 """
 import io
 import os
+import re
 import secrets
+import unicodedata
 import tempfile
 import threading
 import time
@@ -237,15 +239,38 @@ class Handler(BaseHTTPRequestHandler):
             out = os.path.join(d, "out.xlsx")
             to_xlsx(st, out)
             with open(out, "rb") as fh:
-                return ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "extracto.xlsx",
-                        fh.read())
+                return ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        _nombre_archivo(st, "xlsx"), fh.read())
         if fmt == "csvsplit":
-            return ("text/csv; charset=utf-8", "extracto_split.csv", to_csv_split(st).encode())
+            return ("text/csv; charset=utf-8", _nombre_archivo(st, "csv", "split"), to_csv_split(st).encode())
         if fmt == "ofx":
-            return ("application/x-ofx", "extracto.ofx", to_ofx(st).encode())
+            return ("application/x-ofx", _nombre_archivo(st, "ofx"), to_ofx(st).encode())
         if fmt == "qif":
-            return ("application/qif", "extracto.qif", to_qif(st).encode())
-        return ("text/csv; charset=utf-8", "extracto.csv", to_csv(st).encode())
+            return ("application/qif", _nombre_archivo(st, "qif"), to_qif(st).encode())
+        return ("text/csv; charset=utf-8", _nombre_archivo(st, "csv"), to_csv(st).encode())
+
+
+def _slug(txt: str) -> str:
+    """'Banco Credicoop' -> 'banco-credicoop'; sin acentos ni signos, para que el nombre del archivo viaje bien."""
+    plano = unicodedata.normalize("NFKD", txt or "").encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "-", plano).strip("-")
+
+
+def _nombre_archivo(st, ext: str, extra: str = "") -> str:
+    """'extracto-banco-credicoop-2024-09.csv'. El período va en el nombre porque es lo único que sobrevive
+    cuando la tarjeta ya no está: tres meses convertidos seguidos no pueden llamarse los tres extracto.csv."""
+    partes = ["extracto"]
+    banco = _slug(st.bank)
+    if banco and banco != "desconocido":
+        partes.append(banco)
+    if st.txns:
+        ds = sorted(t.date for t in st.txns)
+        a, b = ds[0], ds[-1]
+        partes.append(f"{a:%Y-%m}" if (a.year, a.month) == (b.year, b.month)
+                      else f"{a:%Y-%m}_a_{b:%Y-%m}")
+    if extra:
+        partes.append(extra)
+    return "-".join(partes) + "." + ext
 
 
 PRUEBA_TEXTO = {
@@ -299,7 +324,8 @@ def _summary_page(st, token, filename, note):
         detalle = "no todas las filas cerraron contra el saldo impreso"
     partes = [
         f"<p class=brand>Extractos bancarios</p>",
-        f"<h1>{len(st.txns)} movimientos<small>{_html.escape(st.bank)}</small></h1>",
+        f"<h1>{len(st.txns)} movimientos<small>{_html.escape(st.bank)}"
+        + (f" · {_html.escape(st.periodo)}" if st.periodo else "") + "</small></h1>",
         f"<p class='verdict {clase}'><span class=dot></span>{verdict}</p>",
         f"<p class=meta>{detalle}</p>",
         "<dl class=facts>",
