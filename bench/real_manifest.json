@@ -782,28 +782,28 @@
    "path": "/tmp/real/Banamex_4687744_2025-07.pdf",
    "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_julio_2025.pdf",
    "movimientos": 4,
-   "prueba": "sin_prueba"
+   "prueba": "fila_por_fila"
   },
   {
    "archivo": "Banamex cuenta de cheques 4687744, 08/2025",
    "path": "/tmp/real/Banamex_4687744_2025-08.pdf",
    "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_agosto_2025.pdf",
    "movimientos": 4,
-   "prueba": "sin_prueba"
+   "prueba": "fila_por_fila"
   },
   {
    "archivo": "Banamex cuenta de cheques 4687744, 09/2025",
    "path": "/tmp/real/Banamex_4687744_2025-09.pdf",
    "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_septiembre_2025.pdf",
    "movimientos": 4,
-   "prueba": "sin_prueba"
+   "prueba": "fila_por_fila"
   },
   {
    "archivo": "Banamex cuenta de cheques 4687744, 12/2025",
    "path": "/tmp/real/Banamex_4687744_2025-12.pdf",
    "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_diciembre_2025.pdf",
    "movimientos": 4,
-   "prueba": "sin_prueba"
+   "prueba": "fila_por_fila"
   },
   {
    "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 03/2024",

@@ -222,12 +222,22 @@ def _split_glued_date(words):
 
 
 def _doubled_core(t):
-    """'FFEECCHHAA' -> 'FECHA', '77..4433' -> '7.43'. None when the token is not printed twice over."""
+    """'FFEECCHHAA' -> 'FECHA', '77..4433' -> '7.43', 'EEEssstttaaadddooo' -> 'Estado' (Banamex lo imprime tres
+    veces). None cuando el token no es la misma palabra repetida dos, tres o cuatro veces."""
     core = t.strip(".,;:()")
-    if len(core) < 4 or len(core) % 2:
+    if len(core) < 4:
         return None
-    a, b = core[0::2], core[1::2]
-    return a if a == b else None
+    for k in (2, 3, 4):
+        if len(core) % k:
+            continue
+        partes = [core[i::k] for i in range(k)]      # el caracter se repite k veces, no el bloque
+        if len(set(partes)) != 1:
+            continue
+        base = partes[0]
+        if k > 2 and (len(base) < 3 or not re.search(r"[A-Za-z\u00c0-\u00ff]", base)):
+            continue                      # '0000000' o '121212' son referencias, no texto repetido
+        return base
+    return None
 
 
 def _collapse_doubled(words):
