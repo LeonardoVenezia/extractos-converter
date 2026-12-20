@@ -514,6 +514,7 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
     pairs = [tuple(map(int, m)) for m in re.findall(r"(?m)^\s*(\d{1,2})/(\d{1,2})(?:/\d{2,4})?\b", "\n".join(" ".join(w["text"] for w in ws) for _, ws in lines))]
     mdy = bool(pairs) and all(a <= 12 for a, b in pairs) and any(b > 12 for a, b in pairs)   # 12/31 can only be month-first
     sec_sign, grp, totals = 0, 0, {}
+    tgroup, tot_tabla = 0, {}          # tabla (encabezado aceptado) -> total impreso al pie de esa tabla
     day_only, last_day = False, 0
     if _whole_number_amounts(lines):                 # JPY/KRW/CLP style: no decimals anywhere
         lines = [(pno, [{**w, "text": as_decimal_amount(w["text"])} if INT_AMOUNT_RE.match(w["text"]) else w
@@ -608,6 +609,7 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
                         new[k] = v
             cols = new
             cols_kinds = len(kinds)
+            tgroup += 1
             head_block = True
             if "balance" in kinds:
                 closed = False          # a new table with its own balance column opens a new block
@@ -645,6 +647,15 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
             cur = None
             closed = not (prof and prof.get("closing_marker"))   # 'SALDO FINAL AL DIA' se repite: es checkpoint
             continue
+        # el total al pie de la tabla se captura antes de END_RE: 'TOTALES' cierra el bloque de movimientos y
+        # ademas es la suma contra la que se prueban las filas de esa tabla
+        if d is None and amounts and TOTAL_RE.match(norm(text)):
+            if sec_sign:
+                totals[grp] = parse_amount(amounts[-1]["text"], dec)
+            if tgroup:
+                tot_tabla[tgroup] = parse_amount(amounts[-1]["text"], dec)
+            cur = None
+            continue
         if END_RE.search(norm(text)) and d is None:
             cur = None
             in_head = False
@@ -654,10 +665,6 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
             continue
         if d is None and not amounts and len(kinds) < 2 and SEC_OUT_RE.search(norm(text)) and len(ws) <= 6:
             sec_sign, grp, cur = -1, grp + (0 if sec_sign == -1 and 'continu' in norm(text) else 1), None
-            continue
-        if d is None and sec_sign and amounts and TOTAL_RE.match(norm(text)):
-            totals[grp] = parse_amount(amounts[-1]["text"], dec)
-            cur = None
             continue
         if in_head and d is None:
             continue
@@ -680,7 +687,7 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
             if not am:
                 if not re.search(r"[A-Za-zÁÉÍÓÚÑÜáéíóúñü]{3}", desc):
                     continue                           # '1/1 0076132 7': a page marker, not a movement
-                cur = {"date": d, "desc": desc, "cells": {}, "page": pno, "pending": True, "raw": text, "noyear": noyear, "sec_sign": sec_sign, "grp": grp}
+                cur = {"date": d, "desc": desc, "cells": {}, "page": pno, "pending": True, "raw": text, "noyear": noyear, "sec_sign": sec_sign, "grp": grp, "tgroup": tgroup}
                 row_at[li] = cur
                 raw.append(cur)
                 continue
@@ -690,7 +697,7 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
                 v = parse_amount(cells["balance"], dec)
                 if (v < 0) != (marker < 0):
                     cells["balance"] = ("-" + cells["balance"].lstrip("-+")) if marker < 0 else cells["balance"].lstrip("-+")
-            cur = {"date": d, "desc": desc, "cells": cells, "page": pno, "raw": text, "noyear": noyear, "sec_sign": sec_sign, "grp": grp}
+            cur = {"date": d, "desc": desc, "cells": cells, "page": pno, "raw": text, "noyear": noyear, "sec_sign": sec_sign, "grp": grp, "tgroup": tgroup}
             if balance_only:                     # amount printed on the next line: keep the row open
                 cur["pending"] = True
             if prev_desc:
@@ -770,6 +777,20 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
             for t in rows:
                 t.flags.append("sin_prueba")
             warnings.append("sección sin total impreso que cuadre con la suma de sus filas" if g in totals else "sección sin total impreso: signos no verificables")
+    for g, total in tot_tabla.items():
+        filas = [t for t in txns if t.tgroup == g]
+        if len(filas) < 2 or any(t.balance is not None for t in filas):
+            continue                       # una sola fila no prueba nada por suma; con saldo propio manda el saldo
+        # solo se sube a las filas que hoy no tienen ninguna prueba: una fila ya probada por su saldo (o por el
+        # total de su seccion con signo de encabezado) no se rebaja a este nivel por sumar tambien su tabla.
+        if any(row_level(t.flags) != "sin_prueba" for t in filas):
+            continue
+        if sum(abs(t.amount) for t in filas) == abs(total):
+            for t in filas:
+                t.flags = [f for f in t.flags if f != "sin_prueba"]
+                t.flags.append("cubierto_por_total_seccion")
+        else:
+            warnings.append(f"la tabla {g} no suma su total impreso: sus filas quedan sin prueba")
     _card_signs(txns, all_text, cols, warnings)
     con_filas = [s for s in summaries if s["rows"]] or summaries
     opening, closing = con_filas[0]["opening"], con_filas[-1]["closing"]
@@ -803,6 +824,7 @@ def _prove_by_totals(txns, summaries, warnings):
     """
     d = {"level": "sin_prueba", "opening": None, "sum": None, "closing": None, "difference": None, "rows_sin_prueba": 0}
     niveles = [(t, row_level(t.flags)) for t in txns]
+    por_seccion = [t for t, n in niveles if n == "por_total_seccion"]
     unproven = [t for t, n in niveles if n == "sin_prueba"]
     signo = [t for t, n in niveles if n == "signo_del_saldo"]
     otras = [t for t, n in niveles if n == "otra"]
@@ -816,6 +838,14 @@ def _prove_by_totals(txns, summaries, warnings):
             # el extracto sin nivel: el nivel es del extracto, no de la mayoria de sus filas. Antes se miraba solo
             # la marca 'sin_prueba', asi que un extracto con 48 de 51 filas descuadradas salia 'fila_por_fila'.
             d["rows_descuadran"] = len(otras)
+            return d
+        if por_seccion and not otras and not sin_probar:
+            # probado por el total impreso de su tabla: demuestra que las filas suman lo que el banco imprime, no
+            # que cada fila sea la que el banco imprimio. Es un nivel propio y nunca se presenta como verificado.
+            d["level"] = "por_total_seccion"
+            d["rows_por_total_seccion"] = len(por_seccion)
+            warnings.append(f"{len(por_seccion)} de {len(txns)} movimientos se prueban por el total impreso de su "
+                            f"tabla, no por un saldo propio: el extracto no queda verificado fila por fila")
             return d
         if signo and not sin_probar:
             # El importe de esas filas se probo contra el saldo impreso (|saldo - saldo anterior| = importe), pero
@@ -1298,7 +1328,8 @@ def _reconcile_dir(raw, opening, dec):
             amt = Decimal(0)
         if amt is None:
             continue
-        txns.append(Txn(r["date"], re.sub(r"\s+", " ", CUT_RE.sub("", r["desc"])).strip(), amt, bal, r["page"], flags, raw=r.get("raw", ""), group=r.get("grp", 0)))
+        txns.append(Txn(r["date"], re.sub(r"\s+", " ", CUT_RE.sub("", r["desc"])).strip(), amt, bal, r["page"], flags,
+                        raw=r.get("raw", ""), group=r.get("grp", 0), tgroup=r.get("tgroup", 0)))
         prev = bal if bal is not None else (prev + amt if prev is not None else None)
     # rows without their own balance are proven by the next checkpoint that matches
     pending = []

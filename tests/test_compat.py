@@ -10,7 +10,8 @@ class Registro(unittest.TestCase):
             self.assertIn(fila["nivel"], compat.NIVELES)
             for e in fila["archivos"]:
                 self.assertIn(e["prueba"], compat.NIVELES, e)
-                self.assertIn(e["prueba"], ("verificado", "signo_del_saldo", "cuadra_por_total", "sin_movimientos"), e)
+                self.assertIn(e["prueba"], ("verificado", "signo_del_saldo", "por_total_seccion", "cuadra_por_total",
+                                           "sin_movimientos"), e)
 
     def test_cada_archivo_tiene_fuente_y_movimientos(self):
         for banco, evidencias in compat.BANCOS.items():
@@ -46,10 +47,13 @@ class Registro(unittest.TestCase):
     def test_banco_sin_perfil_ni_archivo_es_sin_evidencia(self):
         self.assertEqual(compat.nivel_banco("Banco Provincia"), "sin_evidencia")
 
-    def test_texto_muestra_los_cuatro_niveles(self):
+    def test_texto_muestra_los_niveles(self):
         t = compat.texto()
-        for nivel in ("verificado", "solo_perfil"):
+        for nivel in ("verificado", "solo_perfil", "por_total_seccion"):
             self.assertIn(nivel, t)
+
+    def test_cada_nivel_tiene_texto_y_orden(self):
+        self.assertEqual(set(compat.NIVELES), set(compat.ORDEN))   # un nivel nuevo no se puede olvidar del orden
 
 
 if __name__ == "__main__":

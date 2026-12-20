@@ -88,6 +88,21 @@ class Web(unittest.TestCase):
         self.assertIn("no cuadran con el saldo impreso", page)
         self.assertIn("/d/tok", page)
 
+    def test_resumen_dice_por_total_de_su_tabla(self):
+        from datetime import date
+        from decimal import Decimal as D
+        from extractos.model import Statement, Txn
+        st = Statement("Banco X", ",", None, None,
+                       [Txn(date(2026, 9, 2), "VALERI", D("1437344.13"), None, flags=["cubierto_por_total_seccion"]),
+                        Txn(date(2026, 9, 11), "GALLO", D("1367058.18"), None, flags=["cubierto_por_total_seccion"])],
+                       warnings=["2 de 2 movimientos se prueban por el total impreso de su tabla"],
+                       proof={"level": "por_total_seccion"})
+        page = web._summary_page(st, "tok", "extracto.csv", {})
+        self.assertIn("Sin verificar", page)
+        self.assertIn("por total de su tabla", page)
+        self.assertIn("2 de 2 filas", page)
+        self.assertNotIn("Verificado fila por fila", page)
+
     def test_rejects_non_pdf(self):
         self.assertEqual(post(self.url, b"hola").code, 400)
     def test_page_limit(self):

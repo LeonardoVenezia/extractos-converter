@@ -24,6 +24,8 @@ def row_level(flags) -> str:
     fl = list(flags)
     if any(f.startswith("balance_mismatch") or f in SIN_PRUEBA_FUERTE for f in fl):
         return "otra"
+    if "cubierto_por_total_seccion" in fl:
+        return "por_total_seccion"      # suma exacta contra el total impreso de su tabla, no contra un saldo propio
     if any(f == "sin_prueba" or f.startswith("sin_prueba") for f in fl):
         return "sin_prueba"
     if "signo_del_saldo" in fl:
@@ -44,6 +46,7 @@ class Txn:
     section: int = 0
     currency: Optional[str] = None
     group: int = 0                  # heading group (deposits / withdrawals) for sign-by-section statements
+    tgroup: int = 0                 # tabla (encabezado aceptado) a la que pertenece la fila, para probar por total
     raw: str = ""                   # visible text of the source line(s), for repair/audit
 
 
@@ -66,12 +69,18 @@ class Statement:
         inicial y final impresos, pero hay filas sin saldo propio) o 'sin_prueba'."""
         if self.proof.get("level"):
             return self.proof["level"]
-        return "fila_por_fila" if self.verified else "sin_prueba"
+        if self.verified:
+            return "fila_por_fila"
+        niveles = [row_level(t.flags) for t in self.txns]
+        if niveles and all(n in ("verificada", "por_total_seccion") for n in niveles) \
+                and "por_total_seccion" in niveles:
+            return "por_total_seccion"      # probado por el total de su seccion, nunca fila por fila
+        return "sin_prueba"
 
     def row_counts(self) -> dict:
         """Cuantas filas de cada nivel: verificadas fila por fila, con el signo tomado del saldo, sin prueba u
         otras (no cuadran, importe o saldo ilegible, marca desconocida)."""
-        c = {"verificadas": 0, "signo_del_saldo": 0, "sin_prueba": 0, "otras": 0}
+        c = {"verificadas": 0, "por_total_seccion": 0, "signo_del_saldo": 0, "sin_prueba": 0, "otras": 0}
         for t in self.txns:
             nivel = row_level(t.flags)
             c["verificadas" if nivel == "verificada" else nivel.replace("otra", "otras")] += 1

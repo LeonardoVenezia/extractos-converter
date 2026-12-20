@@ -271,6 +271,30 @@ class Sections(unittest.TestCase):
         self.assertFalse(st.verified)
 
 
+class TablaConTotal(unittest.TestCase):
+    """Filas sin saldo propio que suman el total impreso de su tabla: nivel propio, nunca fila por fila."""
+    def _run(self, **kw):
+        d = tempfile.mkdtemp(); p = os.path.join(d, "a.pdf"); F.tabla_con_total_statement(p, **kw)
+        return parse_pdf(p)
+    def test_las_filas_que_suman_el_total_de_su_tabla_tienen_nivel_propio(self):
+        st = self._run()
+        self.assertEqual(st.proof_level, "por_total_seccion")
+        self.assertFalse(st.verified)                       # por total no es fila por fila, aunque sume perfecto
+        self.assertEqual(st.row_counts()["por_total_seccion"], 4)
+        self.assertEqual([str(t.amount) for t in st.txns],
+                         ["1437344.13", "1367058.18", "3200000.00", "73384.13"])
+        self.assertTrue(any("no queda verificado fila por fila" in w for w in st.warnings))
+    def test_la_suma_se_toma_del_total_impreso_no_al_reves(self):
+        # con el total cambiado en un centavo las filas no se prueban: no hay saldo ni otro total que las sostenga
+        st = self._run(total="6.077.786,45")
+        self.assertEqual(st.proof_level, "sin_prueba")
+        self.assertTrue(all("cubierto_por_total_seccion" not in t.flags for t in st.txns))
+        self.assertTrue(any("no suma su total impreso" in w for w in st.warnings))
+    def test_una_sola_fila_no_se_prueba_por_el_total(self):
+        st = self._run(filas=[("02/09/24", "VALERI N Y BERTINO", "1.437.344,13")], total="1.437.344,13")
+        self.assertEqual(st.proof_level, "sin_prueba")     # una fila siempre "suma" su total: no prueba nada
+
+
 class Footers(unittest.TestCase):
     def _run(self, **kw):
         d = tempfile.mkdtemp(); p = os.path.join(d, "a.pdf"); truth, opening = F.footer_statement(p, **kw)

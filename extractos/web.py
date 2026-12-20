@@ -250,6 +250,7 @@ PRUEBA_TEXTO = {
     "fila_por_fila": "fila por fila",
     "signo_del_saldo": "signo del saldo",
     "por_total_extracto": "por total del extracto",
+    "por_total_seccion": "por total de su tabla",
     "sin_prueba": "sin prueba",
 }
 
@@ -279,6 +280,9 @@ def _summary_page(st, token, filename, note):
     elif nivel == "signo_del_saldo":
         detalle = ("los importes cierran contra el saldo, pero el banco no imprime el signo: "
                    "sale de la dirección en que se movió el saldo")
+    elif nivel == "por_total_seccion":
+        detalle = ("cada fila suma contra el total impreso de su tabla, pero no contra un saldo propio: "
+                   f"{c['por_total_seccion']} de {len(st.txns)} filas")
     elif nivel == "por_total_extracto":
         detalle = ("cuadra el total del extracto, pero hay filas sin saldo propio: "
                    f"{marcadas or len(st.txns)} para revisar")
@@ -294,8 +298,9 @@ def _summary_page(st, token, filename, note):
     ]
     if nivel != "fila_por_fila":
         partes.append(f"<dt>Nivel</dt><dd>{PRUEBA_TEXTO.get(nivel, nivel)}</dd>")
-    if c["signo_del_saldo"] or c["sin_prueba"] or c["otras"]:
+    if c["signo_del_saldo"] or c["sin_prueba"] or c["otras"] or c["por_total_seccion"]:
         partes.append(f"<dt>Filas</dt><dd>{c['verificadas']} fila por fila"
+                      + (f" · {c['por_total_seccion']} por el total de su tabla" if c["por_total_seccion"] else "")
                       + (f" · {c['signo_del_saldo']} con el signo del saldo" if c["signo_del_saldo"] else "")
                       + (f" · {c['sin_prueba']} sin prueba" if c["sin_prueba"] else "")
                       + (f" · {c['otras']} con problemas" if c["otras"] else "") + "</dd>")

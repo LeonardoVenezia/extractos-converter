@@ -722,3 +722,29 @@ def profile_statement(path, profile):
             y -= 14
     c.save()
     return truth, opening
+
+
+def tabla_con_total_statement(path, total="6.077.786,44", filas=None):
+    """Inventado: una tabla sin saldo por fila (detalle de transferencias recibidas) con su propio encabezado y
+    el total de la tabla impreso al pie. Ninguna fila trae saldo propio: lo unico que las prueba es la suma."""
+    filas = filas if filas is not None else [
+        ("02/09/24", "VALERI N Y BERTINO", "1.437.344,13"),
+        ("11/09/24", "GALLO ALEJANDRO FA", "1.367.058,18"),
+        ("16/09/24", "GRUPO AUSTRAL CHUB", "3.200.000,00"),
+        ("17/09/24", "GRUPO AUSTRAL CHUB", "73.384,13"),
+    ]
+    c = canvas.Canvas(path, pagesize=A4)
+    W, H = A4
+    c.setFont("Helvetica-Bold", 12); c.drawString(40, H - 40, "BANCO DE FANTASIA")
+    y = H - 80
+    c.setFont("Helvetica-Bold", 9)
+    c.drawString(40, y, "DETALLE DE TRANSFERENCIAS RECIBIDAS")
+    y -= 14
+    c.drawString(40, y, "FECHA"); c.drawString(110, y, "ORIGINANTE")
+    c.drawRightString(430, y, "DEBITO"); c.drawRightString(530, y, "CREDITO")
+    y -= 14
+    c.setFont("Helvetica", 9)
+    for d, desc, a in filas:
+        c.drawString(40, y, d); c.drawString(110, y, desc); c.drawRightString(530, y, a); y -= 13
+    c.drawString(40, y, "TOTALES"); c.drawRightString(530, y, total)
+    c.save()
