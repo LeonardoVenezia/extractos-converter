@@ -40,6 +40,14 @@ class Deteccion(unittest.TestCase):
     def test_banco_monex(self):
         self.assertEqual(detect_bank("FIDEICOMISO F/3087 BANCO MONEX, S.A INSTITUCION DE BANCA MULTIPLE"), "Banco Monex")
 
+    def test_banco_actinver_gana_sobre_el_monex_del_detalle(self):
+        # el estado de cuenta de Actinver imprime su nombre en la cabecera y nombra a Banco Monex recien en el
+        # detalle de una transferencia: gana el que aparece primero, que es el emisor
+        texto = ("Banco Actinver, S.A. Institución de Banca Múltiple\n"
+                 "Cuenta Clabe: 133180000074761531\n"
+                 "Emisor: BMONEX, Ordenante: FIDEICOMISO F/3087\nBANCO MONEX, S.A INST")
+        self.assertEqual(detect_bank(texto), "Banco Actinver")
+
     def test_banca_mifel(self):
         self.assertEqual(detect_bank("Banca Mifel, S.A., Institución de Banca Múltiple, Grupo Financiero Mifel"),
                          "Banca Mifel")
