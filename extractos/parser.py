@@ -161,6 +161,13 @@ def _merge_number_parts(words):
                 res.append({**w, "text": tight, "x1": n["x1"]})
                 i += 2
                 continue
+            # '1,134,836' '.25': el OCR corta el importe justo antes de los decimales. Se vuelven a pegar para
+            # que '.25' no se lea como un importe suelto (que ademas le ganaba la columna al saldo de verdad).
+            if gap <= 6.0 and re.fullmatch(r"[.,]\d{2}[-+]?", n["text"]) and w["text"][-1:].isdigit() \
+                    and looks_like_amount(w["text"] + n["text"]):
+                res.append({**w, "text": w["text"] + n["text"], "x1": n["x1"]})
+                i += 2
+                continue
         res.append(w)
         i += 1
     return res

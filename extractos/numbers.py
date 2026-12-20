@@ -7,7 +7,8 @@ from decimal import Decimal, InvalidOperation
 _SUFFIX = r"(?:\s?(?:CR|DB|C|D))?"
 AMOUNT_RE = re.compile(
     r"^\(?[-+]?(?:U\$S|US?\$|\$|€|S/)?[-+]?\d{1,3}(?:[.,' ]\d{3})*[.,]\d{2}[-+]?\)?" + _SUFFIX + r"$"
-    r"|^\(?[-+]?(?:U\$S|US?\$|\$|€|S/|¥|￥)?[-+]?\d+[.,]\d{2}[-+]?\)?" + _SUFFIX + r"$",
+    r"|^\(?[-+]?(?:U\$S|US?\$|\$|€|S/|¥|￥)?[-+]?\d+[.,]\d{2}[-+]?\)?" + _SUFFIX + r"$"
+    r"|^\(?[-+]?(?:U\$S|US?\$|\$|€|S/|¥|￥)?[-+]?[.,]\d{2}[-+]?\)?" + _SUFFIX + r"$",   # '.75' (Banco Azteca)
     re.I,
 )
 _DEC_TAIL = re.compile(r"([.,])\d{2}\)?[-+]?" + _SUFFIX + r"$", re.I)

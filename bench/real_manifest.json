@@ -804,6 +804,76 @@
    "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_diciembre_2025.pdf",
    "movimientos": 4,
    "prueba": "sin_prueba"
+  },
+  {
+   "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 03/2024",
+   "path": "/tmp/real/Azteca_01720133526108_Marzo2024.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Marzo2024.pdf",
+   "movimientos": 58,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 04/2024",
+   "path": "/tmp/real/Azteca_01720133526108_Abril2024.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-30Abril2024.pdf",
+   "movimientos": 39,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 05/2024",
+   "path": "/tmp/real/Azteca_01720133526108_Mayo2024.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Mayo2024.pdf",
+   "movimientos": 51,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 07/2024",
+   "path": "/tmp/real/Azteca_01720133526108_Julio2024.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Julio2024.pdf",
+   "movimientos": 32,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 08/2024",
+   "path": "/tmp/real/Azteca_01720133526108_Agosto2024.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Agosto2024.pdf",
+   "movimientos": 11,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 09/2024",
+   "path": "/tmp/real/Azteca_01720133526108_Septiembre2024.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-30Septiembre2024.pdf",
+   "movimientos": 7,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 10/2024",
+   "path": "/tmp/real/Azteca_01720133526108_Octubre2024.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Octubre2024.pdf",
+   "movimientos": 10,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 12/2024",
+   "path": "/tmp/real/Azteca_01720133526108_Diciembre2024.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Diciembre2024.pdf",
+   "movimientos": 27,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 01/2025",
+   "path": "/tmp/real/Azteca_01720133526108_Enero2025.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Enero2025.pdf",
+   "movimientos": 267,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 11/2025",
+   "path": "/tmp/real/Azteca_01720133526108_Noviembre2025.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-30Noviembre2025.pdf",
+   "movimientos": 39,
+   "prueba": "fila_por_fila"
   }
  ]
 }
