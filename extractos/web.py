@@ -314,8 +314,23 @@ def _summary_page(st, token, filename, note):
                       "inicial: sale de restarle al primer saldo el primer movimiento.</p>")
     partes.append(f"<a class='btn{'' if ok else ' sec'}' href='/d/{token}'>"
                   f"Descargar {_html.escape(filename)}</a>")
-    partes.append("<p class=hint>" + ("El enlace se usa una sola vez y vence en 5 minutos." if ok else
-                  "Sin verificar: revisá las filas marcadas antes de usarlo.") + "</p>")
+    # el pie dice qué falta probar en este extracto, no una frase genérica: en los niveles por total no hay
+    # "filas marcadas" que revisar, lo que falta es la prueba contra un saldo propio.
+    if ok:
+        pie = "El enlace se usa una sola vez y vence en 5 minutos."
+    elif nivel == "por_total_seccion":
+        pie = (f"Sin verificar: {c['por_total_seccion']} de {len(st.txns)} filas se probaron solo por el total "
+               f"impreso de su tabla, no contra un saldo propio.")
+    elif nivel == "signo_del_saldo":
+        pie = (f"Sin verificar: {c['signo_del_saldo']} de {len(st.txns)} filas tienen el importe probado contra el "
+               f"saldo, pero el signo sale de la dirección en que se movió el saldo.")
+    elif nivel == "por_total_extracto":
+        pie = "Sin verificar: el extracto cuadra contra el saldo inicial y final impresos, no fila por fila."
+    elif marcadas:
+        pie = "Sin verificar: revisá las filas marcadas antes de usarlo."
+    else:
+        pie = "Sin verificar: revisá el extracto antes de usarlo."
+    partes.append(f"<p class=hint>{pie}</p>")
     if st.warnings:
         n = len(st.warnings)
         partes.append(f"<details><summary>{n} advertencia{'s' if n != 1 else ''}</summary><ul>"

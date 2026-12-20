@@ -101,6 +101,8 @@ class Web(unittest.TestCase):
         self.assertIn("Sin verificar", page)
         self.assertIn("por total de su tabla", page)
         self.assertIn("2 de 2 filas", page)
+        self.assertIn("2 de 2 filas se probaron solo por el total impreso de su tabla", page)
+        self.assertNotIn("revisá las filas marcadas", page)      # en este nivel no hay filas marcadas que revisar
         self.assertNotIn("Verificado fila por fila", page)
 
     def test_rejects_non_pdf(self):
