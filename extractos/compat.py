@@ -74,6 +74,9 @@ BANCOS = {
         {"archivo": "cuenta corriente comercial 05/2025", "movimientos": 24, "prueba": "por_total_seccion",
          "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-30714678619-Credicoop-1911000305423-20250501-20250531.pdf",
          "fecha": "2026-12-20"},
+        {"archivo": "cuenta corriente comercial 01/2024", "movimientos": 32, "prueba": "por_total_seccion",
+         "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20240101-20240131.pdf",
+         "fecha": "2026-12-20"},
     ],
     "BBVA (AR)": [
         {"archivo": "Resumen Pymes y Negocios, cuenta corriente 01/2024", "movimientos": 54, "prueba": "verificado",

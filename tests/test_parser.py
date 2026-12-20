@@ -292,7 +292,21 @@ class TablaConTotal(unittest.TestCase):
         self.assertTrue(any("no suma su total impreso" in w for w in st.warnings))
     def test_una_sola_fila_no_se_prueba_por_el_total(self):
         st = self._run(filas=[("02/09/24", "VALERI N Y BERTINO", "1.437.344,13")], total="1.437.344,13")
-        self.assertEqual(st.proof_level, "sin_prueba")     # una fila siempre "suma" su total: no prueba nada
+        self.assertEqual(st.proof_level, "sin_prueba")     # el total repite el importe de la fila: no prueba asociación
+        self.assertTrue(any("tabla de una sola fila" in w for w in st.warnings), st.warnings)
+
+
+class HoraEnElDetalle(unittest.TestCase):
+    """'19/ENE 09:15 Red:CREDICOOP Term:832151' es el detalle del movimiento de arriba, no un movimiento sin importe."""
+    def _run(self):
+        d = tempfile.mkdtemp(); p = os.path.join(d, "a.pdf"); truth, opening = F.hora_detalle_statement(p)
+        return parse_pdf(p), truth
+    def test_la_hora_del_detalle_no_es_un_movimiento_nuevo(self):
+        st, truth = self._run()
+        self.assertEqual(len(st.txns), len(truth))            # sin la fila fantasma de importe 0,00
+        self.assertEqual([t.amount for t in st.txns], [amt for _, amt, _ in truth])
+        self.assertTrue(st.txns[0].description.endswith("Term:832151"), st.txns[0].description)
+        self.assertTrue(st.verified, st.warnings)
 
 
 class Footers(unittest.TestCase):

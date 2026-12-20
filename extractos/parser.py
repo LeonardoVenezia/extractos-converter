@@ -35,6 +35,7 @@ KIND_WORDS["desc"] |= {"description", "details", "particulars", "narrative", "li
                        "omschrijving", "verwendungszweck", "descrizione", "historico", "histórico"}
 KIND_WORDS["amount"] |= {"bedrag", "montant", "betrag", "金額", "取引金額", "valor"}
 VALUE_DATE_RE = re.compile(r"^(?:f\.?|fecha|date|data)$", re.I)     # 'fecha valor' is a date column, not an amount
+HORA_RE = re.compile(r"\d{1,2}:\d{2}(?::\d{2})?")
 KIND_WORDS["balance"] |= {"差引残高", "残高"}
 KIND_WORDS["debit"] |= {"お支払金額", "出金", "お引出し", "opname", "af"}
 KIND_WORDS["credit"] |= {"お預り金額", "入金", "お預入れ", "bij", "bijschrijving"}
@@ -407,6 +408,12 @@ def _first_date(words, year, mdy=False):
     if re.fullmatch(r"[A-Za-z\u00c0-\u00ff]{3,10}\d{1,2}", words[0]["text"].strip(".")) \
             and not any(looks_like_amount(w["text"]) for w in words):
         return None, 0                     # 'FEB07 15:41 PRAC 4201': a reference glued to a month, not a row date
+    # '19/ENE 09:15 Red:CREDICOOP Term:832151': la fecha viene con la hora y el renglon no trae ningun importe, asi
+    # que es el detalle del movimiento anterior (canal y terminal de la operacion), no un movimiento nuevo sin
+    # importe. Un movimiento de verdad imprime su importe, aunque el banco tambien imprima la hora.
+    if len(words) > 1 and HORA_RE.fullmatch(words[1]["text"].strip(".")) \
+            and not any(looks_like_amount(w["text"]) for w in words):
+        return None, 0
     d = parse_date(words[0]["text"], year, mdy)
     if d and not looks_like_amount(words[0]["text"]):
         return d, 1
@@ -779,8 +786,12 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
             warnings.append("sección sin total impreso que cuadre con la suma de sus filas" if g in totals else "sección sin total impreso: signos no verificables")
     for g, total in tot_tabla.items():
         filas = [t for t in txns if t.tgroup == g]
+        if len(filas) == 1 and filas[0].balance is None and row_level(filas[0].flags) == "sin_prueba":
+            warnings.append("la tabla de una sola fila imprime su total, pero ese total repite el importe de la fila: "
+                            "confirma el importe, no la asociación entre renglón e importe, así que no se prueba por total")
+            continue
         if len(filas) < 2 or any(t.balance is not None for t in filas):
-            continue                       # una sola fila no prueba nada por suma; con saldo propio manda el saldo
+            continue                       # con saldo propio manda el saldo
         # solo se sube a las filas que hoy no tienen ninguna prueba: una fila ya probada por su saldo (o por el
         # total de su seccion con signo de encabezado) no se rebaja a este nivel por sumar tambien su tabla.
         if any(row_level(t.flags) != "sin_prueba" for t in filas):

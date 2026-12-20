@@ -748,3 +748,22 @@ def tabla_con_total_statement(path, total="6.077.786,44", filas=None):
         c.drawString(40, y, d); c.drawString(110, y, desc); c.drawRightString(530, y, a); y -= 13
     c.drawString(40, y, "TOTALES"); c.drawRightString(530, y, total)
     c.save()
+
+
+def hora_detalle_statement(path):
+    """Inventado: la fila de un deposito y, debajo, su detalle con la hora de la operacion ('19/ENE 09:15 ...'),
+    sin importe propio. Es el detalle del movimiento de arriba, no un movimiento nuevo sin importe."""
+    dec = ","
+    bal = D("1000.00"); opening = bal
+    moves = [(-100.00, "DEPOSITO INMEDIATO EN CTA. DE TERCEROS", "19/ENE 09:15 Red:CREDICOOP Term:832151"),
+             (-50.00, "COMISION POR TRANSFERENCIA", None),
+             (-25.00, "I.V.A. - DEBITO FISCAL 21%", None)]
+    rows, truth = [], []
+    for i, (m, desc, extra) in enumerate(moves):
+        m = D(str(m)); bal += m
+        d = f"{19 + i:02d}/01/24"
+        rows.append((d, desc, [fmt(m, dec), "", fmt(bal, dec)], extra))
+        truth.append((d, m, bal))
+    make(path, "Banco Credicoop - sintetico", ["Fecha", "Descripcion", "Debito", "Credito", "Saldo"], rows,
+         [40, 110, 380, 450, 530], [0, 0, 1, 1, 1], dec, fmt(opening, dec), "SALDO ANTERIOR")
+    return truth, opening
