@@ -94,6 +94,13 @@ def _merge_currency(words):
     res, i = [], 0
     while i < len(words):
         w = words[i]
+        pegado = re.fullmatch(r"([A-Za-zÁÉÍÓÚÑÜáéíóúñü]{1,12})((?:US\$|U\$S|\$|€|S/)\d[\d.,]*[-+]?)", w["text"])
+        if pegado:                                  # 'de$34,732,400.28': la etiqueta pegada a su importe
+            corte = w["x0"] + 4.0 * len(pegado.group(1))
+            res.append({**w, "text": pegado.group(1), "x1": corte})
+            res.append({**w, "text": pegado.group(2), "x0": corte})
+            i += 1
+            continue
         if re.fullmatch(r"[-+(]?(?:\$|US\$|U\$S|€|S/)", w["text"]) and i + 1 < len(words):
             n = words[i + 1]
             res.append({**n, "text": w["text"] + n["text"], "x0": w["x0"]})
@@ -357,6 +364,25 @@ def _not_pct(ws, amounts):
     return keep or amounts
 
 
+def _amount_after_label(ws, amounts, rx):
+    """El importe del saldo inicial. Si el renglon sigue con otra etiqueta ('Saldo inicial de $34.732.400,28 Otros
+    cargos $21.182.751,47') el saldo inicial es el que sigue a su etiqueta, no el ultimo del renglon; si los
+    importes van seguidos son columnas de la misma tabla y manda el de mas a la derecha ('Saldo inicial 0.00 988.40')."""
+    letras = re.compile(r"[A-Za-zÁÉÍÓÚÑÜáéíóúñü]{3}")
+    for k in range(1, len(ws) + 1):
+        if rx.search(norm(" ".join(w["text"] for w in ws[:k]))):
+            x = ws[k - 1]["x1"]
+            derecha = [a for a in amounts if a["x0"] >= x - 6]
+            if len(derecha) == 1:
+                return derecha[0]
+            if len(derecha) > 1:
+                entre = [w for w in ws if derecha[0]["x1"] <= w["x0"] < derecha[1]["x0"] and letras.search(w["text"])]
+                if entre:
+                    return derecha[0]
+            break
+    return amounts[-1]
+
+
 def _first_date(words, year, mdy=False):
     """Returns (date, n_words_consumed) if the line starts with a date ('31/10/26' or '31 oct')."""
     if not words:
@@ -576,7 +602,7 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
             if len(raw) > sec_start:                     # a new account/currency block starts: close the previous one
                 sections.append({"opening": opening, "closing": closing, "raw": raw[sec_start:], "ccy": sec_ccy})
                 sec_start, closing = len(raw), None
-            opening = _amt_or_none([amounts[0 if len(amounts) > 1 and CLOSING_RE.search(norm(text)) else -1]], dec)
+            opening = _amt_or_none([_amount_after_label(ws, amounts, open_re)], dec)
             if len(amounts) > 1 and CLOSING_RE.search(norm(text)):
                 closing = _amt_or_none(amounts[-1:], dec)      # 'Saldo inicial X Saldo final Y' on one line
             sec_ccy = ccy

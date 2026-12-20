@@ -650,3 +650,32 @@ class MesSinMovimientos(unittest.TestCase):
         st = parse_lines(self._lines(cierre), "Banca Mifel")
         self.assertEqual(len(st.txns), 0)
         self.assertTrue(any("no se encontró una lista de movimientos" in w for w in st.warnings))
+
+
+class SaldoInicial(unittest.TestCase):
+    """El saldo inicial es el importe de su etiqueta, no siempre el último del renglón."""
+
+    @staticmethod
+    def _w(text, x0):
+        return {"text": text, "x0": x0, "x1": x0 + 6.0 * len(text), "top": 100.0}
+
+    def _lines(self, fila):
+        return [
+            (1, [self._w(t, x) for t, x in fila]),
+            (1, [self._w(t, x) for t, x in [("Fecha", 40), ("Descripción", 150), ("Depósito", 400),
+                                            ("Retiro", 480), ("Saldo", 560)]]),
+            (1, [self._w(t, x) for t, x in [("01/08/2025", 40), ("PAGO", 150), ("1,000.00", 420), ("9,000.00", 560)]]),
+        ]
+
+    def test_importe_pegado_a_la_etiqueta(self):
+        from extractos.parser import parse_lines
+        fila = [("Saldo", 40), ("inicial", 70), ("de$34,732,400.28", 120), ("Otros", 468),
+                ("cargos", 489), ("$21,182,751.47", 515)]
+        st = parse_lines(self._lines(fila), "Banco Santander")
+        self.assertEqual(st.opening, D("34732400.28"))
+
+    def test_importes_seguidos_son_columnas_y_manda_el_ultimo(self):
+        from extractos.parser import parse_lines
+        fila = [("Saldo", 467), ("inicial:", 487), ("0.00", 595), ("988.40", 665), ("988.40", 742)]
+        st = parse_lines(self._lines(fila), "Banco Monex")
+        self.assertEqual(st.opening, D("988.40"))
