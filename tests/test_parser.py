@@ -716,3 +716,19 @@ class ResumenDeDosCuentas(unittest.TestCase):
         st = parse_lines(self._lines("99.999,00", cierre_cuenta1="98.000,00"), "Banco Santander")
         self.assertNotEqual(st.proof_level, "fila_por_fila")
         self.assertTrue(any("saldo final impreso" in w and "distinto del último saldo" in w for w in st.warnings), st.warnings)
+
+
+class FechaPegadaAReferencia(unittest.TestCase):
+    """'07-FEB-25002601002502070000643528': la fecha pegada a una referencia numérica no se leía y la fila se
+    perdía (Banorte 02 y 03/2025 mostraban dos de sus tres movimientos y el saldo no cerraba)."""
+
+    def test_parte_la_fecha_cuando_atras_vienen_digitos(self):
+        from extractos.parser import _split_glued_date
+        ws = [{"text": "07-FEB-25002601002502070000643528", "x0": 40, "x1": 240, "top": 100.0}]
+        self.assertEqual([w["text"] for w in _split_glued_date(ws)],
+                         ["07-FEB-25", "002601002502070000643528"])
+
+    def test_no_parte_una_fecha_pegada_a_un_importe(self):
+        from extractos.parser import _split_glued_date
+        ws = [{"text": "07-FEB-25755,377.00", "x0": 40, "x1": 200, "top": 100.0}]
+        self.assertEqual([w["text"] for w in _split_glued_date(ws)], ["07-FEB-25755,377.00"])

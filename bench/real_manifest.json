@@ -587,6 +587,223 @@
    "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/11.NOV/65506256045.pdf",
    "movimientos": 1,
    "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 01/2025",
+   "path": "/tmp/real/Banorte_215207308_2025-01.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/01.ENE/215207308_20250131.PDF",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 02/2025",
+   "path": "/tmp/real/Banorte_215207308_2025-02.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/02.FEB/215207308_20250228.PDF",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 03/2025",
+   "path": "/tmp/real/Banorte_215207308_2025-03.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/03.MAR/215207308_20250331.PDF",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 04/2025",
+   "path": "/tmp/real/Banorte_215207308_2025-04.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/04.ABR/215207308_20250430.PDF",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 05/2025",
+   "path": "/tmp/real/Banorte_215207308_2025-05.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/05.MAY/215207308_20250531.PDF",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 06/2025",
+   "path": "/tmp/real/Banorte_215207308_2025-06.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/06.JUN/215207308_20250630.PDF",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 08/2025",
+   "path": "/tmp/real/Banorte_215207308_2025-08.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/08.AGO/215207308_20250831.PDF",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 09/2025",
+   "path": "/tmp/real/Banorte_215207308_2025-09.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/09.SEP/215207308_20250930.PDF",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 10/2025",
+   "path": "/tmp/real/Banorte_215207308_2025-10.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/10.OCT/215207308_20251031.PDF",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 11/2025",
+   "path": "/tmp/real/Banorte_215207308_2025-11.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/11.NOV/215207308_20251130.PDF",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 12/2025",
+   "path": "/tmp/real/Banorte_215207308_2025-12.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/12.DIC/215207308_20251231.PDF",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 01/2025",
+   "path": "/tmp/real/Banorte_633443586_2025-01.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/01.ENE/633443586_20250131.PDF",
+   "movimientos": 2,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 02/2025",
+   "path": "/tmp/real/Banorte_633443586_2025-02.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/02.FEB/633443586_20250228.PDF",
+   "movimientos": 3,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 03/2025",
+   "path": "/tmp/real/Banorte_633443586_2025-03.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/03.MAR/633443586_20250331.PDF",
+   "movimientos": 3,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 04/2025",
+   "path": "/tmp/real/Banorte_633443586_2025-04.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/04.ABR/633443586_20250430.PDF",
+   "movimientos": 5,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 06/2025",
+   "path": "/tmp/real/Banorte_633443586_2025-06.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/06.JUN/633443586_20250630.PDF",
+   "movimientos": 12,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 07/2025",
+   "path": "/tmp/real/Banorte_633443586_2025-07.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/07.JUL/633443586_20250731.PDF",
+   "movimientos": 5,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 08/2025",
+   "path": "/tmp/real/Banorte_633443586_2025-08.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/08.AGO/633443586_20250831.PDF",
+   "movimientos": 6,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 09/2025",
+   "path": "/tmp/real/Banorte_633443586_2025-09.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/09.SEP/633443586_20250930.PDF",
+   "movimientos": 3,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 10/2025",
+   "path": "/tmp/real/Banorte_633443586_2025-10.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/10.OCT/633443586_20251031.PDF",
+   "movimientos": 3,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 11/2025",
+   "path": "/tmp/real/Banorte_633443586_2025-11.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/11.NOV/633443586_20251130.PDF",
+   "movimientos": 12,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 12/2025",
+   "path": "/tmp/real/Banorte_633443586_2025-12.pdf",
+   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/12.DIC/633443586_20251231.PDF",
+   "movimientos": 9,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banamex cuenta de cheques 4687744, 02/2025",
+   "path": "/tmp/real/Banamex_4687744_2025-02.pdf",
+   "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_febrero_2025.pdf",
+   "movimientos": 4,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banamex cuenta de cheques 4687744, 03/2025",
+   "path": "/tmp/real/Banamex_4687744_2025-03.pdf",
+   "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_marzo_2025.pdf",
+   "movimientos": 5,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banamex cuenta de cheques 4687744, 04/2025",
+   "path": "/tmp/real/Banamex_4687744_2025-04.pdf",
+   "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_abril_2025.pdf",
+   "movimientos": 3,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banamex cuenta de cheques 4687744, 05/2025",
+   "path": "/tmp/real/Banamex_4687744_2025-05.pdf",
+   "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_mayo_2025.pdf",
+   "movimientos": 4,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banamex cuenta de cheques 4687744, 06/2025",
+   "path": "/tmp/real/Banamex_4687744_2025-06.pdf",
+   "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_junio_2025.pdf",
+   "movimientos": 5,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banamex cuenta de cheques 4687744, 07/2025",
+   "path": "/tmp/real/Banamex_4687744_2025-07.pdf",
+   "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_julio_2025.pdf",
+   "movimientos": 4,
+   "prueba": "sin_prueba"
+  },
+  {
+   "archivo": "Banamex cuenta de cheques 4687744, 08/2025",
+   "path": "/tmp/real/Banamex_4687744_2025-08.pdf",
+   "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_agosto_2025.pdf",
+   "movimientos": 4,
+   "prueba": "sin_prueba"
+  },
+  {
+   "archivo": "Banamex cuenta de cheques 4687744, 09/2025",
+   "path": "/tmp/real/Banamex_4687744_2025-09.pdf",
+   "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_septiembre_2025.pdf",
+   "movimientos": 4,
+   "prueba": "sin_prueba"
+  },
+  {
+   "archivo": "Banamex cuenta de cheques 4687744, 12/2025",
+   "path": "/tmp/real/Banamex_4687744_2025-12.pdf",
+   "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_diciembre_2025.pdf",
+   "movimientos": 4,
+   "prueba": "sin_prueba"
   }
  ]
 }

@@ -193,7 +193,7 @@ def _strip_pua(words):
 # Fecha impresa sin espacio antes de la descripcion: '30-JUN-25SALDO ANTERIOR', '31-JUL-25LIQ.INT.S/TASA'.
 _GLUED_DATE_RE = re.compile(
     r"^(\d{1,2}[-/.](?:[A-Za-z]{3,10}|\d{1,2})[-/.](?:(?:19|20)\d{2}|\d{2})|\d{1,2}[-/.][A-Za-z]{3,10})"
-    r"(?=\d*[A-Za-z\u00c0-\u00ff])")
+    r"(?=\d*[A-Za-z\u00c0-\u00ff]|\d{6,})")   # '07-FEB-25002601002502...': fecha pegada a una referencia numerica
 
 
 def _split_glued_date(words):
