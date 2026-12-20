@@ -1170,6 +1170,13 @@
    "fuente": "https://tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/ESTADODECUENTA-HSBC%204056288897%20al%2031%20de%20diciembre%202016.pdf",
    "movimientos": 1,
    "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Sabadell (MX) cuenta 00002372703 del municipio de Tlajomulco, 05/2025",
+   "path": "/tmp/real/Sabadell-MX-00002372703-05-2025.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00002372703%20AL%2031%20MAYO%202025.pdf",
+   "movimientos": 3,
+   "prueba": "fila_por_fila"
   }
  ]
 }

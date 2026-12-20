@@ -582,6 +582,11 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
                 used = 0
                 text = " ".join(w["text"] for w in ws)
                 amounts = [w for w in ws if looks_like_amount(w["text"])]
+        if any(len(w["text"]) > 60 for w in ws):
+            cur = None
+            continue                     # sello digital o QR: una cadena sin espacios de mas de 60 caracteres no es
+                                         # un movimiento (Sabadell Mexico imprime '25-05-31T07:06:43|SST...|...' y
+                                         # esa cadena se leia como una fila con fecha y sin importe)
         if d is not None and PERIOD_RANGE_RE.search(norm(text)):
             cur = None                                   # '1 June 2026 to 30 June 2026': a period line, not a movement
             continue

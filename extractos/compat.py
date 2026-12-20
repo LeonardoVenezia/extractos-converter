@@ -352,6 +352,12 @@ BANCOS = {
          "fuente": "https://www.teruel.es/wp-content/uploads/documentos/Caixabank-Semestre-2-2025.pdf",
          "fecha": "2026-12-19"},
     ],
+    "Sabadell": [
+        {"archivo": "Sabadell México, cuenta 00002372703 del municipio de Tlajomulco, 05/2025", "movimientos": 3,
+         "prueba": "verificado",
+         "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00002372703%20AL%2031%20MAYO%202025.pdf",
+         "fecha": "2026-12-20"},
+    ],
     "HSBC (MX)": [
         {"archivo": "cuenta 4044201416 del municipio de Tlajomulco, 03/2016", "movimientos": 612, "prueba": "verificado",
          "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/HSBC-EstadodeCuenta%204044201416%201%20al%2031%20de%20marzo%202016.pdf",
