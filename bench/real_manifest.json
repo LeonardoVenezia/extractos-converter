@@ -1156,6 +1156,20 @@
    "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20250501-20250531.pdf",
    "movimientos": 24,
    "prueba": "por_total_seccion"
+  },
+  {
+   "archivo": "HSBC (MX) cuenta 4044201416, 03/2016",
+   "path": "/tmp/real/HSBC-EstadodeCuenta 4044201416 1 al 31 de marzo 2016.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/HSBC-EstadodeCuenta%204044201416%201%20al%2031%20de%20marzo%202016.pdf",
+   "movimientos": 612,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "HSBC (MX) cuenta 4056288897, 12/2016",
+   "path": "/tmp/real/ESTADODECUENTA-HSBC 4056288897 al 31 de diciembre 2016.pdf",
+   "fuente": "https://tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/ESTADODECUENTA-HSBC%204056288897%20al%2031%20de%20diciembre%202016.pdf",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
   }
  ]
 }

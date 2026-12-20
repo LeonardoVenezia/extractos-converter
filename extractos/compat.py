@@ -352,6 +352,14 @@ BANCOS = {
          "fuente": "https://www.teruel.es/wp-content/uploads/documentos/Caixabank-Semestre-2-2025.pdf",
          "fecha": "2026-12-19"},
     ],
+    "HSBC (MX)": [
+        {"archivo": "cuenta 4044201416 del municipio de Tlajomulco, 03/2016", "movimientos": 612, "prueba": "verificado",
+         "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/HSBC-EstadodeCuenta%204044201416%201%20al%2031%20de%20marzo%202016.pdf",
+         "fecha": "2026-12-20"},
+        {"archivo": "cuenta 4056288897, 12/2016", "movimientos": 1, "prueba": "verificado",
+         "fuente": "https://tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/ESTADODECUENTA-HSBC%204056288897%20al%2031%20de%20diciembre%202016.pdf",
+         "fecha": "2026-12-20"},
+    ],
     "Banco Azteca": [
         {"archivo": "CUENTA EMPRESARIAL AZTECA 01720133526108, 03/2024", "movimientos": 58, "prueba": "verificado",
          "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Marzo2024.pdf",

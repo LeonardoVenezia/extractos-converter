@@ -569,6 +569,19 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
                 d, used, last_day = date(period[0], period[1], dd), 1, dd
             except ValueError:
                 pass
+        if d is None and cols and "date" in cols:
+            # fecha en su columna, no al principio del renglon: HSBC imprime cuenta, referencia, narrativa y
+            # recien despues la fecha. El renglon empieza con numeros de referencia, pero la fecha esta donde
+            # el encabezado la nombra y hay un importe o un saldo alineado con su columna: es un movimiento.
+            cand = next((w for w in ws if abs(w["x0"] - cols["date"][0]) <= 45
+                         and parse_date(w["text"], year, mdy)), None)
+            cols_imp = [k for k in ("amount", "credit", "debit", "balance") if k in cols]
+            if cand and any(abs(w["x0"] - cols[k][0]) <= 45 for w in ws for k in cols_imp):
+                d = parse_date(cand["text"], year, mdy)
+                ws = [w for w in ws if w is not cand]      # la fecha ya se leyo: no entra en la descripcion
+                used = 0
+                text = " ".join(w["text"] for w in ws)
+                amounts = [w for w in ws if looks_like_amount(w["text"])]
         if d is not None and PERIOD_RANGE_RE.search(norm(text)):
             cur = None                                   # '1 June 2026 to 30 June 2026': a period line, not a movement
             continue
@@ -686,8 +699,12 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
             am = _row_amounts(rest, cols)
             marker = _dr_marker(rest, cols)
             marks = {id(w) for w in rest if marker and w["text"].strip().upper() in ("D", "DR", "CR")}
+            # lo que esta a la derecha de la columna de saldo no es descripcion: son las columnas que vienen
+            # despues (HSBC imprime hora y fecha posterior al saldo, y se colaban en la descripcion del movimiento)
+            fuera = cols["balance"][0] + 20 if cols and "balance" in cols else None
             desc = CUT_RE.sub("", " ".join(w["text"] for w in rest
-                                            if w not in am and id(w) not in marks and not CCY_ONLY_RE.match(w["text"]))).strip()
+                                            if w not in am and id(w) not in marks and not CCY_ONLY_RE.match(w["text"])
+                                            and not (fuera is not None and w["x0"] > fuera))).strip()
             prev_desc, pending_run = " ".join(pending_run), []
             if prev_desc:
                 desc = (prev_desc + " " + desc).strip()

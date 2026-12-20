@@ -309,6 +309,24 @@ class HoraEnElDetalle(unittest.TestCase):
         self.assertTrue(st.verified, st.warnings)
 
 
+class FechaEnSuColumna(unittest.TestCase):
+    """La fecha no abre el renglon: viene despues de la cuenta, la narrativa y la referencia."""
+    def _run(self):
+        d = tempfile.mkdtemp(); p = os.path.join(d, "a.pdf"); F.fecha_en_columna_statement(p)
+        return parse_pdf(p)
+    def test_la_fecha_en_su_columna_abre_el_movimiento(self):
+        st = self._run()
+        self.assertEqual(len(st.txns), 3)                       # antes: cero movimientos, la fecha no estaba al principio
+        self.assertEqual([str(t.amount) for t in st.txns], ["115217.00", "168913.00", "-4050000.00"])
+        self.assertTrue(st.verified, st.warnings)
+        self.assertEqual(st.txns[2].description, "5629 TRANSF SOL X HSBCNET A2000 09004")
+    def test_lo_que_esta_a_la_derecha_del_saldo_no_es_descripcion(self):
+        st = self._run()
+        for t in st.txns:
+            self.assertNotIn("10:0", t.description)              # la columna Hora no se cuela en la descripcion
+            self.assertNotIn("01/03/2016", t.description)        # ni la fecha, que ya se leyo como fecha
+
+
 class Footers(unittest.TestCase):
     def _run(self, **kw):
         d = tempfile.mkdtemp(); p = os.path.join(d, "a.pdf"); truth, opening = F.footer_statement(p, **kw)

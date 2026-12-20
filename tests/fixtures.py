@@ -767,3 +767,33 @@ def hora_detalle_statement(path):
     make(path, "Banco Credicoop - sintetico", ["Fecha", "Descripcion", "Debito", "Credito", "Saldo"], rows,
          [40, 110, 380, 450, 530], [0, 0, 1, 1, 1], dec, fmt(opening, dec), "SALDO ANTERIOR")
     return truth, opening
+
+
+def fecha_en_columna_statement(path):
+    """Inventado: la fecha no abre el renglon. Antes vienen la cuenta, la narrativa y la referencia, y despues de
+    la fecha vienen el importe y el saldo. A la derecha del saldo hay otra columna (hora) que no es descripcion."""
+    dec = "."
+    filas = [("5549", "DEP. EFEC. ETV", "4100000020", "01/03/2016", "115,217.00", "10:03"),
+             ("5549", "DEP. EFEC. ETV", "4100000021", "01/03/2016", "168,913.00", "10:04"),
+             ("5629", "TRANSF SOL X HSBCNET", "A2000 09004", "01/03/2016", "-4,050,000.00", "11:56")]
+    bal = D("37000000.00"); opening = bal
+    c = canvas.Canvas(path, pagesize=A4)
+    W, H = A4
+    c.setFont("Helvetica-Bold", 12); c.drawString(40, H - 40, "HSBC Mexico")
+    y = H - 62
+    c.setFont("Helvetica", 8); c.drawString(40, y, "Balance brought forward"); c.drawRightString(600, y, fmt(bal, dec))
+    y = H - 80
+    c.setFont("Helvetica-Bold", 8)
+    for x, t in ((40, "Cuenta"), (110, "Narrativa adicional"), (260, "Referencia del cliente"),
+                 (380, "Fecha valor"), (470, "Importe"), (560, "Saldo"), (610, "Hora")):
+        c.drawString(x, y, t)
+    y -= 14
+    c.setFont("Helvetica", 8)
+    for cuenta, desc, ref, f, imp, hora in filas:
+        bal += D(imp.replace(",", ""))
+        c.drawString(40, y, cuenta); c.drawString(110, y, desc); c.drawString(260, y, ref)
+        c.drawString(380, y, f); c.drawRightString(530, y, imp); c.drawRightString(600, y, fmt(bal, dec))
+        c.drawString(610, y, hora)
+        y -= 12
+    c.save()
+    return opening, bal
