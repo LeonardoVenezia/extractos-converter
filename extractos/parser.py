@@ -89,6 +89,52 @@ def _lines(pdf):
                 cur, top = [w], w["top"]
         if cur:
             out.append((pno, sorted(cur, key=lambda x: x["x0"])))
+    return _pegar_fecha_suelta(out)
+
+
+SOLO_FECHA_RE = re.compile(r"^\d{1,2}[/\-.]\d{1,2}(?:[/\-.]\d{2,4})?$")
+
+
+def _linea_solo_fecha(ws):
+    """Un renglon que trae unicamente la fecha (y a veces el comprobante), sin ningun importe."""
+    return bool(ws) and len(ws) <= 2 and bool(SOLO_FECHA_RE.match(ws[0]["text"])) \
+        and not any(looks_like_amount(w["text"]) for w in ws)
+
+
+def _pegar_fecha_suelta(lines):
+    """La fecha y su renglon caen en dos lineas distintas cuando el PDF las imprime a distinta altura (Santander
+    Argentina: la fecha sola arriba, o sola abajo, del movimiento). Una linea que solo trae la fecha es la fecha
+    de ese movimiento, no un renglon aparte: se pega a la linea de los importes que le queda mas cerca en vertical,
+    que es la suya."""
+    def con_importes(ws):
+        return any(looks_like_amount(w["text"]) for w in ws) \
+            and not any(SOLO_FECHA_RE.match(w["text"]) for w in ws)
+
+    def distancia(ws, top):
+        return abs(ws[0]["top"] - top)
+
+    out, i = [], 0
+    while i < len(lines):
+        pno, ws = lines[i]
+        if _linea_solo_fecha(ws):
+            top = ws[0]["top"]
+            antes = out[-1] if out and out[-1][0] == pno and con_importes(out[-1][1]) else None
+            despues = lines[i + 1] if i + 1 < len(lines) and lines[i + 1][0] == pno \
+                and con_importes(lines[i + 1][1]) and not _linea_solo_fecha(lines[i + 1][1]) else None
+            if antes and despues:
+                el = antes if distancia(antes[1], top) <= distancia(despues[1], top) else despues
+            else:
+                el = antes or despues
+            if el is not None and el is antes:
+                out[-1] = (pno, sorted(list(antes[1]) + list(ws), key=lambda w: w["x0"]))
+                i += 1
+                continue
+            if el is not None and el is despues:
+                out.append((pno, sorted(list(despues[1]) + list(ws), key=lambda w: w["x0"])))
+                i += 2
+                continue
+        out.append((pno, ws))
+        i += 1
     return out
 
 
