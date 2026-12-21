@@ -9,7 +9,9 @@ import unicodedata
 
 # name -> (country, keywords)
 BANKS = {
-    "Galicia": ("AR", ["banco galicia", "galicia"]),
+    # 'galicia' a secas no: una sucursal de Scotiabank en Jalisco se llama 'NUEVA GALICIA' y su direccion
+    # aparece en el encabezado, asi que un extracto mexicano salia como Banco Galicia (AR)
+    "Galicia": ("AR", ["banco de galicia", "banco galicia", "galicia y buenos aires"]),
     "Santander (AR)": ("AR", ["santander argentina", "banco santander rio", "santander rio"]),
     "BBVA (AR)": ("AR", ["bbva argentina", "banco frances"]),
     "Macro": ("AR", ["banco macro"]),
