@@ -705,7 +705,11 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
                                     # titulos de cuenta y pedazos del propio encabezado caen ahi
     lado = _desc_side(lines, mov, mov_idx, page_of, lim, repeated, year, mdy)   # donde imprime la descripcion
     closed = False                 # after the printed closing balance the rest is informational (taxes, legales)
-    tipo_doc = _tipo_documento(all_text)   # 'tarjeta' o 'cuenta': el resumen de tarjeta tiene renglones que no son movimientos
+    # El documento no es 'de tarjeta' porque traiga una seccion de tarjeta: un resumen de cuenta real trae
+    # cuenta sueldo, cuenta corriente, caja de ahorro y tarjetas en el mismo PDF. Lo que define el tratamiento es
+    # la SECCION: los totales y las cuotas no son movimientos dentro de la seccion de tarjeta, y si lo son en
+    # una cuenta (un movimiento que dice 'cuotas' es un movimiento).
+    en_tarjeta = False
     resumen_tarjeta = 0
     # Un extracto que imprime el saldo de cierre una vez por dia (y no por fila) repite esa linea: si aparece mas
     # de una vez con su fecha y su importe, no es el cierre del documento sino el de cada jornada.
@@ -747,7 +751,16 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
                 used = 0
                 text = " ".join(w["text"] for w in ws)
                 amounts = [w for w in ws if looks_like_amount(w["text"])]
-        if tipo_doc == "tarjeta" and d is not None and _renglon_de_resumen_tarjeta(text):
+        # encabezado de seccion: 'Movimientos en pesos', 'Movimientos en dolares', 'Tarjetas', 'Tarjeta Santander'
+        m_sec = SECCION_RE.match(norm(text).strip())
+        if m_sec and d is None and not amounts:
+            if len(raw) > sec_start:
+                sections.append({"opening": opening, "closing": closing, "raw": raw[sec_start:], "ccy": sec_ccy})
+                sec_start, opening, closing = len(raw), None, None
+            en_tarjeta = "tarjeta" in norm(text)
+            cur = None
+            continue
+        if en_tarjeta and d is not None and _renglon_de_resumen_tarjeta(text):
             # totales de consumo, cuotas con la tasa, pago mínimo: son del resumen, no movimientos
             resumen_tarjeta += 1
             cur = None
@@ -1207,8 +1220,6 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
             proof["estado"] = "formato_no_reconocido"
             proof["sin_tabla"] = True
             warnings.append("no se reconoció el formato del extracto: no se encontró una lista de movimientos")
-    if tipo_doc:
-        proof["tipo_documento"] = tipo_doc
     if resumen_tarjeta:
         warnings.append(f"{resumen_tarjeta} renglón(es) del resumen de tarjeta (totales de consumo, cuotas con la "
                         f"tasa, pago mínimo o saldos del resumen) no son movimientos: no se cuentan")
@@ -1474,6 +1485,9 @@ TARJETA_RE = re.compile(r"resumen\s+de\s+tarjeta|tarjeta\s+de\s+cr[eé]dito|\bvi
                         r"\bamex\b|pago\s+m[ií]nimo|consumos\s+del\s+mes|\bTNA\b|\bTEA\b", re.I)
 CUENTA_RE = re.compile(r"cuenta\s+corriente|caja\s+de\s+ahorro|cuenta\s+de\s+ahorro|cuenta\s+sueldo|"
                        r"saldo\s+en\s+cuenta|extracto\s+de\s+cuenta", re.I)
+
+
+SECCION_RE = re.compile(r"^(movimientos\s+en\s+(pesos|d[oó]lares|dolares)|tarjetas?\b)")
 
 
 def _tipo_documento(texto):

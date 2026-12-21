@@ -424,9 +424,7 @@ def _summary_page(st, token, filename, note):
     for w in filas_raras[:2]:
         partes.append(f"<p class=fila>{_html.escape(w)}</p>")
     partes.append("<dl class=facts>")
-    if st.proof.get("tipo_documento") == "tarjeta":
-        partes.append("<dt>Tipo</dt><dd>resumen de tarjeta: los totales de consumo y las cuotas con tasa no son "
-                      "movimientos</dd>")
+
     # 'Nivel: sin prueba' debajo de una pildora ambar se contradice: si hay filas probadas, el nivel del extracto
     # no es lo que el usuario tiene que leer, y el renglon 'Filas' ya dice cuantas cerraron y cuantas no
     if st.txns and nivel != "fila_por_fila" and not (nivel == "sin_prueba" and probadas):

@@ -1073,7 +1073,8 @@ class ResumenDeTarjeta(unittest.TestCase):
         cab = [("RESUMEN DE TARJETA DE CREDITO VISA", 40), ("Vencimiento", 400), ("Pago mínimo", 460)]
         head = [("Fecha", 40), ("Comprobante", 100), ("Movimiento", 200), ("Débito", 380), ("Crédito", 440),
                 ("Saldo", 520)]
-        out = [(1, _l(*cab)), (1, _l(*head)), (1, _l(("Saldo", 40), ("anterior", 90), ("1.000,00", 520)))]
+        out = [(1, _l(*cab)), (1, _l(("Tarjetas", 40))), (1, _l(*head)),
+               (1, _l(("Saldo", 40), ("anterior", 90), ("1.000,00", 520)))]
         out += [(1, _l(*f)) for f in filas]
         return out
 
@@ -1089,7 +1090,6 @@ class ResumenDeTarjeta(unittest.TestCase):
         ])
         st = parse_lines(lines, "")
         self.assertEqual(len(st.txns), 1)                  # solo el consumo
-        self.assertEqual(st.proof.get("tipo_documento"), "tarjeta")
         self.assertTrue(any("no son movimientos" in w for w in st.warnings), st.warnings)
 
     def test_un_resumen_de_cuenta_no_pierde_renglones_por_esto(self):
@@ -1101,4 +1101,3 @@ class ResumenDeTarjeta(unittest.TestCase):
                         ("9.000,00", 420)))]
         st = parse_lines(lines, "")
         self.assertEqual(len(st.txns), 1)
-        self.assertNotEqual(st.proof.get("tipo_documento"), "tarjeta")
