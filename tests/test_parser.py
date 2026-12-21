@@ -179,6 +179,26 @@ class Garbled(unittest.TestCase):
         self.assertEqual(len(st.txns), 12)
         self.assertEqual(st.txns[2].amount, D("-120.00"))
         self.assertIn("amount_from_balance", st.txns[2].flags)
+    def test_garbled_amount_without_its_own_balance_comes_from_the_neighbours(self):
+        # Tres renglones con saldo propio y el del medio con el importe pisado y sin saldo legible: el importe sale
+        # de la diferencia entre el saldo de arriba y el de abajo, se marca como deducido y el descuadre falso del
+        # renglon de arriba se retira.
+        from extractos.parser import parse_lines
+        def w(text, x0):
+            return {"text": text, "x0": x0, "x1": x0 + 6.0 * len(text), "top": 100.0}
+        L = [
+            (1, [w(t, x) for t, x in [("Fecha", 40), ("Descripcion", 150), ("Importe", 400), ("Saldo", 500)]]),
+            (1, [w(t, x) for t, x in [("01/01/2026", 40), ("PAGO", 150), ("-100.00", 400), ("900.00", 500)]]),
+            (1, [w(t, x) for t, x in [("02/01/2026", 40), ("TRANSFERENCIA", 150), ("9OO.OO", 400)]]),
+            (1, [w(t, x) for t, x in [("03/01/2026", 40), ("PAGO", 150), ("-200.00", 400), ("600.00", 500)]]),
+        ]
+        st = parse_lines(L, "")
+        self.assertEqual(len(st.txns), 3)
+        fila = st.txns[1]
+        self.assertIn("amount_from_balance", fila.flags)
+        self.assertEqual(fila.amount, D("-100.00"))
+        self.assertFalse(any(f.startswith("balance_mismatch") for f in st.txns[0].flags))
+        self.assertFalse(st.verified)
     def test_garbled_amount_is_never_dropped_nor_left_as_zero(self):
         from extractos.parser import parse_lines
         L = self._lines(F.mx2_statement)
