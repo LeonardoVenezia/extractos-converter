@@ -1063,3 +1063,42 @@ class TresEstadosSinFilas(unittest.TestCase):
         st = parse_lines(lines, "")
         self.assertEqual(st.proof.get("estado"), "formato_no_reconocido")
         self.assertFalse(any("no hubo movimientos" in w for w in st.warnings), st.warnings)
+
+
+class ResumenDeTarjeta(unittest.TestCase):
+    """El resumen de tarjeta no es un resumen de cuenta: sus totales y sus cuotas no son movimientos."""
+
+    def _lineas(self, filas):
+        from tests.test_realworld import _l
+        cab = [("RESUMEN DE TARJETA DE CREDITO VISA", 40), ("Vencimiento", 400), ("Pago mínimo", 460)]
+        head = [("Fecha", 40), ("Comprobante", 100), ("Movimiento", 200), ("Débito", 380), ("Crédito", 440),
+                ("Saldo", 520)]
+        out = [(1, _l(*cab)), (1, _l(*head)), (1, _l(("Saldo", 40), ("anterior", 90), ("1.000,00", 520)))]
+        out += [(1, _l(*f)) for f in filas]
+        return out
+
+    def test_los_totales_y_las_cuotas_no_son_movimientos(self):
+        from extractos.parser import parse_lines
+        lines = self._lineas([
+            (("07/07/2026", 40), ("12345678", 100), ("Consumo en comercio", 200), ("", 380), ("1.500,00", 440),
+             ("2.500,00", 520)),
+            (("09/07/2026", 40), ("Consumos", 100), ("del", 140), ("mes", 160), ("Total", 200), ("consumos", 230),
+             ("2.500,00", 520)),
+            (("06/08/2026", 40), ("cuotas", 100), ("de", 140), ("(TNA", 160), ("Fija:", 190), ("77,900%", 220),
+             ("-", 260), ("TEA:", 270), ("112,776%)", 300)),
+        ])
+        st = parse_lines(lines, "")
+        self.assertEqual(len(st.txns), 1)                  # solo el consumo
+        self.assertEqual(st.proof.get("tipo_documento"), "tarjeta")
+        self.assertTrue(any("no son movimientos" in w for w in st.warnings), st.warnings)
+
+    def test_un_resumen_de_cuenta_no_pierde_renglones_por_esto(self):
+        from extractos.parser import parse_lines
+        from tests.test_realworld import _l
+        lines = [(1, _l(("CUENTA CORRIENTE", 40), ("Caja", 150), ("de", 180), ("ahorro", 200))),
+                 (1, _l(("Fecha", 40), ("Concepto", 120), ("Importe", 300), ("Saldo", 420))),
+                 (1, _l(("01/07/2026", 40), ("Pago", 120), ("de", 160), ("cuotas", 180), ("1.000,00", 300),
+                        ("9.000,00", 420)))]
+        st = parse_lines(lines, "")
+        self.assertEqual(len(st.txns), 1)
+        self.assertNotEqual(st.proof.get("tipo_documento"), "tarjeta")

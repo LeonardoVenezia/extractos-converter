@@ -317,7 +317,7 @@ def card_statement(path):
     for t, x in [("Fecha", 40), ("Descripcion", 100), ("Pesos", 480)]:
         c.drawString(x, y, t)
     c.setFont("Helvetica", 8); y -= 16
-    for d, desc, m in [("03/11/26", "SUPERMERCADO COTO Cuota 02/06", D("-12500.40")), ("10/11/26", "PAGO MINIMO", D("30000.00")),
+    for d, desc, m in [("03/11/26", "SUPERMERCADO COTO Cuota 02/06", D("-12500.40")), ("10/11/26", "SU PAGO EN PESOS", D("30000.00")),
                        ("15/11/26", "NETFLIX.COM", D("-9999.99"))]:
         c.drawString(40, y, d); c.drawString(100, y, desc); c.drawRightString(540, y, fmt(m, ",") if m > 0 else "-" + fmt(m, ","))
         y -= 14

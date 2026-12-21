@@ -705,6 +705,8 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
                                     # titulos de cuenta y pedazos del propio encabezado caen ahi
     lado = _desc_side(lines, mov, mov_idx, page_of, lim, repeated, year, mdy)   # donde imprime la descripcion
     closed = False                 # after the printed closing balance the rest is informational (taxes, legales)
+    tipo_doc = _tipo_documento(all_text)   # 'tarjeta' o 'cuenta': el resumen de tarjeta tiene renglones que no son movimientos
+    resumen_tarjeta = 0
     # Un extracto que imprime el saldo de cierre una vez por dia (y no por fila) repite esa linea: si aparece mas
     # de una vez con su fecha y su importe, no es el cierre del documento sino el de cada jornada.
     cierres_dia = {}
@@ -745,6 +747,11 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
                 used = 0
                 text = " ".join(w["text"] for w in ws)
                 amounts = [w for w in ws if looks_like_amount(w["text"])]
+        if tipo_doc == "tarjeta" and d is not None and _renglon_de_resumen_tarjeta(text):
+            # totales de consumo, cuotas con la tasa, pago mínimo: son del resumen, no movimientos
+            resumen_tarjeta += 1
+            cur = None
+            continue
         if any(len(w["text"]) > 60 for w in ws):
             cur = None
             continue                     # sello digital o QR: una cadena sin espacios de mas de 60 caracteres no es
@@ -1200,6 +1207,11 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
             proof["estado"] = "formato_no_reconocido"
             proof["sin_tabla"] = True
             warnings.append("no se reconoció el formato del extracto: no se encontró una lista de movimientos")
+    if tipo_doc:
+        proof["tipo_documento"] = tipo_doc
+    if resumen_tarjeta:
+        warnings.append(f"{resumen_tarjeta} renglón(es) del resumen de tarjeta (totales de consumo, cuotas con la "
+                        f"tasa, pago mínimo o saldos del resumen) no son movimientos: no se cuentan")
     if any(x.get("opening_derived") for x in summaries):
         proof["opening_derived"] = True      # el extracto no imprime el saldo inicial: se calcula del primer renglon
     # el periodo impreso solo se usa cuando no hay filas: con filas mandan las fechas leidas, y una linea
@@ -1456,6 +1468,38 @@ def _prove_by_totals(txns, summaries, warnings):
 
 CARD_RE = re.compile(r"tarjeta\s+de\s+cr[eé]dito|resumen\s+de\s+tarjeta|credit\s+card|card\s+statement|"
                       r"mastercard|american\s+express|\bamex\b|\bvisa\b|previous\s+balance", re.I)
+
+
+TARJETA_RE = re.compile(r"resumen\s+de\s+tarjeta|tarjeta\s+de\s+cr[eé]dito|\bvisa\b|mastercard|american\s+express|"
+                        r"\bamex\b|pago\s+m[ií]nimo|consumos\s+del\s+mes|\bTNA\b|\bTEA\b", re.I)
+CUENTA_RE = re.compile(r"cuenta\s+corriente|caja\s+de\s+ahorro|cuenta\s+de\s+ahorro|cuenta\s+sueldo|"
+                       r"saldo\s+en\s+cuenta|extracto\s+de\s+cuenta", re.I)
+
+
+def _tipo_documento(texto):
+    """'tarjeta' o 'cuenta'. El resumen de tarjeta y el de cuenta no se leen igual: el de tarjeta trae totales de
+    consumo y renglones de cuotas con la tasa, que no son movimientos."""
+    n = norm(texto)
+    t = len(TARJETA_RE.findall(n))
+    c = len(CUENTA_RE.findall(n))
+    if t >= 2 and t > c:
+        return "tarjeta"
+    if c and c > t:
+        return "cuenta"
+    return None
+
+
+def _renglon_de_resumen_tarjeta(texto):
+    """Renglones de un resumen de tarjeta que no son movimientos: totales de consumo, cuotas con la tasa, pago
+    mínimo y los saldos del resumen."""
+    n = norm(texto)
+    if re.search(r"\btna\b|\btea\b", n) and re.search(r"cuota|consumo|financ", n):
+        return True
+    # el renglon puede empezar con la fecha, asi que estas frases se buscan en cualquier posicion; 'saldo
+    # anterior' no se toca: es el saldo inicial del resumen y lo lee la regla de apertura
+    if re.search(r"consumos?\s+del\s+mes|total\s+consumos?|pago\s+m[ií]nimo", n):
+        return True
+    return False
 
 
 def _card_signs(txns, all_text, cols, warnings):
