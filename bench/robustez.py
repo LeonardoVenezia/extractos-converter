@@ -71,6 +71,71 @@ def mutante_mezclado(path, otro, destino):
     return f"con la primera pagina de {os.path.basename(otro)} pegada al final"
 
 
+def mutante_repetido(path, destino):
+    """El mismo estado de cuenta pegado dos veces: misma cuenta, mismo periodo."""
+    with fitz.open(path) as a, fitz.open() as out:
+        out.insert_pdf(a)
+        out.insert_pdf(a)
+        out.save(destino)
+    return "el mismo estado de cuenta dos veces"
+
+
+def mutante_otra_cuenta(path, otro, destino):
+    """Las paginas de otro extracto pegadas al final: otra cuenta y otro periodo, que es legitimo."""
+    with fitz.open(path) as a, fitz.open(otro) as b, fitz.open() as out:
+        out.insert_pdf(a)
+        out.insert_pdf(b)
+        out.save(destino)
+    return f"con {os.path.basename(otro)} entero pegado al final (otra cuenta)"
+
+
+def mutante_sin_cuenta(path, otro, destino):
+    """El otro extracto pegado, pero sin la hoja que dice el numero de cuenta: no se puede saber si es el mismo."""
+    from extractos.parser import _documentos
+    with fitz.open(otro) as b:
+        lineas = [(p, [{"text": ln}]) for p in range(1, b.page_count + 1)
+                  for ln in (b[p - 1].get_text() or "").splitlines() if ln.strip()]
+    docs = _documentos(lineas)
+    if not docs:
+        return None
+    cuenta = docs[0][2]
+    with fitz.open(path) as a, fitz.open(otro) as b, fitz.open() as out:
+        out.insert_pdf(a)
+        out.insert_pdf(b)
+        for pno in range(a.page_count, out.page_count):
+            pg = out[pno]
+            tocados = False
+            for r in pg.search_for(cuenta):
+                pg.add_redact_annot(r)
+                tocados = True
+            if tocados:
+                pg.apply_redactions()
+        out.save(destino)
+    return f"con {os.path.basename(otro)} pegado y su numero de cuenta tapado"
+
+
+def _banco(path):
+    try:
+        return parse_pdf(path, ocr=False).bank
+    except Exception:
+        return None
+
+
+def _mismo_banco(a, b):
+    ba = _banco(a)
+    return ba is not None and ba != "Desconocido" and ba == _banco(b)
+
+
+def _otro_del_mismo_banco(path, candidatos):
+    """Para el caso de dos cuentas legitimas hace falta otra cuenta del MISMO banco: dos bancos distintos pegados
+    no son un extracto con dos cuentas, son dos archivos distintos."""
+    banco = _banco(path)
+    for c in candidatos:
+        if c != path and _banco(c) == banco:
+            return c
+    return None
+
+
 def _resumen(path):
     try:
         st = parse_pdf(path, ocr=False)
@@ -120,31 +185,41 @@ def main(argv=None):
             if base["error"]:
                 print("   (el original ya falla, no se rompe)")
                 continue
-            otro = elegidos[(i + 1) % len(elegidos)]
+            otro = _otro_del_mismo_banco(path, elegidos) or elegidos[(i + 1) % len(elegidos)]
             pruebas = [
                 ("duplicada", lambda d: mutante_duplicada(path, d, azar)),
                 ("truncado", lambda d: mutante_truncado(path, d, azar)),
                 ("mezclado", lambda d: mutante_mezclado(path, otro, d)),
+                ("repetido", lambda d: mutante_repetido(path, d)),
+                ("otra_cuenta", lambda d: mutante_otra_cuenta(path, otro, d) if _mismo_banco(path, otro) else None),
+                ("sin_cuenta", lambda d: mutante_sin_cuenta(path, otro, d)),
             ]
             for nombre, hacer in pruebas:
                 destino = os.path.join(tmp, f"{nombre}-{i}.pdf")
                 que = hacer(destino)
                 if que is None:
-                    print(f"   {nombre:10s}: no aplica (una sola pagina)")
+                    print(f"   {nombre:10s}: no aplica")
                     continue
                 r = _resumen(destino)
                 estado = "ERROR" if r["error"] else f"{r['rows']} mov, {r['level']}"
                 verde = r["verified"]
                 if verde:
                     quedan_verdes += 1
-                marca = "QUEDO VERIFICADO" if verde else "el veredicto se cae"
+                if nombre == "otra_cuenta":
+                    # dos cuentas distintas en el mismo archivo son legitimas: tiene que quedar en el mismo nivel
+                    # que el original, ni mas ni menos
+                    igual_nivel = r["level"] == base["level"] and verde == base["verified"]
+                    marca = ("mismo nivel que el original (correcto: otra cuenta)" if igual_nivel
+                             else "CAMBIO DE NIVEL Y NO DEBERIA")
+                else:
+                    marca = "QUEDO VERIFICADO" if verde else "el veredicto se cae"
                 print(f"   {nombre:10s}: {que} -> {estado} · {marca}")
                 for w in r["warnings"]:
                     print(f"              · {w}")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
-    print(f"\n{len(elegidos)} extractos rotos de tres maneras. "
+    print(f"\n{len(elegidos)} extractos rotos de seis maneras. "
           f"Mutantes que quedaron verificados: {quedan_verdes}")
     return 0
 

@@ -409,6 +409,37 @@ FECHA_LARGA_RE = re.compile(r"\d{1,2}\s*(?:de\s+)?[A-Za-z\u00c0-\u00ff]{3,10}\s*
 FECHA_MES_RE = re.compile(r"\d{1,2}[/\-.][A-Za-z\u00c0-\u00ff]{3,10}[/\-.]\d{2,4}")     # '01/SEP/2024' (Actinver)
 
 
+# Encabezado de un estado de cuenta: el periodo impreso y el numero de cuenta o de cliente. Sirven para saber si
+# un archivo trae dos veces el mismo estado de cuenta o dos cuentas distintas.
+_FECHA_HDR = r"\d{1,2}[/\-](?:[a-z][a-z ]{1,9}|\d{1,2})[/\-]\d{2,4}"
+HDR_PERIODO_RE = re.compile(r"periodo\s*(?:del|de)?\s*(" + _FECHA_HDR + r")\s*(?:al|a)\s*(" + _FECHA_HDR + r")",
+                            re.I)
+HDR_CUENTA_RE = re.compile(r"(?:no\.?\s*(?:de\s+)?cuenta|cuenta\s+clabe|n[uú]mero\s+de\s+cuenta|"
+                           r"cliente)\s*:?\s*(\d[\d\-\s]{5,24})", re.I)
+
+
+def _documentos(lines):
+    """[(pagina, periodo, cuenta)] por cada pagina que imprime un ENCABEZADO de estado de cuenta.
+
+    Encabezado es la pagina que trae el periodo y ademas el numero de cuenta o de cliente. Sirve para distinguir un
+    archivo con dos cuentas (legitimo: cada una con su periodo o su numero) de uno con el mismo estado de cuenta
+    pegado dos veces."""
+    por_pagina = {}
+    for pno, ws in lines:
+        t = " ".join(w["text"] for w in ws)
+        d = por_pagina.setdefault(pno, {"per": None, "cuenta": None})
+        if d["per"] is None:
+            m = HDR_PERIODO_RE.search(t)
+            if m:
+                d["per"] = (re.sub(r"\s+", "", m.group(1).lower()), re.sub(r"\s+", "", m.group(2).lower()))
+        if d["cuenta"] is None:
+            m2 = HDR_CUENTA_RE.search(t)
+            if m2:
+                d["cuenta"] = re.sub(r"[\s\-]", "", m2.group(1))
+    return [(pno, d["per"], d["cuenta"]) for pno, d in sorted(por_pagina.items())
+            if d["per"] is not None and d["cuenta"] is not None]
+
+
 def _periodo_impreso(lines, year):
     """(desde, hasta) que imprime la cabecera ('Periodo DEL 01/11/2024 AL 30/11/2024', 'PERIODO Del 1 Junio 2025
     al 30 junio 2025'). Es lo unico que puede decir el periodo de un extracto sin movimientos."""
@@ -587,6 +618,25 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
     cols = {}                      # kind -> (x0, x1) of header word
     cols_kinds = 0                 # columnas que nombraba el encabezado aceptado: una linea con menos no lo pisa
     raw, warnings = [], []
+    # Un segundo encabezado de estado de cuenta en el mismo archivo: si es de otra cuenta o de otro periodo se
+    # separa en secciones, como siempre. Si es la misma cuenta y el mismo periodo, el archivo trae el estado de
+    # cuenta dos veces y el veredicto no puede quedar en verde. Un encabezado que se repite en todas las hojas es
+    # el pie de pagina del banco, no otro estado de cuenta: solo cuenta si entre las dos apariciones hay hojas sin
+    # ese encabezado, o sea si hay un cuerpo entero entre las dos.
+    docs = _documentos(lines)
+    if len(docs) >= 2:
+        primera = docs[0]
+        iguales = [d for d in docs[1:] if d[1] == primera[1] and d[2] == primera[2]]
+        distintas = [d for d in docs[1:] if d[1] != primera[1] or d[2] != primera[2]]
+        pags = sorted(p for p, per, cue in docs if per == primera[1] and cue == primera[2])
+        corrido = pags == list(range(pags[0], pags[0] + len(pags)))
+        if iguales and not corrido:
+            warnings.append(f"el archivo trae {len(iguales) + 1} veces el mismo estado de cuenta (misma cuenta y "
+                            f"mismo período): puede ser un archivo con páginas repetidas")
+        # No hay un tercer caso que decidir: una hoja con periodo y numero de cuenta o es la misma (repetida) o es
+        # otra (dos cuentas). Lo que no se puede distinguir de un pie de pagina que repite el periodo en todas las
+        # hojas es una segunda copia a la que le falta la hoja de datos, y avisar por eso marcaria como sospechoso
+        # cualquier extracto de dos paginas con el encabezado repetido.
     if motivo_banco == "solo_movimientos":
         warnings.append("el nombre del banco aparece solo dentro de movimientos: no se usa para decidir el banco, "
                         "así que el extracto queda sin banco detectado")

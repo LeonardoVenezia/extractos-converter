@@ -941,3 +941,35 @@ class MovimientoRepetido(unittest.TestCase):
         self.assertTrue(all("movimiento_repetido" in t.flags for t in st.txns), [t.flags for t in st.txns])
         self.assertFalse(st.verified)
         self.assertTrue(any("aparecen dos veces iguales" in w for w in st.warnings), st.warnings)
+
+
+class DosEstadosDeCuentaEnUnArchivo(unittest.TestCase):
+    """Un segundo encabezado de estado de cuenta: otra cuenta o otro periodo se separa; el mismo, se avisa."""
+
+    def _hoja(self, periodo, cuenta, filas, pag=1):
+        from tests.test_realworld import _l
+        out = [(pag, _l(("ESTADO", 40), ("DE", 90), ("CUENTA", 120))),
+               (pag, _l(("Periodo", 40), ("Del", 100), (periodo[0], 130), ("al", 220), (periodo[1], 250))),
+               (pag, _l(("No.", 40), ("de", 70), ("Cuenta", 90), (cuenta, 150))),
+               (pag, _l(("FECHA", 40), ("DESCRIPCIÓN", 120), ("IMPORTE", 300), ("SALDO", 400)))]
+        out += [(pag, _l((d, 40), (desc, 120), (imp, 300), (saldo, 400))) for d, desc, imp, saldo in filas]
+        return out
+
+    def test_el_mismo_estado_de_cuenta_dos_veces_se_avisa(self):
+        from extractos.parser import parse_lines
+        filas = [("05/03/2025", "SPEI", "1.000,00", "11.000,00")]
+        lines = self._hoja(("01/03/2025", "31/03/2025"), "0110217948", filas, pag=1) + \
+                self._hoja(("01/03/2025", "31/03/2025"), "0110217948", filas, pag=3)
+        st = parse_lines(lines)
+        self.assertFalse(st.verified)
+        self.assertTrue(any("el mismo estado de cuenta" in w for w in st.warnings), st.warnings)
+
+    def test_dos_cuentas_distintas_no_se_avisan(self):
+        from extractos.parser import parse_lines
+        lines = self._hoja(("01/03/2025", "31/03/2025"), "0110217948",
+                           [("05/03/2025", "SPEI", "1.000,00", "11.000,00")], pag=1) + \
+                self._hoja(("01/04/2025", "30/04/2025"), "0199999999",
+                           [("07/04/2025", "SPEI", "2.000,00", "22.000,00")], pag=3)
+        st = parse_lines(lines)
+        self.assertFalse(any("estado de cuenta" in w for w in st.warnings), st.warnings)
+        self.assertEqual(len(st.txns), 2)                            # las dos cuentas se leen
