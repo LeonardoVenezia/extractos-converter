@@ -932,7 +932,8 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
             # despues (HSBC imprime hora y fecha posterior al saldo, y se colaban en la descripcion del movimiento)
             fuera = cols["balance"][0] + 20 if cols and "balance" in cols else None
             desc = CUT_RE.sub("", " ".join(w["text"] for w in rest
-                                            if w not in am and id(w) not in marks and not CCY_ONLY_RE.match(w["text"])
+                                            if w not in am and id(w) not in marks and not w.get("_joined")
+                                            and not CCY_ONLY_RE.match(w["text"])
                                             and not (fuera is not None and w["x0"] > fuera))).strip()
             prev_desc, pending_run = " ".join(pending_run), []
             if prev_desc:
@@ -1527,8 +1528,13 @@ def _join_split_cents(rest, cols, dec=","):
                     # el campo se rearma con la convencion del documento: los miles del propio campo no son la
                     # marca decimal ('7,916,358' + '95' es 7916358.95, no 7916358,95 ni 791633728)
                     entero = re.sub(r"[.,]", "", w["text"])
-                    unido = entero + dec + n["text"]
-                    res.append({**w, "text": unido, "x1": n["x1"]})
+                    # se une sobre la MISMA palabra: la descripcion del renglon descarta los importes por identidad,
+                    # y un diccionario nuevo dejaba los numeros pegados a la descripcion ('SISPAG FORNECEDORES
+                    # 8219 1.599.608 00')
+                    w["text"] = entero + dec + n["text"]
+                    w["x1"] = n["x1"]
+                    n["_joined"] = True          # los centavos ya estan en la palabra de arriba: no son descripcion
+                    res.append(w)
                     i += 2
                     continue
         res.append(w)
