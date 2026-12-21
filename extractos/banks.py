@@ -51,6 +51,9 @@ BANKS = {
     "Banco Estado": ("CL", ["bancoestado", "banco estado"]),
     "BCI": ("CL", ["banco de credito e inversiones", "bci"]),
     "Bancolombia": ("CO", ["bancolombia"]),
+    # 'banco popular' a secas tambien fue un banco espanol (absorbido por Santander): la direccion del sitio es
+    # lo que distingue al colombiano, y es lo que imprime en su encabezado
+    "Banco Popular (CO)": ("CO", ["bancopopular.com.co"]),
     "Davivienda": ("CO", ["davivienda"]),
 }
 

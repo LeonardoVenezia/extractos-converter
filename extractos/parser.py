@@ -407,6 +407,17 @@ PERIODO_LINEA_RE = re.compile(r"(?i)per[ií]odo|rango de fechas|vigencia")
 FECHA_CORTA_RE = re.compile(r"\d{1,2}[/\-.]\d{1,2}[/\-.]\d{2,4}")
 FECHA_LARGA_RE = re.compile(r"\d{1,2}\s*(?:de\s+)?[A-Za-z\u00c0-\u00ff]{3,10}\s*(?:de\s+|del\s+)?\d{4}")
 FECHA_MES_RE = re.compile(r"\d{1,2}[/\-.][A-Za-z\u00c0-\u00ff]{3,10}[/\-.]\d{2,4}")     # '01/SEP/2024' (Actinver)
+FECHA_ANIO_RE = re.compile(r"\d{4}[/\-.]\d{1,2}[/\-.]\d{1,2}")      # '2025/12/01': el año de 4 cifras va entero
+
+
+def _fechas_impresas(texto, year):
+    """Las fechas de un renglon, con el año de 4 cifras tomado entero: '2025/12/01' no se puede leer como '25/12/01'."""
+    largas = [m.group(0) for m in FECHA_ANIO_RE.finditer(texto)]
+    resto = FECHA_ANIO_RE.sub(" ", texto)
+    cortas = [m.group(0) for m in FECHA_MES_RE.finditer(resto)] + \
+             [m.group(0) for m in FECHA_LARGA_RE.finditer(resto)] + \
+             [m.group(0) for m in FECHA_CORTA_RE.finditer(resto)]
+    return [d for d in (parse_date(t, year) for t in largas + cortas) if d]
 
 
 # Encabezado de un estado de cuenta: el periodo impreso y el numero de cuenta o de cliente. Sirven para saber si
@@ -443,14 +454,25 @@ def _documentos(lines):
 def _periodo_impreso(lines, year):
     """(desde, hasta) que imprime la cabecera ('Periodo DEL 01/11/2024 AL 30/11/2024', 'PERIODO Del 1 Junio 2025
     al 30 junio 2025'). Es lo unico que puede decir el periodo de un extracto sin movimientos."""
+    buscando = 0          # renglones que faltan mirar despues de una cabecera 'Desde ... Hasta'
     for _, ws in lines:
         texto = " ".join(w["text"] for w in ws)
         if not PERIODO_LINEA_RE.search(texto):
+            # Cabecera 'Desde | Hasta' con las fechas en el renglon de abajo (Banco Popular, Colombia): se
+            # aceptan las dos primeras fechas en orden, que es lo que el documento imprime como periodo.
+            if re.search(r"\bdesde\b", norm(texto)) and re.search(r"\bhasta\b", norm(texto)):
+                fechas = _fechas_impresas(texto, year)
+                if len(fechas) >= 2 and fechas[0] <= fechas[1]:
+                    return fechas[0], fechas[1]
+                buscando = 2
+                continue
+            if buscando:
+                buscando -= 1
+                fechas = _fechas_impresas(texto, year)
+                if len(fechas) >= 2 and fechas[0] <= fechas[1]:
+                    return fechas[0], fechas[1]
             continue
-        trozos = [m.group(0) for m in FECHA_MES_RE.finditer(texto)] + \
-                 [m.group(0) for m in FECHA_LARGA_RE.finditer(texto)] + \
-                 [m.group(0) for m in FECHA_CORTA_RE.finditer(texto)]
-        fechas = [d for d in (parse_date(t, year) for t in trozos) if d]
+        fechas = _fechas_impresas(texto, year)
         if len(fechas) >= 2 and fechas[0] <= fechas[1]:
             return fechas[0], fechas[1]
     return None
@@ -546,11 +568,16 @@ def _whole_number_amounts(lines) -> bool:
     """True when the statement prints amounts without decimals ('194,453'), as JPY/KRW/CLP statements do."""
     decimals = whole = 0
     for _, ws in lines:
-        for w in ws:
+        for i, w in enumerate(ws):
             if looks_like_amount(w["text"]):
                 decimals += 1
             elif INT_AMOUNT_RE.match(w["text"]):
                 whole += 1
+                # '7,916,358' + '95': el importe tiene centavos, impresos como otra palabra. No es un importe sin
+                # decimales: pegarle '.00' dejaria el saldo sin centavos y ninguna fila cerraria contra el.
+                n = ws[i + 1] if i + 1 < len(ws) else None
+                if n is not None and re.fullmatch(r"\d{2}", n["text"]) and n["x0"] - w["x1"] <= 8.0:
+                    decimals += 1
     return decimals == 0 and whole >= 3
 
 
@@ -709,6 +736,16 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
         if d is not None and PERIOD_RANGE_RE.search(norm(text)):
             cur = None                                   # '1 June 2026 to 30 June 2026': a period line, not a movement
             continue
+        if d is None and len(ws) >= 2 and rango_impreso is not None \
+                and re.fullmatch(r"\d{1,2}", ws[0]["text"]) and re.fullmatch(r"\d{1,2}", ws[1]["text"]):
+            # Banco Popular (Colombia) imprime la fecha como dos numeros sueltos ('12 01' = 1 de diciembre) y el
+            # anio solo en el periodo de la cabecera. Se arma con el periodo impreso y no se inventa: sin periodo
+            # no hay fecha y el renglon queda sin leer.
+            cand = _fecha_por_periodo(f"{ws[0]['text']}/{ws[1]['text']}", year, mdy, rango_impreso)
+            if cand is not None:
+                d, used, ws = cand, 2, ws[2:]
+                text = " ".join(w["text"] for w in ws)
+                amounts = [w for w in ws if looks_like_amount(w["text"])]
         noyear = d is not None and parse_date(" ".join(w["text"] for w in ws[:used]), None, mdy) is None
         if prof:
             nt = norm(text)
@@ -840,7 +877,7 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
             rest = ws[used:]
             if rest and parse_date(rest[0]["text"], year, mdy) and not looks_like_amount(rest[0]["text"]):
                 rest = rest[1:]                       # value date column: keep operation date only
-            am = _row_amounts(rest, cols)
+            am = _row_amounts(rest, cols, dec)
             marker = _dr_marker(rest, cols)
             marks = {id(w) for w in rest if marker and w["text"].strip().upper() in ("D", "DR", "CR")}
             # lo que esta a la derecha de la columna de saldo no es descripcion: son las columnas que vienen
@@ -1326,10 +1363,62 @@ def _col_boxes(cols):
     return out
 
 
-def _row_amounts(rest, cols):
-    """Tokens de importe de un renglon. Un importe impreso sin decimales ('219', '-200000') no se reconoce como
-    importe por si solo, pero si cae dentro de la columna de importe o de saldo lo es: la prueba contra el saldo
-    impreso decide despues si el numero leido es el correcto, y si no cuadra la fila queda marcada."""
+def _join_split_cents(rest, cols, dec=","):
+    """Une '4,250,000' + '00' cuando las dos palabras caen en la misma columna de importe.
+
+    La union es posicional y con forma completa del campo: la primera palabra tiene que ser un entero (con o sin
+    separador de miles) y la segunda exactamente dos digitos, las dos dentro de la MISMA columna. Unir por "el
+    ultimo espacio" del renglon romperia una descripcion que termina en numero, que es justo lo que no puede pasar.
+    """
+    if not cols:
+        return rest
+    claves = [k for k in ("debit", "credit", "balance", "amount", "balance_op") if k in cols]
+    if not claves:
+        return rest
+    # La caja de un importe va de su encabezado a la izquierda del encabezado siguiente: el valor se imprime
+    # alineado a la derecha y se pasa del encabezado ('Débito' 350-370 con el valor terminando en 407). El ultimo
+    # importe de la tabla no tiene vecino y su caja se extiende sola.
+    inicios = sorted(o[0] for o in cols.values())
+    def caja(h):
+        sig = next((x for x in inicios if x > h[0]), None)
+        return (h[0] - 2, (sig - 1) if sig is not None else h[1] + 60)
+    cols_ok = [caja(cols[k]) for k in claves]
+    dentro = lambda w, h: h[0] <= (w["x0"] + w["x1"]) / 2 <= h[1]
+    res, i = [], 0
+    while i < len(rest):
+        w = rest[i]
+        if i + 1 < len(rest):
+            n = rest[i + 1]
+            entero = re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+|\d+", w["text"])
+            if entero and re.fullmatch(r"\d{2}", n["text"]) and n["x0"] - w["x1"] <= 8.0:
+                caja = next((h for h in cols_ok if dentro(w, h)), None)
+                if caja is not None and dentro(n, caja):
+                    # el campo se rearma con la convencion del documento: los miles del propio campo no son la
+                    # marca decimal ('7,916,358' + '95' es 7916358.95, no 7916358,95 ni 791633728)
+                    entero = re.sub(r"[.,]", "", w["text"])
+                    unido = entero + dec + n["text"]
+                    res.append({**w, "text": unido, "x1": n["x1"]})
+                    i += 2
+                    continue
+        res.append(w)
+        i += 1
+    return res
+
+
+def _row_amounts(rest, cols, dec=","):
+    """Tokens de importe de un renglon, con los que el PDF parte en dos palabras unidos por columna.
+
+    Banco Popular (Colombia) imprime '4,250,000 00': los miles en una palabra y los centavos en otra. Unir por
+    "el ultimo espacio" romperia cualquier descripcion que termina en numero, asi que la union es posicional: las
+    dos palabras tienen que caer en la MISMA columna de importe, la primera tiene que ser un entero con separador
+    de miles (o un entero suelto dentro de esa columna) y la segunda exactamente dos digitos. El numero que sale
+    es el que el banco imprimio; si no fuera asi, la prueba contra el saldo lo marca.
+
+    Un importe impreso sin decimales ('219', '-200000') tampoco se reconoce por si solo, pero si cae dentro de la
+    columna de importe o de saldo lo es: la prueba contra el saldo impreso decide despues si el numero leido es el
+    correcto, y si no cuadra la fila queda marcada.
+    """
+    rest = _join_split_cents(rest, cols, dec)
     out = [w for w in rest if looks_like_amount(w["text"])]
     vistos = {id(w) for w in out}
     cajas = _col_boxes(cols or {})
