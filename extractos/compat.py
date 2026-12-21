@@ -493,6 +493,12 @@ BANCOS = {
          "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/133-03151-001-5%20AL%2028%20FEBRERO.pdf",
          "fecha": "2026-12-19"},
     ],
+    "Banco Popular (CO)": [
+        {"archivo": "cuentas de ahorro 220-420-05034-6, 220-420-20830-8, 110-420-02200-6 y 110-420-02235-2, 12/2025",
+         "movimientos": 132, "prueba": "verificado",
+         "fuente": "https://institucion-educativa-municipal-libertad.micolombiadigital.gov.co/sites/institucion-educativa-municipal-libertad/content/files/000110/5461_62--2025-extractos-diciembre.pdf",
+         "fecha": "2026-12-21"},
+    ],
     "Banco del Bajío": [
         {"archivo": "CUENTA CONECTA BANBAJIO #0028634390201, 12/2025", "movimientos": 2, "prueba": "verificado",
          "fuente": "https://apitransparencia.tlaquepaque.gob.mx/assets/biblioteca/9fd6952b5ffb0641ac2873cbf94513b9.pdf",

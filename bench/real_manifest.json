@@ -1,1414 +1,1421 @@
 {
- "nota": "Extractos reales usados como evidencia. Los archivos no estan en el repo: se descargan de 'fuente' y se corren con `python -m bench.real_bench --dir <carpeta>`.",
- "archivos": [
-  {
-   "archivo": "Credicoop cuenta corriente 03/2020",
-   "path": "/tmp/real/30714678619-Credicoop-1911000305423-20200301-20200331.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20200301-20200331.pdf",
-   "movimientos": 23,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Credicoop cuenta corriente 02/2025",
-   "path": "/tmp/real/30714678619-Credicoop-1911000305423-20250201-20250228.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20250201-20250228.pdf",
-   "movimientos": 16,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 07/2026",
-   "path": "/tmp/real/30716684888-BBVA-274298020-20260701-20260717.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20260701-20260717.pdf",
-   "movimientos": 13,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (MX) CASH MANAGEMENT 06/2025",
-   "path": "/tmp/real/0115906687.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BBVA/06.JUN/0115906687.pdf",
-   "movimientos": 5,
-   "prueba": "por_total_extracto"
-  },
-  {
-   "archivo": "BBVA (MX) CASH MANAGEMENT 02/2018",
-   "path": "/tmp/real/ESTADO_DE_CUENTA_FEBRERO_2018.pdf",
-   "fuente": "https://transparencia.info.jalisco.gob.mx/sites/default/files/ESTADO%20DE%20CUENTA%20FEBRERO%202018.pdf",
-   "movimientos": 18,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Santander (MX) cuenta de cheques 04/2025",
-   "path": "/tmp/real/65506256045.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/04.ABR/65506256045.pdf",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Santander (MX) cuenta de cheques 02/2024 (escaneado, sin capa de texto)",
-   "tipo": "escaneado",
-   "path": "/tmp/real/santander_65509560352_febrero_2024.pdf",
-   "fuente": "https://www.itei.org.mx/v3/documentos/art8-5x/santander/santander_65509560352_febrero_2024.pdf",
-   "movimientos": 43,
-   "prueba": "sin_prueba",
-   "nota": "OCR local (ocrmypdf + tesseract). Informativo: el resultado depende de la version del OCR y un extracto escaneado nunca se da por verificado. La fila del 19/02 no cierra porque el banco imprime su anotacion encima del importe; con spa+eng el resultado es identico al de eng."
-  },
-  {
-   "archivo": "Banorte Enlace Global PM C/Intereses (SUBSEMUN), cuenta 0215207308, 07/2025",
-   "path": "/tmp/real/215207308_20250731.PDF",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/07.JUL/215207308_20250731.PDF",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM C/Intereses (ZOFEMAT), cuenta 0633443586, 05/2025",
-   "path": "/tmp/real/633443586_20250531.PDF",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/05.MAY/633443586_20250531.PDF",
-   "movimientos": 3,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Santander (MX) cuenta de cheques 65504141156, 09/2025",
-   "path": "/tmp/real/65504141156.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/09.SEP/65504141156.pdf",
-   "movimientos": 179,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banamex cuenta de cheques 4687744, 01/2025",
-   "path": "/tmp/real/Estado_de_cuenta_BANAMEX_enero_2025.pdf",
-   "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_enero_2025.pdf",
-   "movimientos": 3,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banamex cuenta de cheques 4687744, 11/2025",
-   "path": "/tmp/real/Estado_de_cuenta_BANAMEX_noviembre_2025.pdf",
-   "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_noviembre_2025.pdf",
-   "movimientos": 5,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Scotiabank (MX) cuenta de cheques 01004595874, 05/2025",
-   "path": "/tmp/real/01004595874_AL_31_DE_MAYO_2025.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01004595874%20AL%2031%20DE%20MAYO%202025.pdf",
-   "movimientos": 7,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (ES) Ayuntamiento de Teruel, 1er semestre 2026",
-   "path": "/tmp/real/1o-SEMESTRE-BBVA-2026.pdf",
-   "fuente": "https://www.teruel.es/wp-content/uploads/documentos/1o-SEMESTRE-BBVA-2026.pdf",
-   "movimientos": 401,
-   "prueba": "sin_prueba",
-   "nota": "Impreso del mas nuevo al mas viejo: la cadena se reconcilia leyendo al reves. No verifica porque la fila mas vieja no tiene saldo previo impreso con el que probar su signo"
-  },
-  {
-   "archivo": "Banregio ESTADO DE CUENTA UNICO 06/2025",
-   "path": "/tmp/real/Banregio_133029130019_junio_2025.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/133029130019%20AL%2030%20JUNIO%202025.pdf",
-   "movimientos": 2,
-   "prueba": "fila_por_fila",
-   "fuente_caida": "2026-12-20: el portal devuelve 404; el PDF ya descargado sigue en el bench"
-  },
-  {
-   "archivo": "Banregio ESTADO DE CUENTA UNICO 02/2025",
-   "path": "/tmp/real/Banregio_133031510015_febrero_2025.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/133-03151-001-5%20AL%2028%20FEBRERO.pdf",
-   "movimientos": 1,
-   "prueba": "fila_por_fila",
-   "fuente_caida": "2026-12-20: el portal devuelve 404; el PDF ya descargado sigue en el bench"
-  },
-  {
-   "archivo": "Banco del Bajio CUENTA CONECTA 12/2025",
-   "path": "/tmp/real/BanBajio_0028634390201_diciembre_2025.pdf",
-   "fuente": "https://apitransparencia.tlaquepaque.gob.mx/assets/biblioteca/9fd6952b5ffb0641ac2873cbf94513b9.pdf",
-   "movimientos": 2,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco del Bajio CUENTA CONECTA 06/2025",
-   "path": "/tmp/real/BanBajio_0053966500301_junio_2025.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/0053966500301%20AL%2030%20DE%20JUNIO%202025.pdf",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Azteca CUENTA EMPRESARIAL 12/2025",
-   "path": "/tmp/real/BancoAzteca_01720133526108_diciembre_2025.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Diciembre2025.pdf",
-   "movimientos": 39,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Azteca CUENTA EMPRESARIAL 10/2025",
-   "path": "/tmp/real/BancoAzteca_01720133526108_octubre_2025.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108%20AL%2031%20DE%20OCTUBRE.pdf",
-   "movimientos": 21,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "CaixaBank Ayuntamiento de Teruel, 2o semestre 2025",
-   "path": "/tmp/real/CaixaBank_2100_semestre2_2025.pdf",
-   "fuente": "https://www.teruel.es/wp-content/uploads/documentos/Caixabank-Semestre-2-2025.pdf",
-   "movimientos": 79,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banca Mifel cuenta a la vista 12/2024",
-   "path": "/tmp/real/BancaMifel_01600738832_diciembre_2024.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MIFEL/12.DIC/01600738832.pdf",
-   "movimientos": 83,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Monex estado de cuenta fiduciario 12/2025",
-   "path": "/tmp/real/Monex_2828424_diciembre_2025.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/12.DIC/2828424.pdf",
-   "movimientos": 15,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Bankinter Ayuntamiento de Teruel, 2o semestre 2024",
-   "path": "/tmp/real/Bankinter_semestre2_2024.pdf",
-   "fuente": "https://www.teruel.es/wp-content/uploads/2025/04/Bankinter-Semestre-2-2024.pdf",
-   "movimientos": 51,
-   "prueba": "sin_prueba",
-   "nota": "Impreso del mas nuevo al mas viejo y sin signos: se lee al reves. No verifica por dos filas: la mas vieja no tiene saldo anterior impreso y en la del 12/08/2024 el saldo se mueve 32,58 mientras el importe impreso dice 10,86 (el banco no cierra su propia cadena ahi)"
-  },
-  {
-   "archivo": "Bankinter Ayuntamiento de Teruel, 2o semestre 2025",
-   "path": "/tmp/real/Bankinter_semestre2_2025.pdf",
-   "fuente": "https://www.teruel.es/wp-content/uploads/documentos/Bankinter-Semestre-2-2025.pdf",
-   "movimientos": 52,
-   "prueba": "sin_prueba",
-   "nota": "51 de 52 filas probadas contra su saldo; la mas vieja no tiene saldo anterior impreso"
-  },
-  {
-   "archivo": "Ibercaja Ayuntamiento de Teruel, 2o semestre 2024",
-   "path": "/tmp/real/Ibercaja_2779-Semestre-2-2024.pdf",
-   "fuente": "https://www.teruel.es/wp-content/uploads/2025/04/Ibercaja_2779-Semestre-2-2024.pdf",
-   "movimientos": 781,
-   "prueba": "sin_prueba",
-   "nota": "778 filas probadas contra su saldo; impreso al reves y sin saldo anterior impreso, quedan la mas vieja y una fila de tasas cuyo importe no se lee"
-  },
-  {
-   "archivo": "Ibercaja Ayuntamiento de Teruel, 2o semestre 2025",
-   "path": "/tmp/real/Ibercaja_8879-Semestre-2-2025.pdf",
-   "fuente": "https://www.teruel.es/wp-content/uploads/documentos/Ibercaja_8879-Semestre-2-2025.pdf",
-   "movimientos": 674,
-   "prueba": "sin_prueba",
-   "nota": "673 filas probadas; el PDF no imprime el nombre del banco, asi que sale como Desconocido"
-  },
-  {
-   "archivo": "Cajamar Ayuntamiento de Teruel, 2o semestre 2024",
-   "path": "/tmp/real/Cajamar-Semestre-2-2024.pdf",
-   "fuente": "https://www.teruel.es/wp-content/uploads/2025/04/Cajamar-Semestre-2-2024.pdf",
-   "movimientos": 4,
-   "prueba": "sin_prueba",
-   "nota": "sin signos impresos: 2 filas con el signo del saldo, la mas vieja sin prueba y una que no cuadra"
-  },
-  {
-   "archivo": "Cajamar Ayuntamiento de Teruel, 2o semestre 2025",
-   "path": "/tmp/real/Cajamar-Semestre-2-2025.pdf",
-   "fuente": "https://www.teruel.es/wp-content/uploads/documentos/Cajamar-Semestre-2-2025.pdf",
-   "movimientos": 11,
-   "prueba": "sin_prueba",
-   "nota": "10 de 11 filas probadas; la mas vieja no tiene saldo anterior impreso"
-  },
-  {
-   "archivo": "Unicaja Ayuntamiento de Teruel, 2o semestre 2024",
-   "path": "/tmp/real/Unicaja-Semestre-2-2024.pdf",
-   "fuente": "https://www.teruel.es/wp-content/uploads/2025/04/Unicaja-Semestre-2-2024.pdf",
-   "movimientos": 9,
-   "prueba": "sin_prueba",
-   "nota": "el extracto no imprime columna de saldo: los 9 movimientos se leen y ninguno se puede probar"
-  },
-  {
-   "archivo": "Unicaja Ayuntamiento de Teruel, 2o semestre 2025",
-   "path": "/tmp/real/Unicaja-Semestre-2-2025.pdf",
-   "fuente": "https://www.teruel.es/wp-content/uploads/documentos/Unicaja-Semestre-2-2025.pdf",
-   "movimientos": 3,
-   "prueba": "fila_por_fila",
-   "nota": "3 movimientos, saldo impreso en cada fila y saldo inicial derivado (marcado con asterisco)"
-  },
-  {
-   "archivo": "Banca Mifel cuenta a la vista 11/2025",
-   "path": "/tmp/real/BancaMifel_01600738891_noviembre_2025.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/11.NOV/01600738891.pdf",
-   "movimientos": 151,
-   "prueba": "fila_por_fila",
-   "nota": "151 de 151 filas probadas contra su saldo, 20 paginas"
-  },
-  {
-   "archivo": "BBVA (MX) CASH MANAGEMENT cuenta 0115329094, 12/2025",
-   "path": "/tmp/real/BBVA_0115329094_diciembre_2025.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BBVA/12.DIC/0115329094.pdf",
-   "movimientos": 345,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Santander (MX) cuenta de cheques 65504141156, 07/2025",
-   "path": "/tmp/real/Santander_65504141156_julio_2025.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/07.JUL/65504141156.pdf",
-   "movimientos": 187,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Monex estado de cuenta fiduciario 09/2025",
-   "path": "/tmp/real/Monex_2828424_septiembre_2025.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/09.SEP/2828424.pdf",
-   "movimientos": 14,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Monex estado de cuenta fiduciario 10/2025",
-   "path": "/tmp/real/Monex_2828424_octubre_2025.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/10.OCT/2828424.pdf",
-   "movimientos": 12,
-   "prueba": "fila_por_fila",
-   "nota": "el bloque de intereses de la primera fila trae 'Deposito de intereses por saldo Periodo' como linea, que se tomaba por encabezado y movia las columnas"
-  },
-  {
-   "archivo": "Banca Mifel cuenta a la vista 01600738832, 11/2025",
-   "path": "/tmp/real/Mifel_01600738832_noviembre_2025.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/11.NOV/01600738832.pdf",
-   "movimientos": 3,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Monex estado de cuenta fiduciario 07/2024",
-   "path": "/tmp/real/Monex_2828424_julio_2024.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MONEX/07.JUL/2828424.pdf",
-   "movimientos": 11,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Monex estado de cuenta fiduciario 10/2024",
-   "path": "/tmp/real/Monex_2828424_octubre_2024.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MONEX/10.OCT/2828424.pdf",
-   "movimientos": 10,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Monex estado de cuenta fiduciario 11/2024",
-   "path": "/tmp/real/Monex_2828424_noviembre_2024.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MONEX/11.NOV/2828424.pdf",
-   "movimientos": 7,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Monex estado de cuenta fiduciario 12/2024",
-   "path": "/tmp/real/Monex_2828424_diciembre_2024.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MONEX/12.DIC/2828424.pdf",
-   "movimientos": 18,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Monex estado de cuenta fiduciario 01/2025",
-   "path": "/tmp/real/Monex_2828424_enero_2025.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/01.ENE/2828424.pdf",
-   "movimientos": 12,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Monex estado de cuenta fiduciario 03/2025",
-   "path": "/tmp/real/Monex_2828424_marzo_2025.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/03.MAR/2828424.pdf",
-   "movimientos": 12,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Monex estado de cuenta fiduciario 04/2025",
-   "path": "/tmp/real/Monex_2828424_abril_2025.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/04.ABR/2828424.pdf",
-   "movimientos": 12,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Monex estado de cuenta fiduciario 06/2025",
-   "path": "/tmp/real/Monex_2828424_junio_2025.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/06.JUN/2828424.pdf",
-   "movimientos": 14,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Monex estado de cuenta fiduciario 07/2025",
-   "path": "/tmp/real/Monex_2828424_julio_2025.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/07.JUL/2828424.pdf",
-   "movimientos": 12,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Monex estado de cuenta fiduciario 08/2025",
-   "path": "/tmp/real/Monex_2828424_agosto_2025.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/08.AGO/2828424.pdf",
-   "movimientos": 9,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Monex estado de cuenta fiduciario 11/2025",
-   "path": "/tmp/real/Monex_2828424_noviembre_2025.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/11.NOV/2828424.pdf",
-   "movimientos": 9,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Monex casa de bolsa, contrato 2830867, 06/2025 (resumen de rendimientos, sin movimientos)",
-   "path": "/tmp/real/Monex_2830867_casa_de_bolsa_jun2025.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/06.JUN/2830867.pdf",
-   "movimientos": 0,
-   "prueba": "sin_prueba"
-  },
-  {
-   "archivo": "Banco Monex casa de bolsa, contrato 2830867, 11/2024",
-   "path": "/tmp/real/Monex_2830867_casa_de_bolsa_11.NOV.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MONEX/11.NOV/2830867.pdf",
-   "movimientos": 4,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Monex casa de bolsa, contrato 2830867, 10/2024",
-   "path": "/tmp/real/Monex_2830867_casa_de_bolsa_10.OCT.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MONEX/10.OCT/2830867.pdf",
-   "movimientos": 6,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Monex casa de bolsa, contrato 2830867, 07/2024",
-   "path": "/tmp/real/Monex_2830867_casa_de_bolsa_07.JUL.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MONEX/07.JUL/2830867.pdf",
-   "movimientos": 6,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Monex casa de bolsa, contrato 2830867, 12/2024",
-   "path": "/tmp/real/Monex_2830867_casa_de_bolsa_12.DIC.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MONEX/12.DIC/2830867.pdf",
-   "movimientos": 4,
-   "prueba": "por_total_extracto"
-  },
-  {
-   "archivo": "Banca Mifel cuenta a la vista 01600738832, 11/2024 (mes sin movimientos)",
-   "path": "/tmp/real/Mifel_01600738832_2024-11.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MIFEL/11.NOV/01600738832.pdf",
-   "movimientos": 0,
-   "prueba": "sin_prueba"
-  },
-  {
-   "archivo": "Banca Mifel cuenta a la vista 01600738832, 01/2025",
-   "path": "/tmp/real/Mifel_01600738832_2025-01.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/01.ENE/01600738832.pdf",
-   "movimientos": 10,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banca Mifel cuenta a la vista 01600738832, 02/2025",
-   "path": "/tmp/real/Mifel_01600738832_2025-02.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/02.FEB/01600738832.pdf",
-   "movimientos": 4,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banca Mifel cuenta a la vista 01600738832, 03/2025",
-   "path": "/tmp/real/Mifel_01600738832_2025-03.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/03.MAR/01600738832.pdf",
-   "movimientos": 9,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banca Mifel cuenta a la vista 01600738832, 04/2025",
-   "path": "/tmp/real/Mifel_01600738832_2025-04.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/04.ABR/01600738832.pdf",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banca Mifel cuenta a la vista 01600738832, 06/2025",
-   "path": "/tmp/real/Mifel_01600738832_2025-06.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/06.JUN/01600738832.pdf",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banca Mifel cuenta a la vista 01600738832, 07/2025",
-   "path": "/tmp/real/Mifel_01600738832_2025-07.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/07.JUL/01600738832.pdf",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banca Mifel cuenta a la vista 01600738832, 10/2025",
-   "path": "/tmp/real/Mifel_01600738832_2025-10.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/10.OCT/01600738832.pdf",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banca Mifel cuenta a la vista 01600738891, 01/2025",
-   "path": "/tmp/real/Mifel_01600738891_2025-01.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/01.ENE/01600738891.pdf",
-   "movimientos": 2,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banca Mifel cuenta a la vista 01600738891, 02/2025",
-   "path": "/tmp/real/Mifel_01600738891_2025-02.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/02.FEB/01600738891.pdf",
-   "movimientos": 33,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banca Mifel cuenta a la vista 01600738891, 03/2025",
-   "path": "/tmp/real/Mifel_01600738891_2025-03.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/03.MAR/01600738891.pdf",
-   "movimientos": 57,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banca Mifel cuenta a la vista 01600738891, 04/2025",
-   "path": "/tmp/real/Mifel_01600738891_2025-04.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/04.ABR/01600738891.pdf",
-   "movimientos": 41,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banca Mifel cuenta a la vista 01600738891, 06/2025",
-   "path": "/tmp/real/Mifel_01600738891_2025-06.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/06.JUN/01600738891.pdf",
-   "movimientos": 76,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banca Mifel cuenta a la vista 01600738891, 07/2025",
-   "path": "/tmp/real/Mifel_01600738891_2025-07.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/07.JUL/01600738891.pdf",
-   "movimientos": 74,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banca Mifel cuenta a la vista 01600738891, 09/2025",
-   "path": "/tmp/real/Mifel_01600738891_2025-09.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/09.SEP/01600738891.pdf",
-   "movimientos": 61,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banca Mifel cuenta a la vista 01600738891, 10/2025",
-   "path": "/tmp/real/Mifel_01600738891_2025-10.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/10.OCT/01600738891.pdf",
-   "movimientos": 108,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Santander (MX) cuenta de cheques 65504141156, 07/2024",
-   "path": "/tmp/real/Santander_65504141156_2024-07.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/SANTANDER/07.JUL/65504141156.pdf",
-   "movimientos": 172,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Santander (MX) cuenta de cheques 65504141156, 08/2024",
-   "path": "/tmp/real/Santander_65504141156_2024-08.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/SANTANDER/08.AGO/65504141156.pdf",
-   "movimientos": 47,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Santander (MX) cuenta de cheques 65504141156, 12/2024",
-   "path": "/tmp/real/Santander_65504141156_2024-12.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/SANTANDER/12.DIC/65504141156.pdf",
-   "movimientos": 60,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Santander (MX) cuenta de cheques 65504141156, 04/2025",
-   "path": "/tmp/real/Santander_65504141156_2025-04.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/04.ABR/65504141156.pdf",
-   "movimientos": 44,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Santander (MX) cuenta de cheques 65504141156, 06/2025",
-   "path": "/tmp/real/Santander_65504141156_2025-06.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/06.JUN/65504141156.pdf",
-   "movimientos": 52,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Santander (MX) cuenta de cheques 65504141156, 08/2025",
-   "path": "/tmp/real/Santander_65504141156_2025-08.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/08.AGO/65504141156.pdf",
-   "movimientos": 38,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Santander (MX) cuenta de cheques 65504141156, 12/2025",
-   "path": "/tmp/real/Santander_65504141156_2025-12.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/12.DIC/65504141156.pdf",
-   "movimientos": 40,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Santander (MX) cuenta de cheques 65506256045, 12/2024",
-   "path": "/tmp/real/Santander_65506256045_2024-12.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/SANTANDER/12.DIC/65506256045.pdf",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Santander (MX) cuenta de cheques 65506256045, 06/2025",
-   "path": "/tmp/real/Santander_65506256045_2025-06.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/06.JUN/65506256045.pdf",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Santander (MX) cuenta de cheques 65506256045, 07/2025",
-   "path": "/tmp/real/Santander_65506256045_2025-07.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/07.JUL/65506256045.pdf",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Santander (MX) cuenta de cheques 65506256045, 08/2025",
-   "path": "/tmp/real/Santander_65506256045_2025-08.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/08.AGO/65506256045.pdf",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Santander (MX) cuenta de cheques 65506256045, 09/2025",
-   "path": "/tmp/real/Santander_65506256045_2025-09.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/09.SEP/65506256045.pdf",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Santander (MX) cuenta de cheques 65-50625604-5, 11/2025 (escaneado, OCR)",
-   "path": "/tmp/real/Santander_65506256045_2025-11_ocr.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/11.NOV/65506256045.pdf",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 01/2025",
-   "path": "/tmp/real/Banorte_215207308_2025-01.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/01.ENE/215207308_20250131.PDF",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 02/2025",
-   "path": "/tmp/real/Banorte_215207308_2025-02.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/02.FEB/215207308_20250228.PDF",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 03/2025",
-   "path": "/tmp/real/Banorte_215207308_2025-03.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/03.MAR/215207308_20250331.PDF",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 04/2025",
-   "path": "/tmp/real/Banorte_215207308_2025-04.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/04.ABR/215207308_20250430.PDF",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 05/2025",
-   "path": "/tmp/real/Banorte_215207308_2025-05.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/05.MAY/215207308_20250531.PDF",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 06/2025",
-   "path": "/tmp/real/Banorte_215207308_2025-06.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/06.JUN/215207308_20250630.PDF",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 08/2025",
-   "path": "/tmp/real/Banorte_215207308_2025-08.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/08.AGO/215207308_20250831.PDF",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 09/2025",
-   "path": "/tmp/real/Banorte_215207308_2025-09.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/09.SEP/215207308_20250930.PDF",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 10/2025",
-   "path": "/tmp/real/Banorte_215207308_2025-10.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/10.OCT/215207308_20251031.PDF",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 11/2025",
-   "path": "/tmp/real/Banorte_215207308_2025-11.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/11.NOV/215207308_20251130.PDF",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 12/2025",
-   "path": "/tmp/real/Banorte_215207308_2025-12.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/12.DIC/215207308_20251231.PDF",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 01/2025",
-   "path": "/tmp/real/Banorte_633443586_2025-01.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/01.ENE/633443586_20250131.PDF",
-   "movimientos": 2,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 02/2025",
-   "path": "/tmp/real/Banorte_633443586_2025-02.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/02.FEB/633443586_20250228.PDF",
-   "movimientos": 3,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 03/2025",
-   "path": "/tmp/real/Banorte_633443586_2025-03.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/03.MAR/633443586_20250331.PDF",
-   "movimientos": 3,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 04/2025",
-   "path": "/tmp/real/Banorte_633443586_2025-04.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/04.ABR/633443586_20250430.PDF",
-   "movimientos": 5,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 06/2025",
-   "path": "/tmp/real/Banorte_633443586_2025-06.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/06.JUN/633443586_20250630.PDF",
-   "movimientos": 12,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 07/2025",
-   "path": "/tmp/real/Banorte_633443586_2025-07.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/07.JUL/633443586_20250731.PDF",
-   "movimientos": 5,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 08/2025",
-   "path": "/tmp/real/Banorte_633443586_2025-08.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/08.AGO/633443586_20250831.PDF",
-   "movimientos": 6,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 09/2025",
-   "path": "/tmp/real/Banorte_633443586_2025-09.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/09.SEP/633443586_20250930.PDF",
-   "movimientos": 3,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 10/2025",
-   "path": "/tmp/real/Banorte_633443586_2025-10.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/10.OCT/633443586_20251031.PDF",
-   "movimientos": 3,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 11/2025",
-   "path": "/tmp/real/Banorte_633443586_2025-11.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/11.NOV/633443586_20251130.PDF",
-   "movimientos": 12,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 12/2025",
-   "path": "/tmp/real/Banorte_633443586_2025-12.pdf",
-   "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/12.DIC/633443586_20251231.PDF",
-   "movimientos": 9,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banamex cuenta de cheques 4687744, 02/2025",
-   "path": "/tmp/real/Banamex_4687744_2025-02.pdf",
-   "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_febrero_2025.pdf",
-   "movimientos": 4,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banamex cuenta de cheques 4687744, 03/2025",
-   "path": "/tmp/real/Banamex_4687744_2025-03.pdf",
-   "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_marzo_2025.pdf",
-   "movimientos": 5,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banamex cuenta de cheques 4687744, 04/2025",
-   "path": "/tmp/real/Banamex_4687744_2025-04.pdf",
-   "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_abril_2025.pdf",
-   "movimientos": 3,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banamex cuenta de cheques 4687744, 05/2025",
-   "path": "/tmp/real/Banamex_4687744_2025-05.pdf",
-   "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_mayo_2025.pdf",
-   "movimientos": 4,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banamex cuenta de cheques 4687744, 06/2025",
-   "path": "/tmp/real/Banamex_4687744_2025-06.pdf",
-   "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_junio_2025.pdf",
-   "movimientos": 5,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banamex cuenta de cheques 4687744, 07/2025",
-   "path": "/tmp/real/Banamex_4687744_2025-07.pdf",
-   "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_julio_2025.pdf",
-   "movimientos": 4,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banamex cuenta de cheques 4687744, 08/2025",
-   "path": "/tmp/real/Banamex_4687744_2025-08.pdf",
-   "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_agosto_2025.pdf",
-   "movimientos": 4,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banamex cuenta de cheques 4687744, 09/2025",
-   "path": "/tmp/real/Banamex_4687744_2025-09.pdf",
-   "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_septiembre_2025.pdf",
-   "movimientos": 4,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banamex cuenta de cheques 4687744, 12/2025",
-   "path": "/tmp/real/Banamex_4687744_2025-12.pdf",
-   "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_diciembre_2025.pdf",
-   "movimientos": 4,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 03/2024",
-   "path": "/tmp/real/Azteca_01720133526108_Marzo2024.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Marzo2024.pdf",
-   "movimientos": 58,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 04/2024",
-   "path": "/tmp/real/Azteca_01720133526108_Abril2024.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-30Abril2024.pdf",
-   "movimientos": 39,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 05/2024",
-   "path": "/tmp/real/Azteca_01720133526108_Mayo2024.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Mayo2024.pdf",
-   "movimientos": 51,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 07/2024",
-   "path": "/tmp/real/Azteca_01720133526108_Julio2024.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Julio2024.pdf",
-   "movimientos": 32,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 08/2024",
-   "path": "/tmp/real/Azteca_01720133526108_Agosto2024.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Agosto2024.pdf",
-   "movimientos": 11,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 09/2024",
-   "path": "/tmp/real/Azteca_01720133526108_Septiembre2024.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-30Septiembre2024.pdf",
-   "movimientos": 7,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 10/2024",
-   "path": "/tmp/real/Azteca_01720133526108_Octubre2024.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Octubre2024.pdf",
-   "movimientos": 10,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 12/2024",
-   "path": "/tmp/real/Azteca_01720133526108_Diciembre2024.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Diciembre2024.pdf",
-   "movimientos": 27,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 01/2025",
-   "path": "/tmp/real/Azteca_01720133526108_Enero2025.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Enero2025.pdf",
-   "movimientos": 267,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 11/2025",
-   "path": "/tmp/real/Azteca_01720133526108_Noviembre2025.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-30Noviembre2025.pdf",
-   "movimientos": 39,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Credicoop cuenta corriente 02/2024",
-   "path": "/tmp/real/Credicoop_202402.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20240201-20240229.pdf",
-   "movimientos": 41,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Credicoop cuenta corriente 03/2024",
-   "path": "/tmp/real/Credicoop_202403.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20240301-20240331.pdf",
-   "movimientos": 31,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Credicoop cuenta corriente 04/2024",
-   "path": "/tmp/real/Credicoop_202404.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20240401-20240430.pdf",
-   "movimientos": 39,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Credicoop cuenta corriente 05/2024",
-   "path": "/tmp/real/Credicoop_202405.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20240501-20240531.pdf",
-   "movimientos": 43,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Credicoop cuenta corriente 07/2024",
-   "path": "/tmp/real/Credicoop_202407.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20240701-20240731.pdf",
-   "movimientos": 37,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Credicoop cuenta corriente 11/2024",
-   "path": "/tmp/real/Credicoop_202411.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20241101-20241130.pdf",
-   "movimientos": 17,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Credicoop cuenta corriente 04/2025",
-   "path": "/tmp/real/Credicoop_202504.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20250401-20250430.pdf",
-   "movimientos": 16,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 01/2024",
-   "path": "/tmp/real/BBVA_AR_202401.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20240101-20240131.pdf",
-   "movimientos": 54,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 02/2024",
-   "path": "/tmp/real/BBVA_AR_202402.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20240201-20240229.pdf",
-   "movimientos": 87,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 04/2024",
-   "path": "/tmp/real/BBVA_AR_202404.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20240401-20240430.pdf",
-   "movimientos": 32,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 05/2024",
-   "path": "/tmp/real/BBVA_AR_202405.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20240501-20240531.pdf",
-   "movimientos": 73,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 08/2024",
-   "path": "/tmp/real/BBVA_AR_202408.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20240801-20240831.pdf",
-   "movimientos": 49,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 09/2024",
-   "path": "/tmp/real/BBVA_AR_202409.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20240901-20240930.pdf",
-   "movimientos": 46,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 10/2024",
-   "path": "/tmp/real/BBVA_AR_202410.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20241001-20241031.pdf",
-   "movimientos": 29,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 11/2024",
-   "path": "/tmp/real/BBVA_AR_202411.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20241101-20241130.pdf",
-   "movimientos": 87,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 12/2024",
-   "path": "/tmp/real/BBVA_AR_202412.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20241201-20241231.pdf",
-   "movimientos": 95,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 01/2025",
-   "path": "/tmp/real/BBVA_AR_202501.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20250101-20250131.pdf",
-   "movimientos": 59,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 02/2025",
-   "path": "/tmp/real/BBVA_AR_202502.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20250201-20250228.pdf",
-   "movimientos": 39,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 03/2025",
-   "path": "/tmp/real/BBVA_AR_202503.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20250301-20250331.pdf",
-   "movimientos": 39,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 04/2025",
-   "path": "/tmp/real/BBVA_AR_202504.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20250401-20250430.pdf",
-   "movimientos": 53,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 05/2025",
-   "path": "/tmp/real/BBVA_AR_202505.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20250501-20250531.pdf",
-   "movimientos": 26,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 06/2025",
-   "path": "/tmp/real/BBVA_AR_202506.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20250601-20250630.pdf",
-   "movimientos": 52,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 08/2025",
-   "path": "/tmp/real/BBVA_AR_202508.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20250801-20250831.pdf",
-   "movimientos": 34,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 09/2025",
-   "path": "/tmp/real/BBVA_AR_202509.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20250901-20250930.pdf",
-   "movimientos": 36,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 10/2025",
-   "path": "/tmp/real/BBVA_AR_202510.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20251001-20251031.pdf",
-   "movimientos": 32,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 11/2025",
-   "path": "/tmp/real/BBVA_AR_202511.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20251101-20251130.pdf",
-   "movimientos": 22,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 12/2025",
-   "path": "/tmp/real/BBVA_AR_202512.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20251201-20251231.pdf",
-   "movimientos": 45,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 01/2026",
-   "path": "/tmp/real/BBVA_AR_202601.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20260101-20260131.pdf",
-   "movimientos": 45,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 02/2026",
-   "path": "/tmp/real/BBVA_AR_202602.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20260201-20260228.pdf",
-   "movimientos": 27,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 03/2026",
-   "path": "/tmp/real/BBVA_AR_202603.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20260301-20260331.pdf",
-   "movimientos": 25,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 04/2026",
-   "path": "/tmp/real/BBVA_AR_202604.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20260401-20260430.pdf",
-   "movimientos": 21,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA (AR) Resumen Pymes 05/2026",
-   "path": "/tmp/real/BBVA_AR_202605.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20260501-20260531.pdf",
-   "movimientos": 24,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Credicoop cuenta corriente 01/2024",
-   "path": "/tmp/real/30714678619-Credicoop-1911000305423-20240101-20240131.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20240101-20240131.pdf",
-   "movimientos": 28,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Credicoop cuenta corriente 06/2024",
-   "path": "/tmp/real/30714678619-Credicoop-1911000305423-20240601-20240630.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20240601-20240630.pdf",
-   "movimientos": 21,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Credicoop cuenta corriente 09/2024",
-   "path": "/tmp/real/30714678619-Credicoop-1911000305423-20240901-20240930.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20240901-20240930.pdf",
-   "movimientos": 36,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Credicoop cuenta corriente 10/2024",
-   "path": "/tmp/real/30714678619-Credicoop-1911000305423-20241001-20241031.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20241001-20241031.pdf",
-   "movimientos": 25,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Credicoop cuenta corriente 12/2024",
-   "path": "/tmp/real/30714678619-Credicoop-1911000305423-20241201-20241231.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20241201-20241231.pdf",
-   "movimientos": 21,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Credicoop cuenta corriente 01/2025",
-   "path": "/tmp/real/30714678619-Credicoop-1911000305423-20250101-20250131.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20250101-20250131.pdf",
-   "movimientos": 25,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Credicoop cuenta corriente 03/2025",
-   "path": "/tmp/real/30714678619-Credicoop-1911000305423-20250301-20250331.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20250301-20250331.pdf",
-   "movimientos": 22,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Credicoop cuenta corriente 05/2025",
-   "path": "/tmp/real/30714678619-Credicoop-1911000305423-20250501-20250531.pdf",
-   "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20250501-20250531.pdf",
-   "movimientos": 22,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "HSBC (MX) cuenta 4044201416, 03/2016",
-   "path": "/tmp/real/HSBC-EstadodeCuenta 4044201416 1 al 31 de marzo 2016.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/HSBC-EstadodeCuenta%204044201416%201%20al%2031%20de%20marzo%202016.pdf",
-   "movimientos": 612,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "HSBC (MX) cuenta 4056288897, 12/2016",
-   "path": "/tmp/real/ESTADODECUENTA-HSBC 4056288897 al 31 de diciembre 2016.pdf",
-   "fuente": "https://tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/ESTADODECUENTA-HSBC%204056288897%20al%2031%20de%20diciembre%202016.pdf",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Sabadell (MX) cuenta 00002372703 del municipio de Tlajomulco, 05/2025",
-   "path": "/tmp/real/Sabadell-MX-00002372703-05-2025.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00002372703%20AL%2031%20MAYO%202025.pdf",
-   "movimientos": 3,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Bansí cuenta 000113052 del consejo municipal del deporte, 08/2026",
-   "path": "/tmp/real/Bansi_000113052_2026-08.pdf",
-   "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/bansi/2026/ECCU_000113052_agosto_2026.pdf",
-   "movimientos": 10,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Bansí cuenta 000113052 del instituto municipal de la mujer, 07/2026",
-   "path": "/tmp/real/Bansi_000113052_2026-07.pdf",
-   "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2026/V-X-BANSI-Julio2026.pdf",
-   "movimientos": 21,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM S/Intereses del instituto municipal de la mujer, 09/2025",
-   "path": "/tmp/real/Banorte_IMM_2025-09.pdf",
-   "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2025/V-X-SEPTIEMBRE2025.pdf",
-   "movimientos": 55,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM S/Intereses del instituto municipal de la mujer, 10/2025",
-   "path": "/tmp/real/Banorte_IMM_2025-10.pdf",
-   "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2025/V-X-OCTUBRE2025.pdf",
-   "movimientos": 53,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banorte Enlace Global PM S/Intereses del instituto municipal de la mujer, 09/2026",
-   "path": "/tmp/real/Banorte_IMM_2026-09.pdf",
-   "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2026/V-X-BANORTE-Septiembre2026.pdf",
-   "movimientos": 57,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Bansí cuenta 000113052 del instituto municipal de la mujer, 10/2026",
-   "path": "/tmp/real/Bansi_IMM_2026-10.pdf",
-   "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2026/V-X-Bansi-Octubre2026.pdf",
-   "movimientos": 14,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banamex cuenta de cheques del instituto municipal de la mujer de Tlajomulco, 09/2026",
-   "path": "/tmp/real/Banamex_IMM_2026-09.pdf",
-   "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2026/V-X-BANAMEX-Septiembre2026.pdf",
-   "movimientos": 4,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "misma cuenta del instituto municipal de la mujer, 10/2026",
-   "path": "/tmp/real/Banamex_IMM_2026-10.pdf",
-   "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2026/V-X-BANAMEX-Octubre2026.pdf",
-   "movimientos": 4,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banamex cuenta de cheques del instituto municipal de la mujer de Tlajomulco, 01/2025",
-   "path": "/tmp/real/Banamex_IMM_2025-01.pdf",
-   "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2025/V-X-BANAMEX-ENERO2025.pdf",
-   "movimientos": 2,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "misma cuenta del instituto municipal de la mujer, 03/2025",
-   "path": "/tmp/real/Banamex_IMM_2025-03.pdf",
-   "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2025/V-X-BANAMEX-MARZO2025.pdf",
-   "movimientos": 4,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "misma cuenta del instituto municipal de la mujer, 06/2025",
-   "path": "/tmp/real/Banamex_IMM_2025-06.pdf",
-   "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2025/V-X-BANAMEX-JUNIO2025.pdf",
-   "movimientos": 6,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "misma cuenta del instituto municipal de la mujer, 09/2025",
-   "path": "/tmp/real/Banamex_IMM_2025-09.pdf",
-   "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2025/V-X-BANAMEX-SEPTIEMBRE2025.pdf",
-   "movimientos": 4,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "misma cuenta del instituto municipal de la mujer, 12/2025",
-   "path": "/tmp/real/Banamex_IMM_2025-12.pdf",
-   "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2025/V-X-BANAMEX-DICIEMBRE2025.pdf",
-   "movimientos": 5,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "misma cuenta del instituto municipal de la mujer, 03/2026",
-   "path": "/tmp/real/Banamex_IMM_2026-03.pdf",
-   "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2026/V-X-BANAMEX-Marzo2026.pdf",
-   "movimientos": 3,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "BBVA México CASH MANAGEMENT GOB MN S INT de la Universidad de Guadalajara (CUNORTE), 12/2024",
-   "path": "/tmp/real/BBVA_MX_UdeG_2024-12.pdf",
-   "fuente": "https://www.transparencia.udg.mx/sites/default/files/v-x-cunorte/2024/EDOSCTA_DICIEMBRE_2024.pdf",
-   "movimientos": 83,
-   "prueba": "por_total_seccion",
-   "nota": "70 filas probadas por el saldo que imprime el renglon siguiente, 8 fila por fila y 5 por el total impreso de su tabla: la tabla de cargos imprime su total y sus 5 filas suman exacto"
-  },
-  {
-   "archivo": "Banco Multiva cuenta eje 00009550647, 02/2025",
-   "path": "/tmp/real/Multiva_00009550647_2025-02.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/1001272600AL%2028%20FEBRERO%20%202025.pdf",
-   "movimientos": 11,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Multiva cuenta eje 00009550647, 03/2025",
-   "path": "/tmp/real/Multiva_00009550647_2025-03.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/1001272600AL%2031%20MARZO%202025.pdf",
-   "movimientos": 5,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Multiva cuenta eje 00009550647, 04/2025",
-   "path": "/tmp/real/Multiva_00009550647_2025-04.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00009550647%20AL%2030%20ABRIL%202025.pdf",
-   "movimientos": 5,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Multiva cuenta eje 00009550647, 06/2025",
-   "path": "/tmp/real/Multiva_00009550647_2025-06.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00009550647%20AL%2030%20JUNIO%202025.pdf",
-   "movimientos": 2,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Multiva cuenta eje 00009550647, 07/2025",
-   "path": "/tmp/real/Multiva_00009550647_2025-07.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00009550647%20AL%2031JULIO%202025.pdf",
-   "movimientos": 4,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Multiva cuenta eje 00009550647, 08/2025",
-   "path": "/tmp/real/Multiva_00009550647_2025-08.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00009550647%20AL%2031%20AGOSTO%202025.pdf",
-   "movimientos": 2,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Multiva cuenta eje 00009550647, 05/2025 (la columna de fecha sale rota en la capa de texto: la tabla esta y no se puede leer)",
-   "path": "/tmp/real/Multiva_00009550647_2025-05.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00009550647%20AL%2031%20MAYO%202025.pdf",
-   "movimientos": 0,
-   "prueba": "sin_prueba"
-  },
-  {
-   "archivo": "Banco Autofin cuenta empresarial 00001525964, 02/2025",
-   "path": "/tmp/real/Autofin_00001525964_2025-02.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2028%20FEBRERO.pdf",
-   "movimientos": 19,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Autofin cuenta empresarial 00001525964, 03/2025",
-   "path": "/tmp/real/Autofin_00001525964_2025-03.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2031%20MARZO%202025.pdf",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Autofin cuenta empresarial 00001525964, 04/2025",
-   "path": "/tmp/real/Autofin_00001525964_2025-04.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/250413525400001525964%20AL%2030%20ABRIL%202025.pdf",
-   "movimientos": 2,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Autofin cuenta empresarial 00001525964, 05/2025",
-   "path": "/tmp/real/Autofin_00001525964_2025-05.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2031%20MAYO%202025.pdf",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Autofin cuenta empresarial 00001525964, 06/2025",
-   "path": "/tmp/real/Autofin_00001525964_2025-06.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2030%20JUNIO%202025.pdf",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Autofin cuenta empresarial 00001525964, 07/2025",
-   "path": "/tmp/real/Autofin_00001525964_2025-07.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2031%20JULIO%202025.pdf",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Autofin cuenta empresarial 00001525964, 08/2025",
-   "path": "/tmp/real/Autofin_00001525964_2025-08.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2031%20%20AGOSTO%202025.pdf",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Autofin cuenta empresarial 00001525964, 09/2025",
-   "path": "/tmp/real/Autofin_00001525964_2025-09.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2030%20SEPTIEMBRE.pdf",
-   "movimientos": 3,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Autofin cuenta empresarial 00001525964, 10/2025",
-   "path": "/tmp/real/Autofin_00001525964_2025-10.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2031%20OCTUBRE.pdf",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "Banco Autofin cuenta empresarial 00001525964, 11/2025",
-   "path": "/tmp/real/Autofin_00001525964_2025-11.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/251113525400001525964-30Noviembre2025.pdf",
-   "movimientos": 1,
-   "prueba": "fila_por_fila"
-  },
-  {
-   "archivo": "KPTL Mexico Bank (Kapital) cuenta 00001525964, 12/2025",
-   "path": "/tmp/real/KPTL_00001525964_2025-12.pdf",
-   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/251213525400001525964-31Diciembre2025.pdf",
-   "movimientos": 5,
-   "prueba": "fila_por_fila"
-  }
- ]
+  "nota": "Extractos reales usados como evidencia. Los archivos no estan en el repo: se descargan de 'fuente' y se corren con `python -m bench.real_bench --dir <carpeta>`.",
+  "archivos": [
+    {
+      "archivo": "Credicoop cuenta corriente 03/2020",
+      "path": "/tmp/real/30714678619-Credicoop-1911000305423-20200301-20200331.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20200301-20200331.pdf",
+      "movimientos": 23,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Credicoop cuenta corriente 02/2025",
+      "path": "/tmp/real/30714678619-Credicoop-1911000305423-20250201-20250228.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20250201-20250228.pdf",
+      "movimientos": 16,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 07/2026",
+      "path": "/tmp/real/30716684888-BBVA-274298020-20260701-20260717.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20260701-20260717.pdf",
+      "movimientos": 13,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (MX) CASH MANAGEMENT 06/2025",
+      "path": "/tmp/real/0115906687.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BBVA/06.JUN/0115906687.pdf",
+      "movimientos": 5,
+      "prueba": "por_total_extracto"
+    },
+    {
+      "archivo": "BBVA (MX) CASH MANAGEMENT 02/2018",
+      "path": "/tmp/real/ESTADO_DE_CUENTA_FEBRERO_2018.pdf",
+      "fuente": "https://transparencia.info.jalisco.gob.mx/sites/default/files/ESTADO%20DE%20CUENTA%20FEBRERO%202018.pdf",
+      "movimientos": 18,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Santander (MX) cuenta de cheques 04/2025",
+      "path": "/tmp/real/65506256045.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/04.ABR/65506256045.pdf",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Santander (MX) cuenta de cheques 02/2024 (escaneado, sin capa de texto)",
+      "tipo": "escaneado",
+      "path": "/tmp/real/santander_65509560352_febrero_2024.pdf",
+      "fuente": "https://www.itei.org.mx/v3/documentos/art8-5x/santander/santander_65509560352_febrero_2024.pdf",
+      "movimientos": 43,
+      "prueba": "sin_prueba",
+      "nota": "OCR local (ocrmypdf + tesseract). Informativo: el resultado depende de la version del OCR y un extracto escaneado nunca se da por verificado. La fila del 19/02 no cierra porque el banco imprime su anotacion encima del importe; con spa+eng el resultado es identico al de eng."
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses (SUBSEMUN), cuenta 0215207308, 07/2025",
+      "path": "/tmp/real/215207308_20250731.PDF",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/07.JUL/215207308_20250731.PDF",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses (ZOFEMAT), cuenta 0633443586, 05/2025",
+      "path": "/tmp/real/633443586_20250531.PDF",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/05.MAY/633443586_20250531.PDF",
+      "movimientos": 3,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Santander (MX) cuenta de cheques 65504141156, 09/2025",
+      "path": "/tmp/real/65504141156.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/09.SEP/65504141156.pdf",
+      "movimientos": 179,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banamex cuenta de cheques 4687744, 01/2025",
+      "path": "/tmp/real/Estado_de_cuenta_BANAMEX_enero_2025.pdf",
+      "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_enero_2025.pdf",
+      "movimientos": 3,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banamex cuenta de cheques 4687744, 11/2025",
+      "path": "/tmp/real/Estado_de_cuenta_BANAMEX_noviembre_2025.pdf",
+      "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_noviembre_2025.pdf",
+      "movimientos": 5,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Scotiabank (MX) cuenta de cheques 01004595874, 05/2025",
+      "path": "/tmp/real/01004595874_AL_31_DE_MAYO_2025.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01004595874%20AL%2031%20DE%20MAYO%202025.pdf",
+      "movimientos": 7,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (ES) Ayuntamiento de Teruel, 1er semestre 2026",
+      "path": "/tmp/real/1o-SEMESTRE-BBVA-2026.pdf",
+      "fuente": "https://www.teruel.es/wp-content/uploads/documentos/1o-SEMESTRE-BBVA-2026.pdf",
+      "movimientos": 401,
+      "prueba": "sin_prueba",
+      "nota": "Impreso del mas nuevo al mas viejo: la cadena se reconcilia leyendo al reves. No verifica porque la fila mas vieja no tiene saldo previo impreso con el que probar su signo"
+    },
+    {
+      "archivo": "Banregio ESTADO DE CUENTA UNICO 06/2025",
+      "path": "/tmp/real/Banregio_133029130019_junio_2025.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/133029130019%20AL%2030%20JUNIO%202025.pdf",
+      "movimientos": 2,
+      "prueba": "fila_por_fila",
+      "fuente_caida": "2026-12-20: el portal devuelve 404; el PDF ya descargado sigue en el bench"
+    },
+    {
+      "archivo": "Banregio ESTADO DE CUENTA UNICO 02/2025",
+      "path": "/tmp/real/Banregio_133031510015_febrero_2025.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/133-03151-001-5%20AL%2028%20FEBRERO.pdf",
+      "movimientos": 1,
+      "prueba": "fila_por_fila",
+      "fuente_caida": "2026-12-20: el portal devuelve 404; el PDF ya descargado sigue en el bench"
+    },
+    {
+      "archivo": "Banco del Bajio CUENTA CONECTA 12/2025",
+      "path": "/tmp/real/BanBajio_0028634390201_diciembre_2025.pdf",
+      "fuente": "https://apitransparencia.tlaquepaque.gob.mx/assets/biblioteca/9fd6952b5ffb0641ac2873cbf94513b9.pdf",
+      "movimientos": 2,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco del Bajio CUENTA CONECTA 06/2025",
+      "path": "/tmp/real/BanBajio_0053966500301_junio_2025.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/0053966500301%20AL%2030%20DE%20JUNIO%202025.pdf",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Azteca CUENTA EMPRESARIAL 12/2025",
+      "path": "/tmp/real/BancoAzteca_01720133526108_diciembre_2025.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Diciembre2025.pdf",
+      "movimientos": 39,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Azteca CUENTA EMPRESARIAL 10/2025",
+      "path": "/tmp/real/BancoAzteca_01720133526108_octubre_2025.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108%20AL%2031%20DE%20OCTUBRE.pdf",
+      "movimientos": 21,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "CaixaBank Ayuntamiento de Teruel, 2o semestre 2025",
+      "path": "/tmp/real/CaixaBank_2100_semestre2_2025.pdf",
+      "fuente": "https://www.teruel.es/wp-content/uploads/documentos/Caixabank-Semestre-2-2025.pdf",
+      "movimientos": 79,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banca Mifel cuenta a la vista 12/2024",
+      "path": "/tmp/real/BancaMifel_01600738832_diciembre_2024.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MIFEL/12.DIC/01600738832.pdf",
+      "movimientos": 83,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Monex estado de cuenta fiduciario 12/2025",
+      "path": "/tmp/real/Monex_2828424_diciembre_2025.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/12.DIC/2828424.pdf",
+      "movimientos": 15,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Bankinter Ayuntamiento de Teruel, 2o semestre 2024",
+      "path": "/tmp/real/Bankinter_semestre2_2024.pdf",
+      "fuente": "https://www.teruel.es/wp-content/uploads/2025/04/Bankinter-Semestre-2-2024.pdf",
+      "movimientos": 51,
+      "prueba": "sin_prueba",
+      "nota": "Impreso del mas nuevo al mas viejo y sin signos: se lee al reves. No verifica por dos filas: la mas vieja no tiene saldo anterior impreso y en la del 12/08/2024 el saldo se mueve 32,58 mientras el importe impreso dice 10,86 (el banco no cierra su propia cadena ahi)"
+    },
+    {
+      "archivo": "Bankinter Ayuntamiento de Teruel, 2o semestre 2025",
+      "path": "/tmp/real/Bankinter_semestre2_2025.pdf",
+      "fuente": "https://www.teruel.es/wp-content/uploads/documentos/Bankinter-Semestre-2-2025.pdf",
+      "movimientos": 52,
+      "prueba": "sin_prueba",
+      "nota": "51 de 52 filas probadas contra su saldo; la mas vieja no tiene saldo anterior impreso"
+    },
+    {
+      "archivo": "Ibercaja Ayuntamiento de Teruel, 2o semestre 2024",
+      "path": "/tmp/real/Ibercaja_2779-Semestre-2-2024.pdf",
+      "fuente": "https://www.teruel.es/wp-content/uploads/2025/04/Ibercaja_2779-Semestre-2-2024.pdf",
+      "movimientos": 781,
+      "prueba": "sin_prueba",
+      "nota": "778 filas probadas contra su saldo; impreso al reves y sin saldo anterior impreso, quedan la mas vieja y una fila de tasas cuyo importe no se lee"
+    },
+    {
+      "archivo": "Ibercaja Ayuntamiento de Teruel, 2o semestre 2025",
+      "path": "/tmp/real/Ibercaja_8879-Semestre-2-2025.pdf",
+      "fuente": "https://www.teruel.es/wp-content/uploads/documentos/Ibercaja_8879-Semestre-2-2025.pdf",
+      "movimientos": 674,
+      "prueba": "sin_prueba",
+      "nota": "673 filas probadas; el PDF no imprime el nombre del banco, asi que sale como Desconocido"
+    },
+    {
+      "archivo": "Cajamar Ayuntamiento de Teruel, 2o semestre 2024",
+      "path": "/tmp/real/Cajamar-Semestre-2-2024.pdf",
+      "fuente": "https://www.teruel.es/wp-content/uploads/2025/04/Cajamar-Semestre-2-2024.pdf",
+      "movimientos": 4,
+      "prueba": "sin_prueba",
+      "nota": "sin signos impresos: 2 filas con el signo del saldo, la mas vieja sin prueba y una que no cuadra"
+    },
+    {
+      "archivo": "Cajamar Ayuntamiento de Teruel, 2o semestre 2025",
+      "path": "/tmp/real/Cajamar-Semestre-2-2025.pdf",
+      "fuente": "https://www.teruel.es/wp-content/uploads/documentos/Cajamar-Semestre-2-2025.pdf",
+      "movimientos": 11,
+      "prueba": "sin_prueba",
+      "nota": "10 de 11 filas probadas; la mas vieja no tiene saldo anterior impreso"
+    },
+    {
+      "archivo": "Unicaja Ayuntamiento de Teruel, 2o semestre 2024",
+      "path": "/tmp/real/Unicaja-Semestre-2-2024.pdf",
+      "fuente": "https://www.teruel.es/wp-content/uploads/2025/04/Unicaja-Semestre-2-2024.pdf",
+      "movimientos": 9,
+      "prueba": "sin_prueba",
+      "nota": "el extracto no imprime columna de saldo: los 9 movimientos se leen y ninguno se puede probar"
+    },
+    {
+      "archivo": "Unicaja Ayuntamiento de Teruel, 2o semestre 2025",
+      "path": "/tmp/real/Unicaja-Semestre-2-2025.pdf",
+      "fuente": "https://www.teruel.es/wp-content/uploads/documentos/Unicaja-Semestre-2-2025.pdf",
+      "movimientos": 3,
+      "prueba": "fila_por_fila",
+      "nota": "3 movimientos, saldo impreso en cada fila y saldo inicial derivado (marcado con asterisco)"
+    },
+    {
+      "archivo": "Banca Mifel cuenta a la vista 11/2025",
+      "path": "/tmp/real/BancaMifel_01600738891_noviembre_2025.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/11.NOV/01600738891.pdf",
+      "movimientos": 151,
+      "prueba": "fila_por_fila",
+      "nota": "151 de 151 filas probadas contra su saldo, 20 paginas"
+    },
+    {
+      "archivo": "BBVA (MX) CASH MANAGEMENT cuenta 0115329094, 12/2025",
+      "path": "/tmp/real/BBVA_0115329094_diciembre_2025.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BBVA/12.DIC/0115329094.pdf",
+      "movimientos": 345,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Santander (MX) cuenta de cheques 65504141156, 07/2025",
+      "path": "/tmp/real/Santander_65504141156_julio_2025.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/07.JUL/65504141156.pdf",
+      "movimientos": 187,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Monex estado de cuenta fiduciario 09/2025",
+      "path": "/tmp/real/Monex_2828424_septiembre_2025.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/09.SEP/2828424.pdf",
+      "movimientos": 14,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Monex estado de cuenta fiduciario 10/2025",
+      "path": "/tmp/real/Monex_2828424_octubre_2025.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/10.OCT/2828424.pdf",
+      "movimientos": 12,
+      "prueba": "fila_por_fila",
+      "nota": "el bloque de intereses de la primera fila trae 'Deposito de intereses por saldo Periodo' como linea, que se tomaba por encabezado y movia las columnas"
+    },
+    {
+      "archivo": "Banca Mifel cuenta a la vista 01600738832, 11/2025",
+      "path": "/tmp/real/Mifel_01600738832_noviembre_2025.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/11.NOV/01600738832.pdf",
+      "movimientos": 3,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Monex estado de cuenta fiduciario 07/2024",
+      "path": "/tmp/real/Monex_2828424_julio_2024.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MONEX/07.JUL/2828424.pdf",
+      "movimientos": 11,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Monex estado de cuenta fiduciario 10/2024",
+      "path": "/tmp/real/Monex_2828424_octubre_2024.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MONEX/10.OCT/2828424.pdf",
+      "movimientos": 10,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Monex estado de cuenta fiduciario 11/2024",
+      "path": "/tmp/real/Monex_2828424_noviembre_2024.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MONEX/11.NOV/2828424.pdf",
+      "movimientos": 7,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Monex estado de cuenta fiduciario 12/2024",
+      "path": "/tmp/real/Monex_2828424_diciembre_2024.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MONEX/12.DIC/2828424.pdf",
+      "movimientos": 18,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Monex estado de cuenta fiduciario 01/2025",
+      "path": "/tmp/real/Monex_2828424_enero_2025.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/01.ENE/2828424.pdf",
+      "movimientos": 12,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Monex estado de cuenta fiduciario 03/2025",
+      "path": "/tmp/real/Monex_2828424_marzo_2025.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/03.MAR/2828424.pdf",
+      "movimientos": 12,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Monex estado de cuenta fiduciario 04/2025",
+      "path": "/tmp/real/Monex_2828424_abril_2025.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/04.ABR/2828424.pdf",
+      "movimientos": 12,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Monex estado de cuenta fiduciario 06/2025",
+      "path": "/tmp/real/Monex_2828424_junio_2025.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/06.JUN/2828424.pdf",
+      "movimientos": 14,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Monex estado de cuenta fiduciario 07/2025",
+      "path": "/tmp/real/Monex_2828424_julio_2025.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/07.JUL/2828424.pdf",
+      "movimientos": 12,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Monex estado de cuenta fiduciario 08/2025",
+      "path": "/tmp/real/Monex_2828424_agosto_2025.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/08.AGO/2828424.pdf",
+      "movimientos": 9,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Monex estado de cuenta fiduciario 11/2025",
+      "path": "/tmp/real/Monex_2828424_noviembre_2025.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/11.NOV/2828424.pdf",
+      "movimientos": 9,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Monex casa de bolsa, contrato 2830867, 06/2025 (resumen de rendimientos, sin movimientos)",
+      "path": "/tmp/real/Monex_2830867_casa_de_bolsa_jun2025.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MONEX/06.JUN/2830867.pdf",
+      "movimientos": 0,
+      "prueba": "sin_prueba"
+    },
+    {
+      "archivo": "Banco Monex casa de bolsa, contrato 2830867, 11/2024",
+      "path": "/tmp/real/Monex_2830867_casa_de_bolsa_11.NOV.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MONEX/11.NOV/2830867.pdf",
+      "movimientos": 4,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Monex casa de bolsa, contrato 2830867, 10/2024",
+      "path": "/tmp/real/Monex_2830867_casa_de_bolsa_10.OCT.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MONEX/10.OCT/2830867.pdf",
+      "movimientos": 6,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Monex casa de bolsa, contrato 2830867, 07/2024",
+      "path": "/tmp/real/Monex_2830867_casa_de_bolsa_07.JUL.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MONEX/07.JUL/2830867.pdf",
+      "movimientos": 6,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Monex casa de bolsa, contrato 2830867, 12/2024",
+      "path": "/tmp/real/Monex_2830867_casa_de_bolsa_12.DIC.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MONEX/12.DIC/2830867.pdf",
+      "movimientos": 4,
+      "prueba": "por_total_extracto"
+    },
+    {
+      "archivo": "Banca Mifel cuenta a la vista 01600738832, 11/2024 (mes sin movimientos)",
+      "path": "/tmp/real/Mifel_01600738832_2024-11.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/MIFEL/11.NOV/01600738832.pdf",
+      "movimientos": 0,
+      "prueba": "sin_prueba"
+    },
+    {
+      "archivo": "Banca Mifel cuenta a la vista 01600738832, 01/2025",
+      "path": "/tmp/real/Mifel_01600738832_2025-01.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/01.ENE/01600738832.pdf",
+      "movimientos": 10,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banca Mifel cuenta a la vista 01600738832, 02/2025",
+      "path": "/tmp/real/Mifel_01600738832_2025-02.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/02.FEB/01600738832.pdf",
+      "movimientos": 4,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banca Mifel cuenta a la vista 01600738832, 03/2025",
+      "path": "/tmp/real/Mifel_01600738832_2025-03.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/03.MAR/01600738832.pdf",
+      "movimientos": 9,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banca Mifel cuenta a la vista 01600738832, 04/2025",
+      "path": "/tmp/real/Mifel_01600738832_2025-04.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/04.ABR/01600738832.pdf",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banca Mifel cuenta a la vista 01600738832, 06/2025",
+      "path": "/tmp/real/Mifel_01600738832_2025-06.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/06.JUN/01600738832.pdf",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banca Mifel cuenta a la vista 01600738832, 07/2025",
+      "path": "/tmp/real/Mifel_01600738832_2025-07.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/07.JUL/01600738832.pdf",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banca Mifel cuenta a la vista 01600738832, 10/2025",
+      "path": "/tmp/real/Mifel_01600738832_2025-10.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/10.OCT/01600738832.pdf",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banca Mifel cuenta a la vista 01600738891, 01/2025",
+      "path": "/tmp/real/Mifel_01600738891_2025-01.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/01.ENE/01600738891.pdf",
+      "movimientos": 2,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banca Mifel cuenta a la vista 01600738891, 02/2025",
+      "path": "/tmp/real/Mifel_01600738891_2025-02.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/02.FEB/01600738891.pdf",
+      "movimientos": 33,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banca Mifel cuenta a la vista 01600738891, 03/2025",
+      "path": "/tmp/real/Mifel_01600738891_2025-03.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/03.MAR/01600738891.pdf",
+      "movimientos": 57,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banca Mifel cuenta a la vista 01600738891, 04/2025",
+      "path": "/tmp/real/Mifel_01600738891_2025-04.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/04.ABR/01600738891.pdf",
+      "movimientos": 41,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banca Mifel cuenta a la vista 01600738891, 06/2025",
+      "path": "/tmp/real/Mifel_01600738891_2025-06.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/06.JUN/01600738891.pdf",
+      "movimientos": 76,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banca Mifel cuenta a la vista 01600738891, 07/2025",
+      "path": "/tmp/real/Mifel_01600738891_2025-07.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/07.JUL/01600738891.pdf",
+      "movimientos": 74,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banca Mifel cuenta a la vista 01600738891, 09/2025",
+      "path": "/tmp/real/Mifel_01600738891_2025-09.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/09.SEP/01600738891.pdf",
+      "movimientos": 61,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banca Mifel cuenta a la vista 01600738891, 10/2025",
+      "path": "/tmp/real/Mifel_01600738891_2025-10.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/MIFEL/10.OCT/01600738891.pdf",
+      "movimientos": 108,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Santander (MX) cuenta de cheques 65504141156, 07/2024",
+      "path": "/tmp/real/Santander_65504141156_2024-07.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/SANTANDER/07.JUL/65504141156.pdf",
+      "movimientos": 172,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Santander (MX) cuenta de cheques 65504141156, 08/2024",
+      "path": "/tmp/real/Santander_65504141156_2024-08.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/SANTANDER/08.AGO/65504141156.pdf",
+      "movimientos": 47,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Santander (MX) cuenta de cheques 65504141156, 12/2024",
+      "path": "/tmp/real/Santander_65504141156_2024-12.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/SANTANDER/12.DIC/65504141156.pdf",
+      "movimientos": 60,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Santander (MX) cuenta de cheques 65504141156, 04/2025",
+      "path": "/tmp/real/Santander_65504141156_2025-04.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/04.ABR/65504141156.pdf",
+      "movimientos": 44,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Santander (MX) cuenta de cheques 65504141156, 06/2025",
+      "path": "/tmp/real/Santander_65504141156_2025-06.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/06.JUN/65504141156.pdf",
+      "movimientos": 52,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Santander (MX) cuenta de cheques 65504141156, 08/2025",
+      "path": "/tmp/real/Santander_65504141156_2025-08.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/08.AGO/65504141156.pdf",
+      "movimientos": 38,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Santander (MX) cuenta de cheques 65504141156, 12/2025",
+      "path": "/tmp/real/Santander_65504141156_2025-12.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/12.DIC/65504141156.pdf",
+      "movimientos": 40,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Santander (MX) cuenta de cheques 65506256045, 12/2024",
+      "path": "/tmp/real/Santander_65506256045_2024-12.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2024/SANTANDER/12.DIC/65506256045.pdf",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Santander (MX) cuenta de cheques 65506256045, 06/2025",
+      "path": "/tmp/real/Santander_65506256045_2025-06.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/06.JUN/65506256045.pdf",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Santander (MX) cuenta de cheques 65506256045, 07/2025",
+      "path": "/tmp/real/Santander_65506256045_2025-07.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/07.JUL/65506256045.pdf",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Santander (MX) cuenta de cheques 65506256045, 08/2025",
+      "path": "/tmp/real/Santander_65506256045_2025-08.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/08.AGO/65506256045.pdf",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Santander (MX) cuenta de cheques 65506256045, 09/2025",
+      "path": "/tmp/real/Santander_65506256045_2025-09.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/09.SEP/65506256045.pdf",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Santander (MX) cuenta de cheques 65-50625604-5, 11/2025 (escaneado, OCR)",
+      "path": "/tmp/real/Santander_65506256045_2025-11_ocr.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/SANTANDER/11.NOV/65506256045.pdf",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 01/2025",
+      "path": "/tmp/real/Banorte_215207308_2025-01.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/01.ENE/215207308_20250131.PDF",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 02/2025",
+      "path": "/tmp/real/Banorte_215207308_2025-02.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/02.FEB/215207308_20250228.PDF",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 03/2025",
+      "path": "/tmp/real/Banorte_215207308_2025-03.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/03.MAR/215207308_20250331.PDF",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 04/2025",
+      "path": "/tmp/real/Banorte_215207308_2025-04.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/04.ABR/215207308_20250430.PDF",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 05/2025",
+      "path": "/tmp/real/Banorte_215207308_2025-05.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/05.MAY/215207308_20250531.PDF",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 06/2025",
+      "path": "/tmp/real/Banorte_215207308_2025-06.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/06.JUN/215207308_20250630.PDF",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 08/2025",
+      "path": "/tmp/real/Banorte_215207308_2025-08.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/08.AGO/215207308_20250831.PDF",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 09/2025",
+      "path": "/tmp/real/Banorte_215207308_2025-09.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/09.SEP/215207308_20250930.PDF",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 10/2025",
+      "path": "/tmp/real/Banorte_215207308_2025-10.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/10.OCT/215207308_20251031.PDF",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 11/2025",
+      "path": "/tmp/real/Banorte_215207308_2025-11.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/11.NOV/215207308_20251130.PDF",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 215207308, 12/2025",
+      "path": "/tmp/real/Banorte_215207308_2025-12.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/12.DIC/215207308_20251231.PDF",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 01/2025",
+      "path": "/tmp/real/Banorte_633443586_2025-01.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/01.ENE/633443586_20250131.PDF",
+      "movimientos": 2,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 02/2025",
+      "path": "/tmp/real/Banorte_633443586_2025-02.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/02.FEB/633443586_20250228.PDF",
+      "movimientos": 3,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 03/2025",
+      "path": "/tmp/real/Banorte_633443586_2025-03.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/03.MAR/633443586_20250331.PDF",
+      "movimientos": 3,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 04/2025",
+      "path": "/tmp/real/Banorte_633443586_2025-04.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/04.ABR/633443586_20250430.PDF",
+      "movimientos": 5,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 06/2025",
+      "path": "/tmp/real/Banorte_633443586_2025-06.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/06.JUN/633443586_20250630.PDF",
+      "movimientos": 12,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 07/2025",
+      "path": "/tmp/real/Banorte_633443586_2025-07.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/07.JUL/633443586_20250731.PDF",
+      "movimientos": 5,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 08/2025",
+      "path": "/tmp/real/Banorte_633443586_2025-08.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/08.AGO/633443586_20250831.PDF",
+      "movimientos": 6,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 09/2025",
+      "path": "/tmp/real/Banorte_633443586_2025-09.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/09.SEP/633443586_20250930.PDF",
+      "movimientos": 3,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 10/2025",
+      "path": "/tmp/real/Banorte_633443586_2025-10.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/10.OCT/633443586_20251031.PDF",
+      "movimientos": 3,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 11/2025",
+      "path": "/tmp/real/Banorte_633443586_2025-11.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/11.NOV/633443586_20251130.PDF",
+      "movimientos": 12,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM C/Intereses, cuenta 633443586, 12/2025",
+      "path": "/tmp/real/Banorte_633443586_2025-12.pdf",
+      "fuente": "https://transparencia.puertovallarta.gob.mx/transparenciaY/art8/V/estados-cuenta/2025/BANORTE/12.DIC/633443586_20251231.PDF",
+      "movimientos": 9,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banamex cuenta de cheques 4687744, 02/2025",
+      "path": "/tmp/real/Banamex_4687744_2025-02.pdf",
+      "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_febrero_2025.pdf",
+      "movimientos": 4,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banamex cuenta de cheques 4687744, 03/2025",
+      "path": "/tmp/real/Banamex_4687744_2025-03.pdf",
+      "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_marzo_2025.pdf",
+      "movimientos": 5,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banamex cuenta de cheques 4687744, 04/2025",
+      "path": "/tmp/real/Banamex_4687744_2025-04.pdf",
+      "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_abril_2025.pdf",
+      "movimientos": 3,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banamex cuenta de cheques 4687744, 05/2025",
+      "path": "/tmp/real/Banamex_4687744_2025-05.pdf",
+      "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_mayo_2025.pdf",
+      "movimientos": 4,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banamex cuenta de cheques 4687744, 06/2025",
+      "path": "/tmp/real/Banamex_4687744_2025-06.pdf",
+      "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_junio_2025.pdf",
+      "movimientos": 5,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banamex cuenta de cheques 4687744, 07/2025",
+      "path": "/tmp/real/Banamex_4687744_2025-07.pdf",
+      "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_julio_2025.pdf",
+      "movimientos": 4,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banamex cuenta de cheques 4687744, 08/2025",
+      "path": "/tmp/real/Banamex_4687744_2025-08.pdf",
+      "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_agosto_2025.pdf",
+      "movimientos": 4,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banamex cuenta de cheques 4687744, 09/2025",
+      "path": "/tmp/real/Banamex_4687744_2025-09.pdf",
+      "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_septiembre_2025.pdf",
+      "movimientos": 4,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banamex cuenta de cheques 4687744, 12/2025",
+      "path": "/tmp/real/Banamex_4687744_2025-12.pdf",
+      "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/banamex/2025/Estado_de_cuenta_BANAMEX_diciembre_2025.pdf",
+      "movimientos": 4,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 03/2024",
+      "path": "/tmp/real/Azteca_01720133526108_Marzo2024.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Marzo2024.pdf",
+      "movimientos": 58,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 04/2024",
+      "path": "/tmp/real/Azteca_01720133526108_Abril2024.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-30Abril2024.pdf",
+      "movimientos": 39,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 05/2024",
+      "path": "/tmp/real/Azteca_01720133526108_Mayo2024.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Mayo2024.pdf",
+      "movimientos": 51,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 07/2024",
+      "path": "/tmp/real/Azteca_01720133526108_Julio2024.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Julio2024.pdf",
+      "movimientos": 32,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 08/2024",
+      "path": "/tmp/real/Azteca_01720133526108_Agosto2024.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Agosto2024.pdf",
+      "movimientos": 11,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 09/2024",
+      "path": "/tmp/real/Azteca_01720133526108_Septiembre2024.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-30Septiembre2024.pdf",
+      "movimientos": 7,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 10/2024",
+      "path": "/tmp/real/Azteca_01720133526108_Octubre2024.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Octubre2024.pdf",
+      "movimientos": 10,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 12/2024",
+      "path": "/tmp/real/Azteca_01720133526108_Diciembre2024.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Diciembre2024.pdf",
+      "movimientos": 27,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 01/2025",
+      "path": "/tmp/real/Azteca_01720133526108_Enero2025.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-31Enero2025.pdf",
+      "movimientos": 267,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Azteca CUENTA EMPRESARIAL 01720133526108, 11/2025",
+      "path": "/tmp/real/Azteca_01720133526108_Noviembre2025.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/01720133526108-30Noviembre2025.pdf",
+      "movimientos": 39,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Credicoop cuenta corriente 02/2024",
+      "path": "/tmp/real/Credicoop_202402.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20240201-20240229.pdf",
+      "movimientos": 41,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Credicoop cuenta corriente 03/2024",
+      "path": "/tmp/real/Credicoop_202403.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20240301-20240331.pdf",
+      "movimientos": 31,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Credicoop cuenta corriente 04/2024",
+      "path": "/tmp/real/Credicoop_202404.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20240401-20240430.pdf",
+      "movimientos": 39,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Credicoop cuenta corriente 05/2024",
+      "path": "/tmp/real/Credicoop_202405.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20240501-20240531.pdf",
+      "movimientos": 43,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Credicoop cuenta corriente 07/2024",
+      "path": "/tmp/real/Credicoop_202407.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20240701-20240731.pdf",
+      "movimientos": 37,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Credicoop cuenta corriente 11/2024",
+      "path": "/tmp/real/Credicoop_202411.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20241101-20241130.pdf",
+      "movimientos": 17,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Credicoop cuenta corriente 04/2025",
+      "path": "/tmp/real/Credicoop_202504.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20250401-20250430.pdf",
+      "movimientos": 16,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 01/2024",
+      "path": "/tmp/real/BBVA_AR_202401.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20240101-20240131.pdf",
+      "movimientos": 54,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 02/2024",
+      "path": "/tmp/real/BBVA_AR_202402.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20240201-20240229.pdf",
+      "movimientos": 87,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 04/2024",
+      "path": "/tmp/real/BBVA_AR_202404.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20240401-20240430.pdf",
+      "movimientos": 32,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 05/2024",
+      "path": "/tmp/real/BBVA_AR_202405.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20240501-20240531.pdf",
+      "movimientos": 73,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 08/2024",
+      "path": "/tmp/real/BBVA_AR_202408.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20240801-20240831.pdf",
+      "movimientos": 49,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 09/2024",
+      "path": "/tmp/real/BBVA_AR_202409.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20240901-20240930.pdf",
+      "movimientos": 46,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 10/2024",
+      "path": "/tmp/real/BBVA_AR_202410.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20241001-20241031.pdf",
+      "movimientos": 29,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 11/2024",
+      "path": "/tmp/real/BBVA_AR_202411.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20241101-20241130.pdf",
+      "movimientos": 87,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 12/2024",
+      "path": "/tmp/real/BBVA_AR_202412.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20241201-20241231.pdf",
+      "movimientos": 95,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 01/2025",
+      "path": "/tmp/real/BBVA_AR_202501.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20250101-20250131.pdf",
+      "movimientos": 59,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 02/2025",
+      "path": "/tmp/real/BBVA_AR_202502.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20250201-20250228.pdf",
+      "movimientos": 39,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 03/2025",
+      "path": "/tmp/real/BBVA_AR_202503.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20250301-20250331.pdf",
+      "movimientos": 39,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 04/2025",
+      "path": "/tmp/real/BBVA_AR_202504.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20250401-20250430.pdf",
+      "movimientos": 53,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 05/2025",
+      "path": "/tmp/real/BBVA_AR_202505.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20250501-20250531.pdf",
+      "movimientos": 26,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 06/2025",
+      "path": "/tmp/real/BBVA_AR_202506.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20250601-20250630.pdf",
+      "movimientos": 52,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 08/2025",
+      "path": "/tmp/real/BBVA_AR_202508.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20250801-20250831.pdf",
+      "movimientos": 34,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 09/2025",
+      "path": "/tmp/real/BBVA_AR_202509.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20250901-20250930.pdf",
+      "movimientos": 36,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 10/2025",
+      "path": "/tmp/real/BBVA_AR_202510.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20251001-20251031.pdf",
+      "movimientos": 32,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 11/2025",
+      "path": "/tmp/real/BBVA_AR_202511.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20251101-20251130.pdf",
+      "movimientos": 22,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 12/2025",
+      "path": "/tmp/real/BBVA_AR_202512.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20251201-20251231.pdf",
+      "movimientos": 45,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 01/2026",
+      "path": "/tmp/real/BBVA_AR_202601.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20260101-20260131.pdf",
+      "movimientos": 45,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 02/2026",
+      "path": "/tmp/real/BBVA_AR_202602.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20260201-20260228.pdf",
+      "movimientos": 27,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 03/2026",
+      "path": "/tmp/real/BBVA_AR_202603.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20260301-20260331.pdf",
+      "movimientos": 25,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 04/2026",
+      "path": "/tmp/real/BBVA_AR_202604.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20260401-20260430.pdf",
+      "movimientos": 21,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA (AR) Resumen Pymes 05/2026",
+      "path": "/tmp/real/BBVA_AR_202605.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20260501-20260531.pdf",
+      "movimientos": 24,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Credicoop cuenta corriente 01/2024",
+      "path": "/tmp/real/30714678619-Credicoop-1911000305423-20240101-20240131.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20240101-20240131.pdf",
+      "movimientos": 28,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Credicoop cuenta corriente 06/2024",
+      "path": "/tmp/real/30714678619-Credicoop-1911000305423-20240601-20240630.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20240601-20240630.pdf",
+      "movimientos": 21,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Credicoop cuenta corriente 09/2024",
+      "path": "/tmp/real/30714678619-Credicoop-1911000305423-20240901-20240930.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20240901-20240930.pdf",
+      "movimientos": 36,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Credicoop cuenta corriente 10/2024",
+      "path": "/tmp/real/30714678619-Credicoop-1911000305423-20241001-20241031.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20241001-20241031.pdf",
+      "movimientos": 25,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Credicoop cuenta corriente 12/2024",
+      "path": "/tmp/real/30714678619-Credicoop-1911000305423-20241201-20241231.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20241201-20241231.pdf",
+      "movimientos": 21,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Credicoop cuenta corriente 01/2025",
+      "path": "/tmp/real/30714678619-Credicoop-1911000305423-20250101-20250131.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20250101-20250131.pdf",
+      "movimientos": 25,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Credicoop cuenta corriente 03/2025",
+      "path": "/tmp/real/30714678619-Credicoop-1911000305423-20250301-20250331.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20250301-20250331.pdf",
+      "movimientos": 22,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Credicoop cuenta corriente 05/2025",
+      "path": "/tmp/real/30714678619-Credicoop-1911000305423-20250501-20250531.pdf",
+      "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20250501-20250531.pdf",
+      "movimientos": 22,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "HSBC (MX) cuenta 4044201416, 03/2016",
+      "path": "/tmp/real/HSBC-EstadodeCuenta 4044201416 1 al 31 de marzo 2016.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/HSBC-EstadodeCuenta%204044201416%201%20al%2031%20de%20marzo%202016.pdf",
+      "movimientos": 612,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "HSBC (MX) cuenta 4056288897, 12/2016",
+      "path": "/tmp/real/ESTADODECUENTA-HSBC 4056288897 al 31 de diciembre 2016.pdf",
+      "fuente": "https://tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/ESTADODECUENTA-HSBC%204056288897%20al%2031%20de%20diciembre%202016.pdf",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Sabadell (MX) cuenta 00002372703 del municipio de Tlajomulco, 05/2025",
+      "path": "/tmp/real/Sabadell-MX-00002372703-05-2025.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00002372703%20AL%2031%20MAYO%202025.pdf",
+      "movimientos": 3,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Bansí cuenta 000113052 del consejo municipal del deporte, 08/2026",
+      "path": "/tmp/real/Bansi_000113052_2026-08.pdf",
+      "fuente": "https://comude.tlajomulco.gob.mx/sites/default/files/transparencia/estadosdecuentas/bansi/2026/ECCU_000113052_agosto_2026.pdf",
+      "movimientos": 10,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Bansí cuenta 000113052 del instituto municipal de la mujer, 07/2026",
+      "path": "/tmp/real/Bansi_000113052_2026-07.pdf",
+      "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2026/V-X-BANSI-Julio2026.pdf",
+      "movimientos": 21,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM S/Intereses del instituto municipal de la mujer, 09/2025",
+      "path": "/tmp/real/Banorte_IMM_2025-09.pdf",
+      "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2025/V-X-SEPTIEMBRE2025.pdf",
+      "movimientos": 55,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM S/Intereses del instituto municipal de la mujer, 10/2025",
+      "path": "/tmp/real/Banorte_IMM_2025-10.pdf",
+      "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2025/V-X-OCTUBRE2025.pdf",
+      "movimientos": 53,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banorte Enlace Global PM S/Intereses del instituto municipal de la mujer, 09/2026",
+      "path": "/tmp/real/Banorte_IMM_2026-09.pdf",
+      "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2026/V-X-BANORTE-Septiembre2026.pdf",
+      "movimientos": 57,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Bansí cuenta 000113052 del instituto municipal de la mujer, 10/2026",
+      "path": "/tmp/real/Bansi_IMM_2026-10.pdf",
+      "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2026/V-X-Bansi-Octubre2026.pdf",
+      "movimientos": 14,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banamex cuenta de cheques del instituto municipal de la mujer de Tlajomulco, 09/2026",
+      "path": "/tmp/real/Banamex_IMM_2026-09.pdf",
+      "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2026/V-X-BANAMEX-Septiembre2026.pdf",
+      "movimientos": 4,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "misma cuenta del instituto municipal de la mujer, 10/2026",
+      "path": "/tmp/real/Banamex_IMM_2026-10.pdf",
+      "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2026/V-X-BANAMEX-Octubre2026.pdf",
+      "movimientos": 4,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banamex cuenta de cheques del instituto municipal de la mujer de Tlajomulco, 01/2025",
+      "path": "/tmp/real/Banamex_IMM_2025-01.pdf",
+      "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2025/V-X-BANAMEX-ENERO2025.pdf",
+      "movimientos": 2,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "misma cuenta del instituto municipal de la mujer, 03/2025",
+      "path": "/tmp/real/Banamex_IMM_2025-03.pdf",
+      "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2025/V-X-BANAMEX-MARZO2025.pdf",
+      "movimientos": 4,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "misma cuenta del instituto municipal de la mujer, 06/2025",
+      "path": "/tmp/real/Banamex_IMM_2025-06.pdf",
+      "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2025/V-X-BANAMEX-JUNIO2025.pdf",
+      "movimientos": 6,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "misma cuenta del instituto municipal de la mujer, 09/2025",
+      "path": "/tmp/real/Banamex_IMM_2025-09.pdf",
+      "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2025/V-X-BANAMEX-SEPTIEMBRE2025.pdf",
+      "movimientos": 4,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "misma cuenta del instituto municipal de la mujer, 12/2025",
+      "path": "/tmp/real/Banamex_IMM_2025-12.pdf",
+      "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2025/V-X-BANAMEX-DICIEMBRE2025.pdf",
+      "movimientos": 5,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "misma cuenta del instituto municipal de la mujer, 03/2026",
+      "path": "/tmp/real/Banamex_IMM_2026-03.pdf",
+      "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2026/V-X-BANAMEX-Marzo2026.pdf",
+      "movimientos": 3,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "BBVA México CASH MANAGEMENT GOB MN S INT de la Universidad de Guadalajara (CUNORTE), 12/2024",
+      "path": "/tmp/real/BBVA_MX_UdeG_2024-12.pdf",
+      "fuente": "https://www.transparencia.udg.mx/sites/default/files/v-x-cunorte/2024/EDOSCTA_DICIEMBRE_2024.pdf",
+      "movimientos": 83,
+      "prueba": "por_total_seccion",
+      "nota": "70 filas probadas por el saldo que imprime el renglon siguiente, 8 fila por fila y 5 por el total impreso de su tabla: la tabla de cargos imprime su total y sus 5 filas suman exacto"
+    },
+    {
+      "archivo": "Banco Multiva cuenta eje 00009550647, 02/2025",
+      "path": "/tmp/real/Multiva_00009550647_2025-02.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/1001272600AL%2028%20FEBRERO%20%202025.pdf",
+      "movimientos": 11,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Multiva cuenta eje 00009550647, 03/2025",
+      "path": "/tmp/real/Multiva_00009550647_2025-03.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/1001272600AL%2031%20MARZO%202025.pdf",
+      "movimientos": 5,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Multiva cuenta eje 00009550647, 04/2025",
+      "path": "/tmp/real/Multiva_00009550647_2025-04.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00009550647%20AL%2030%20ABRIL%202025.pdf",
+      "movimientos": 5,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Multiva cuenta eje 00009550647, 06/2025",
+      "path": "/tmp/real/Multiva_00009550647_2025-06.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00009550647%20AL%2030%20JUNIO%202025.pdf",
+      "movimientos": 2,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Multiva cuenta eje 00009550647, 07/2025",
+      "path": "/tmp/real/Multiva_00009550647_2025-07.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00009550647%20AL%2031JULIO%202025.pdf",
+      "movimientos": 4,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Multiva cuenta eje 00009550647, 08/2025",
+      "path": "/tmp/real/Multiva_00009550647_2025-08.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00009550647%20AL%2031%20AGOSTO%202025.pdf",
+      "movimientos": 2,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Multiva cuenta eje 00009550647, 05/2025 (la columna de fecha sale rota en la capa de texto: la tabla esta y no se puede leer)",
+      "path": "/tmp/real/Multiva_00009550647_2025-05.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00009550647%20AL%2031%20MAYO%202025.pdf",
+      "movimientos": 0,
+      "prueba": "sin_prueba"
+    },
+    {
+      "archivo": "Banco Autofin cuenta empresarial 00001525964, 02/2025",
+      "path": "/tmp/real/Autofin_00001525964_2025-02.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2028%20FEBRERO.pdf",
+      "movimientos": 19,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Autofin cuenta empresarial 00001525964, 03/2025",
+      "path": "/tmp/real/Autofin_00001525964_2025-03.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2031%20MARZO%202025.pdf",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Autofin cuenta empresarial 00001525964, 04/2025",
+      "path": "/tmp/real/Autofin_00001525964_2025-04.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/250413525400001525964%20AL%2030%20ABRIL%202025.pdf",
+      "movimientos": 2,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Autofin cuenta empresarial 00001525964, 05/2025",
+      "path": "/tmp/real/Autofin_00001525964_2025-05.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2031%20MAYO%202025.pdf",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Autofin cuenta empresarial 00001525964, 06/2025",
+      "path": "/tmp/real/Autofin_00001525964_2025-06.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2030%20JUNIO%202025.pdf",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Autofin cuenta empresarial 00001525964, 07/2025",
+      "path": "/tmp/real/Autofin_00001525964_2025-07.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2031%20JULIO%202025.pdf",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Autofin cuenta empresarial 00001525964, 08/2025",
+      "path": "/tmp/real/Autofin_00001525964_2025-08.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2031%20%20AGOSTO%202025.pdf",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Autofin cuenta empresarial 00001525964, 09/2025",
+      "path": "/tmp/real/Autofin_00001525964_2025-09.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2030%20SEPTIEMBRE.pdf",
+      "movimientos": 3,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Autofin cuenta empresarial 00001525964, 10/2025",
+      "path": "/tmp/real/Autofin_00001525964_2025-10.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2031%20OCTUBRE.pdf",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Autofin cuenta empresarial 00001525964, 11/2025",
+      "path": "/tmp/real/Autofin_00001525964_2025-11.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/251113525400001525964-30Noviembre2025.pdf",
+      "movimientos": 1,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "KPTL Mexico Bank (Kapital) cuenta 00001525964, 12/2025",
+      "path": "/tmp/real/KPTL_00001525964_2025-12.pdf",
+      "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/251213525400001525964-31Diciembre2025.pdf",
+      "movimientos": 5,
+      "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Banco Popular (CO) cuentas de ahorro 220-420-05034-6 y tres más, 12/2025",
+      "path": "/tmp/real/BancoPopular-CO-22042005034-2025-12.pdf",
+      "fuente": "https://institucion-educativa-municipal-libertad.micolombiadigital.gov.co/sites/institucion-educativa-municipal-libertad/content/files/000110/5461_62--2025-extractos-diciembre.pdf",
+      "movimientos": 132,
+      "prueba": "fila_por_fila"
+    }
+  ]
 }

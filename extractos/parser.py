@@ -687,6 +687,7 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
     in_head = False
     repeated = _repeated_non_txn_lines(lines, year, mdy)     # page footers/running headers are never a description
     pending_run = []               # renglones de texto que pertenecen al movimiento de abajo, todavia sin leer
+    resumen_pend = None            # rotulos de un resumen de cuenta ('Saldo anterior ... Saldo final') sin sus importes
     row_at = {}                    # li del renglon de importes -> fila, para pegarle el texto impreso arriba
     page_of = [pno for pno, _ in lines]
     mov = _movement_lines(lines, year, mdy)                  # unicos destinos posibles de un renglon de texto
@@ -780,6 +781,7 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
             kinds = {}
         if period_table:
             closed, cur = True, None     # se saltean sus renglones hasta que otra tabla de movimientos la reabra
+            resumen_pend = ws            # los importes del resumen ('Saldo anterior ... Saldo final') vienen abajo
             continue
         if not amounts and d is None and len(kinds) >= 2 and ("balance" in kinds or "debit" in kinds
                                                              or "amount" in kinds or "credit" in kinds):
@@ -813,6 +815,27 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
             continue
         if d is None and CCY_RE.search(norm(text)):
             ccy = "USD" if re.search(r"d[oó]lar|usd|u\$s", norm(text)) else "ARS" if re.search(r"pesos|\bars\b", norm(text)) else ccy
+        # Resumen de la tabla que acaba de terminar: los rotulos ('Saldo anterior ... Saldo final') van en un
+        # renglon y los importes en el siguiente. El primero es el saldo inicial de ESA tabla y el ultimo su saldo
+        # final: lo que viene despues es otra cuenta, no la continuacion de esta.
+        if resumen_pend is not None and d is None:
+            vals = [w for w in _join_split_cents(ws, {"amount": (0, 10000)}, dec) if looks_like_amount(w["text"])]
+            if len(vals) >= 2:
+                op_res, cl_res = _amt_or_none(vals[:1], dec), _amt_or_none(vals[-1:], dec)
+                if len(raw) > sec_start:
+                    sections.append({"opening": op_res, "closing": cl_res, "raw": raw[sec_start:], "ccy": sec_ccy})
+                    sec_start, opening, closing = len(raw), None, None
+                else:
+                    opening, closing = op_res, cl_res
+                    if op_res is not None:
+                        aperturas_impresas.append(op_res)
+            resumen_pend, cur = None, None
+            continue
+        if resumen_pend is not None and (d is not None or amounts):
+            resumen_pend = None
+        if open_re.search(norm(text)) and not amounts and CLOSING_RE.search(norm(text)):
+            resumen_pend = ws                 # los importes de este resumen vienen en el renglon de abajo
+            continue
         if open_re.search(norm(text)) and amounts:
             amounts = _not_pct(ws, amounts)
             if len(raw) == sec_start and opening is not None:
