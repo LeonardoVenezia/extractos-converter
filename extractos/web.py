@@ -54,6 +54,7 @@ h1 small{display:block;font-size:1rem;font-weight:500;color:var(--muted);letter-
 .dot{width:9px;height:9px;border-radius:50%%;background:currentColor;flex:0 0 auto}
 .meta{color:var(--muted);margin:10px 0 0;font-size:.95rem}
 .nota{color:var(--muted);margin:8px 0 0;font-size:.85rem;border-left:3px solid var(--line);padding-left:10px}
+.fila{color:var(--bad);background:var(--bad-bg);margin:10px 0 0;font-size:.9rem;border-radius:10px;padding:10px 12px}
 dl.facts{display:grid;grid-template-columns:auto 1fr;gap:8px 20px;margin:24px 0 0;font-size:.95rem}
 dt{color:var(--muted)}dd{margin:0;font-variant-numeric:tabular-nums}
 .btn{display:block;text-align:center;margin:26px 0 0;background:var(--accent);color:#fff;text-decoration:none;
@@ -277,6 +278,11 @@ def _nombre_archivo(st, ext: str, extra: str = "") -> str:
                       else f"{a:%Y-%m}_a_{b:%Y-%m}")
     if extra:
         partes.append(extra)
+    # El nombre es lo unico que viaja con el archivo cuando la tarjeta ya no esta: un extracto que no cerro no
+    # puede llamarse igual que uno verificado. "revisar" en el nombre mantiene el veredicto pegado al archivo sin
+    # romper el CSV con una linea de comentario que ningun programa entiende.
+    if st.txns and not st.verified:
+        partes.append("revisar")
     return "-".join(partes) + "." + ext
 
 
@@ -356,8 +362,16 @@ def _summary_page(st, token, filename, note):
     for n in getattr(st, "notes", []) or []:
         # el banco salio del codigo de cuenta y no de un nombre impreso: se dice, no se presenta como escrito
         partes.append(f"<p class=nota>{_html.escape(n)}</p>")
+    # La fila que no cierra va en la tarjeta, no escondida en el desplegable: con 781 filas, "algo no cierra" no
+    # le sirve a nadie. Se muestra la fila con su fecha, el importe leido y el que implica el saldo, y cuantas
+    # filas cierran, para que el usuario vaya y la mire.
+    filas_raras = [w for w in st.warnings if re.match(r"\d+ de \d+ movimientos no cuadran", w)]
+    for w in filas_raras[:2]:
+        partes.append(f"<p class=fila>{_html.escape(w)}</p>")
     partes.append("<dl class=facts>")
-    if st.txns and nivel != "fila_por_fila":     # sin movimientos no hay nivel que mostrar
+    # 'Nivel: sin prueba' debajo de una pildora ambar se contradice: si hay filas probadas, el nivel del extracto
+    # no es lo que el usuario tiene que leer, y el renglon 'Filas' ya dice cuantas cerraron y cuantas no
+    if st.txns and nivel != "fila_por_fila" and not (nivel == "sin_prueba" and probadas):
         partes.append(f"<dt>Nivel</dt><dd>{PRUEBA_TEXTO.get(nivel, nivel)}</dd>")
     if c["signo_del_saldo"] or c["sin_prueba"] or c["otras"] or c["por_total_seccion"]:
         partes.append(f"<dt>Filas</dt><dd>{c['verificadas']} fila por fila"
