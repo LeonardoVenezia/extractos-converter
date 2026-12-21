@@ -705,7 +705,8 @@ class MesSinMovimientos(unittest.TestCase):
         cierre = [("Saldo", 55), ("a", 78), ("fecha", 84), ("de", 106), ("corte", 117), ("0.00", 519)]
         st = parse_lines(self._lines(cierre), "Banca Mifel")
         self.assertEqual(len(st.txns), 0)
-        self.assertTrue(any("no se encontró una lista de movimientos" in w for w in st.warnings))
+        # el extracto sí trae su tabla de movimientos: viene vacía, y el aviso lo dice con esas palabras
+        self.assertTrue(any("tabla de movimientos vacía" in w for w in st.warnings), st.warnings)
 
 
 class SaldoInicial(unittest.TestCase):

@@ -521,6 +521,7 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
     pairs = [tuple(map(int, m)) for m in re.findall(r"(?m)^\s*(\d{1,2})/(\d{1,2})(?:/\d{2,4})?\b", "\n".join(" ".join(w["text"] for w in ws) for _, ws in lines))]
     mdy = bool(pairs) and all(a <= 12 for a, b in pairs) and any(b > 12 for a, b in pairs)   # 12/31 can only be month-first
     sec_sign, grp, totals = 0, 0, {}
+    head_mov = False                   # se acepto un encabezado de tabla de movimientos (fecha + importes)
     tgroup, tot_tabla = 0, {}          # tabla (encabezado aceptado) -> total impreso al pie de esa tabla
     day_only, last_day = False, 0
     if _whole_number_amounts(lines):                 # JPY/KRW/CLP style: no decimals anywhere
@@ -634,6 +635,7 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
                         new[k] = v
             cols = new
             cols_kinds = len(kinds)
+            head_mov = "date" in new and any(k in new for k in ("amount", "debit", "credit", "balance"))
             tgroup += 1
             head_block = True
             if "balance" in kinds:
@@ -833,7 +835,11 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
         # todas las letras es la diferencia entre "no pude" y "el extracto no lo trae".
         warnings.append("el extracto no imprime saldo por fila: no hay contra qué probar los importes")
     if not txns:
-        warnings.append("no se encontró una lista de movimientos: el documento puede ser un resumen, una carátula o un extracto sin movimientos")
+        if head_mov:
+            # habia un encabezado de tabla de movimientos y no entro ninguna fila: el mes no tuvo movimientos
+            warnings.append("el extracto trae la tabla de movimientos vacía: no hubo movimientos en el período")
+        else:
+            warnings.append("no se encontró una lista de movimientos: el documento puede ser un resumen, una carátula o un extracto sin movimientos")
     if any(x.get("opening_derived") for x in summaries):
         proof["opening_derived"] = True      # el extracto no imprime el saldo inicial: se calcula del primer renglon
     st = Statement(bank, dec, opening, closing, txns, warnings, proof=proof)
