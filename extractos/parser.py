@@ -1056,7 +1056,7 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
                 raw.append(cur)
                 continue
             dolar = False
-            if en_tarjeta and cols_tarjeta and "amount" in cols:
+            if en_tarjeta and "amount" in cols:
                 # en la tabla de consumos el importe esta en su columna: un numero que cae en la descripcion
                 # ('Db.rg 5617 30% ( 2034,56 )') es parte del texto, no el importe del consumo
                 en_pesos = [w for w in am if cols["amount"][0] - 30 <= w["x0"] <= cols["amount"][1] + 10]
@@ -1067,8 +1067,9 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
                     dolar = True
                 am = en_pesos
             cells = _assign(am, cols, dec)
-            if en_tarjeta and cols_tarjeta:
-                cells.pop("balance", None)   # la tabla de consumos no imprime saldo: la columna de dolares no lo es
+            if en_tarjeta and "balance" not in cols:
+                # la tabla de consumos no tiene columna de saldo: la de dolares no es un saldo
+                cells.pop("balance", None)
             balance_only = "balance" in cells and not any(k in cells for k in ("amount", "debit", "credit"))
             if marker and "balance" in cells:
                 v = parse_amount(cells["balance"], dec)
