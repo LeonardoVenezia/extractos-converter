@@ -174,6 +174,21 @@ class Web(unittest.TestCase):
         self.assertIn("Sin movimientos", resumen)
         self.assertIn("puede ser un resumen o una carátula", resumen)
 
+    def test_filas_probadas_con_advertencia_no_dice_que_no_cerraron(self):
+        """Si todas las filas cerraron y el extracto dejo una advertencia (por ejemplo, imprime un saldo final que
+        no es el del detalle), el detalle no puede decir que las filas no cerraron."""
+        from datetime import date
+        from decimal import Decimal as D
+        from extractos.model import Statement, Txn
+        filas = [Txn(date(2024, 9, 3), "A", D("-10.00"), D("90.00")),
+                 Txn(date(2024, 9, 4), "B", D("5.00"), D("95.00"))]
+        page = web._summary_page(Statement("Banco Actinver", ".", D("100.00"), D("500.00"), filas,
+                                          warnings=["saldo final impreso 500.00 distinto del último saldo 95.00"],
+                                          proof={"level": "fila_por_fila"}), "t", "a.csv", {})
+        self.assertIn("Parcialmente verificado", page)
+        self.assertIn("todas las filas cierran contra el saldo impreso", page)
+        self.assertNotIn("no todas las filas cerraron", page)
+
     def test_tres_estados_del_veredicto(self):
         from datetime import date
         from decimal import Decimal as D

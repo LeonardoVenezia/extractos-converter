@@ -404,6 +404,7 @@ def _amount_after_label(ws, amounts, rx):
 PERIODO_LINEA_RE = re.compile(r"(?i)per[ií]odo|rango de fechas|vigencia")
 FECHA_CORTA_RE = re.compile(r"\d{1,2}[/\-.]\d{1,2}[/\-.]\d{2,4}")
 FECHA_LARGA_RE = re.compile(r"\d{1,2}\s*(?:de\s+)?[A-Za-z\u00c0-\u00ff]{3,10}\s*(?:de\s+|del\s+)?\d{4}")
+FECHA_MES_RE = re.compile(r"\d{1,2}[/\-.][A-Za-z\u00c0-\u00ff]{3,10}[/\-.]\d{2,4}")     # '01/SEP/2024' (Actinver)
 
 
 def _periodo_impreso(lines, year):
@@ -413,7 +414,8 @@ def _periodo_impreso(lines, year):
         texto = " ".join(w["text"] for w in ws)
         if not PERIODO_LINEA_RE.search(texto):
             continue
-        trozos = [m.group(0) for m in FECHA_LARGA_RE.finditer(texto)] + \
+        trozos = [m.group(0) for m in FECHA_MES_RE.finditer(texto)] + \
+                 [m.group(0) for m in FECHA_LARGA_RE.finditer(texto)] + \
                  [m.group(0) for m in FECHA_CORTA_RE.finditer(texto)]
         fechas = [d for d in (parse_date(t, year) for t in trozos) if d]
         if len(fechas) >= 2 and fechas[0] <= fechas[1]:
@@ -421,7 +423,26 @@ def _periodo_impreso(lines, year):
     return None
 
 
-def _first_date(words, year, mdy=False):
+def _fecha_por_periodo(text, year, mdy, rango):
+    """La fecha del renglon, con el orden que decide el rango exacto que imprime el documento.
+
+    '09/03' se puede leer 9 de marzo (dia/mes) o 3 de septiembre (mes/dia). Si el documento imprime que va del
+    01/SEP/2024 al 30/SEP/2024, la unica lectura que cae adentro es la segunda: Actinver imprime el detalle en
+    mes/dia y el anexo de operaciones en dia/mes, en el mismo documento. Tambien salva el caso en que el orden
+    equivocado hace que la fecha no exista ('09/13'): antes ese renglon se perdia como movimiento, sin aviso.
+    Sin rango impreso no hay con que decidir y manda el orden que ya traia el documento.
+    """
+    d = parse_date(text, year, mdy)
+    if rango is None:
+        return d
+    alt = parse_date(text, year, not mdy)
+    if alt is None or alt == d:
+        return d
+    dentro = lambda x: x is not None and rango[0] <= x <= rango[1]
+    return alt if (dentro(alt) and not dentro(d)) else d
+
+
+def _first_date(words, year, mdy=False, period=None):
     """Returns (date, n_words_consumed) if the line starts with a date ('31/10/26' or '31 oct')."""
     if not words:
         return None, 0
@@ -434,7 +455,7 @@ def _first_date(words, year, mdy=False):
     if len(words) > 1 and HORA_RE.fullmatch(words[1]["text"].strip(".")) \
             and not any(looks_like_amount(w["text"]) for w in words):
         return None, 0
-    d = parse_date(words[0]["text"], year, mdy)
+    d = _fecha_por_periodo(words[0]["text"], year, mdy, period)
     if d and not looks_like_amount(words[0]["text"]):
         return d, 1
     if len(words) > 1:
@@ -538,6 +559,7 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
         if two:
             year = 2000 + int(two.most_common(1)[0][0])
     period = _period(all_text, year)
+    rango_impreso = _periodo_impreso(lines, year)     # 'Del 01/SEP/2024 al 30/SEP/2024': el unico dato que dice el orden de la fecha
     pairs = [tuple(map(int, m)) for m in re.findall(r"(?m)^\s*(\d{1,2})/(\d{1,2})(?:/\d{2,4})?\b", "\n".join(" ".join(w["text"] for w in ws) for _, ws in lines))]
     mdy = bool(pairs) and all(a <= 12 for a, b in pairs) and any(b > 12 for a, b in pairs)   # 12/31 can only be month-first
     sec_sign, grp, totals = 0, 0, {}
@@ -581,7 +603,7 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
         amounts = [w for w in ws if looks_like_amount(w["text"])]
         kinds = _header_kinds(ws)
         noise = bool(NOISE_RE.search(norm(text))) or norm(text).strip() in repeated
-        d, used = _first_date(ws, year, mdy)
+        d, used = _first_date(ws, year, mdy, rango_impreso)
         if d is None and day_only and period and re.fullmatch(r"\d{1,2}", ws[0]["text"]) and 1 <= int(ws[0]["text"]) <= 31:
             dd = int(ws[0]["text"])
             if dd < last_day:
@@ -598,7 +620,7 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
                          and parse_date(w["text"], year, mdy)), None)
             cols_imp = [k for k in ("amount", "credit", "debit", "balance") if k in cols]
             if cand and any(abs(w["x0"] - cols[k][0]) <= 45 for w in ws for k in cols_imp):
-                d = parse_date(cand["text"], year, mdy)
+                d = _fecha_por_periodo(cand["text"], year, mdy, rango_impreso)
                 ws = [w for w in ws if w is not cand]      # la fecha ya se leyo: no entra en la descripcion
                 used = 0
                 text = " ".join(w["text"] for w in ws)

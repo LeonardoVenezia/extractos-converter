@@ -1,4 +1,5 @@
 import os, tempfile, unittest
+from datetime import date
 from decimal import Decimal as D
 from extractos.numbers import parse_amount, parse_date, looks_like_amount, guess_decimal_sep
 from extractos.parser import parse_pdf
@@ -837,6 +838,15 @@ class PeriodoImpreso(unittest.TestCase):
         self.assertEqual(st.periodo_impreso, (date(2024, 11, 1), date(2024, 11, 30)))
         self.assertEqual(st.periodo, "noviembre 2024")
 
+    def test_periodo_con_dia_mes_ano_en_tres_partes(self):
+        """Actinver imprime 'Periodo: Del 01/SEP/2024 al 30/SEP/2024': la fecha corta con el mes en letras no la
+        leia ninguno de los dos patrones anteriores y el documento se quedaba sin rango impreso."""
+        from tests.test_realworld import _l
+        from datetime import date
+        st = self._st([(1, _l(("Periodo:", 40), ("Del", 90), ("01/SEP/2024", 120), ("al", 210),
+                               ("30/SEP/2024", 230)))])
+        self.assertEqual(st.periodo_impreso, (date(2024, 9, 1), date(2024, 9, 30)))
+
     def test_periodo_con_meses_en_letras(self):
         from tests.test_realworld import _l
         from datetime import date
@@ -854,3 +864,33 @@ class PeriodoImpreso(unittest.TestCase):
         self.assertEqual(len(st.txns), 1)
         self.assertIsNone(st.periodo_impreso)
         self.assertEqual(st.periodo, "septiembre 2024")
+
+
+RANGO = (date(2024, 9, 1), date(2024, 9, 30))     # 'Del 01/SEP/2024 al 30/SEP/2024', como lo imprime Actinver
+
+
+class FechaPorPeriodo(unittest.TestCase):
+    """El rango impreso decide el orden de la fecha cuando los dos ordenes dan una fecha valida."""
+
+    def test_mes_dia_con_periodo_de_septiembre(self):
+        from datetime import date
+        from extractos.parser import _fecha_por_periodo
+        # Actinver: el detalle imprime mes/dia ('09/13' = 13 de septiembre) en un extracto de septiembre
+        self.assertEqual(_fecha_por_periodo("09/13", 2024, False, RANGO), date(2024, 9, 13))
+        # '09/03' es valido en los dos ordenes: gana el que cae en el periodo
+        self.assertEqual(_fecha_por_periodo("09/03", 2024, False, RANGO), date(2024, 9, 3))
+        # y el anexo del mismo documento imprime dia/mes: ahi el orden que cae en el periodo es el otro
+        self.assertEqual(_fecha_por_periodo("03/09/24", 2024, False, RANGO), date(2024, 9, 3))
+
+    def test_sin_periodo_no_se_toca_el_orden_del_documento(self):
+        from datetime import date
+        from extractos.parser import _fecha_por_periodo
+        self.assertEqual(_fecha_por_periodo("09/03", 2024, False, None), date(2024, 3, 9))
+        self.assertEqual(_fecha_por_periodo("09/03", 2024, True, None), date(2024, 9, 3))
+
+    def test_un_renglon_que_el_orden_equivocado_perdia(self):
+        """Con el orden equivocado '09/13' no es una fecha y el movimiento se perdia sin aviso."""
+        from datetime import date
+        from extractos.parser import _fecha_por_periodo
+        self.assertIsNone(_fecha_por_periodo("09/13", 2024, False, None))
+        self.assertEqual(_fecha_por_periodo("09/13", 2024, False, RANGO), date(2024, 9, 13))

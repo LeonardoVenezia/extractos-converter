@@ -332,6 +332,11 @@ def _summary_page(st, token, filename, note):
         detalle = "cada fila suma contra el total impreso de su tabla, pero no contra un saldo propio"
     elif nivel == "por_total_extracto":
         detalle = "cuadra el total del extracto, pero hay filas sin saldo propio"
+    elif nivel == "fila_por_fila" and probadas and not marcadas:
+        # todas las filas cerraron, pero el extracto dejo una advertencia (por ejemplo, imprime un saldo final que
+        # no es el del detalle): decir "no todas las filas cerraron" seria mentir sobre lo que si se probo
+        detalle = ("todas las filas cierran contra el saldo impreso, pero el extracto trae una advertencia "
+                   "que impide darlo por verificado")
     elif not probadas:
         detalle = "ninguna fila se pudo probar contra un saldo impreso"
     else:
