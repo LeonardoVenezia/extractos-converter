@@ -971,10 +971,43 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
     if repetidos:
         warnings.append(f"{repetidos} movimientos aparecen dos veces iguales (misma fecha, importe y saldo): "
                         f"el archivo puede tener una página repetida")
+    # Una tabla cuyos renglones ya estan en otra tabla del mismo extracto (misma fecha y mismo importe, y sin saldo
+    # propio) es el detalle de esos movimientos, no movimientos nuevos: Credicoop imprime 'TRANSFERENCIAS PESOS' con
+    # los originantes de transferencias que ya figuran en la tabla de movimientos, y contarlas otra vez duplicaba
+    # siete importes en el archivo que se descarga.
+    por_tabla = {}
+    for t in txns:
+        por_tabla.setdefault(t.tgroup, []).append(t)
+    anexos = set()
+    for g, filas in por_tabla.items():
+        if len(filas) < 2 or any(t.balance is not None for t in filas):
+            continue
+        otras = [t for t in txns if t.tgroup != g]
+        if otras and all(any(o.date == t.date and o.amount == t.amount for o in otras) for t in filas):
+            anexos.add(g)
+    nota_anexo = None
+    if anexos:
+        quitados = [t for t in txns if t.tgroup in anexos]
+        txns = [t for t in txns if t.tgroup not in anexos]
+        nota_anexo = (f"{len(quitados)} movimientos eran el detalle de otros que ya están en la tabla de "
+                      f"movimientos (misma fecha y mismo importe): no se cuentan dos veces")
     _card_signs(txns, all_text, cols, warnings)
     con_filas = [s for s in summaries if s["rows"]] or summaries
     opening, closing = con_filas[0]["opening"], con_filas[-1]["closing"]
+    rotas = _chain_sections(txns)
     proof = _prove_by_totals(txns, summaries, warnings)
+    if rotas:
+        # El saldo no encadena de una tabla a la siguiente de la misma cuenta: falta contenido en el medio (una
+        # hoja que no esta, una tabla cortada). Cada fila puede cerrar contra su propio saldo y el archivo igual
+        # no ser el que el banco emitio, asi que no se puede presentar como verificado.
+        for n, saldo_prev, primera, esperado in rotas:
+            warnings.append("el saldo de una tabla no encadena con el último de la anterior"
+                            + (f" (sección {n + 1})" if n else "")
+                            + f": después de {saldo_prev} y un movimiento de {primera.amount} el saldo "
+                              f"impreso es {primera.balance}, no {esperado}. Falta contenido en el medio")
+        if proof.get("level") in (None, "fila_por_fila", "por_total_extracto"):
+            proof["level"] = "cadena_cortada"
+            proof["rows_cadena_cortada"] = len(rotas)
     if proof["level"] == "sin_prueba" and txns and all(t.balance is None for t in txns):
         # sin saldo en ninguna fila no hay contra que probar ningun importe: se lee, no se prueba. Decirlo con
         # todas las letras es la diferencia entre "no pude" y "el extracto no lo trae".
@@ -991,7 +1024,8 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
         proof["opening_derived"] = True      # el extracto no imprime el saldo inicial: se calcula del primer renglon
     # el periodo impreso solo se usa cuando no hay filas: con filas mandan las fechas leidas, y una linea
     # 'PERIODO ...' suelta puede referirse a otra cosa (Credicoop imprime un sub-periodo que no es el del extracto)
-    st = Statement(bank, dec, opening, closing, txns, warnings, proof=proof, notes=[nota_banco] if nota_banco else [],
+    notas = [n for n in (nota_banco, nota_anexo) if n]
+    st = Statement(bank, dec, opening, closing, txns, warnings, proof=proof, notes=notas,
                    periodo_impreso=None if txns else _periodo_impreso(lines, year))
     st.sections = summaries
     if prof:
@@ -1002,6 +1036,49 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
 
 
 WEAK_FLAGS = ("balance_mismatch", "sin_prueba_monto_ilegible", "amount_from_balance", "sin_prueba_saldo_inicial")
+
+
+def _chain_sections(txns):
+    """Mira si el saldo encadena de una tabla a la siguiente de la misma cuenta.
+
+    Un extracto puede venir en varias tablas (una por hoja, o una por bloque). Dentro de una tabla cada fila cierra
+    contra su saldo, y eso no alcanza: si se pierde una hoja del medio, cada bloque sigue cerrando consigo mismo y
+    el archivo queda 'verificado' con menos movimientos de los que el banco imprimio. La prueba que falta es la
+    union: el primer saldo impreso de una tabla tiene que ser el ultimo saldo de la tabla anterior mas los importes
+    que van en el medio. Cuando no da, falta algo en el medio.
+
+    Se compara por cuenta (`section`), nunca entre cuentas: un archivo con dos cuentas legitimas tiene dos
+    cadenas. La primera tabla de cada cuenta no se compara con nada, porque no hay contra que. Si en el medio hay
+    una fila cuyo importe no se pudo probar, la cadena no se puede calcular y no se acusa: una regla que acusa sin
+    evidencia marcaria en falso los extractos legitimos.
+
+    Devuelve [(seccion, saldo_anterior, primera_fila, saldo_esperado)] por cada corte.
+    """
+    rotas = []
+    for n in sorted({t.section for t in txns}):
+        tablas = []
+        for t in txns:
+            if t.section != n:
+                continue
+            if not tablas or tablas[-1][0] != t.tgroup:
+                tablas.append((t.tgroup, []))
+            tablas[-1][1].append(t)
+        anterior, acum, dudoso = None, Decimal(0), False
+        for i, (_g, filas) in enumerate(tablas):
+            chequeado = False
+            for t in filas:
+                if t.balance is None:
+                    acum += t.amount
+                    if row_level(t.flags) not in ("verificada", "signo_del_saldo", "por_total_seccion"):
+                        dudoso = True
+                    continue
+                if i > 0 and not chequeado and anterior is not None and not dudoso:
+                    chequeado = True
+                    esperado = anterior + acum + t.amount      # el saldo de la fila es el de despues del movimiento
+                    if esperado != t.balance:
+                        rotas.append((n, anterior, t, esperado))
+                anterior, acum, dudoso = t.balance, Decimal(0), False
+    return rotas
 
 
 def _prove_by_totals(txns, summaries, warnings):

@@ -285,6 +285,7 @@ PRUEBA_TEXTO = {
     "signo_del_saldo": "signo del saldo",
     "por_total_extracto": "por total del extracto",
     "por_total_seccion": "por total de su tabla",
+    "cadena_cortada": "falta contenido en el medio",
     "sin_prueba": "sin prueba",
 }
 
@@ -331,6 +332,9 @@ def _summary_page(st, token, filename, note):
                    "sale de la dirección en que se movió el saldo")
     elif nivel == "por_total_seccion":
         detalle = "cada fila suma contra el total impreso de su tabla, pero no contra un saldo propio"
+    elif nivel == "cadena_cortada":
+        detalle = ("cada fila cierra contra su saldo, pero el saldo no encadena de una tabla a la siguiente: "
+                   "falta contenido en el medio")
     elif nivel == "por_total_extracto":
         detalle = "cuadra el total del extracto, pero hay filas sin saldo propio"
     elif nivel == "fila_por_fila" and probadas and not marcadas:

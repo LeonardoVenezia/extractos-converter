@@ -202,6 +202,7 @@ def main(argv=None):
 
     tmp = tempfile.mkdtemp(prefix="robustez-")
     quedan_verdes = 0
+    menos_filas_verdes = 0      # lo que de verdad importa: verificado con menos movimientos que el original
     try:
         for i, path in enumerate(elegidos):
             base = _resumen(path)
@@ -233,6 +234,8 @@ def main(argv=None):
                 verde = r["verified"]
                 if verde:
                     quedan_verdes += 1
+                    if r["rows"] is not None and base["rows"] is not None and r["rows"] < base["rows"]:
+                        menos_filas_verdes += 1
                 if nombre == "pagina_cambiada":
                     igual_nivel = r["level"] == base["level"] and verde == base["verified"]
                     marca = ("mismo nivel que el original (ojo: la hoja era de otro extracto)" if igual_nivel
@@ -251,8 +254,10 @@ def main(argv=None):
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
-    print(f"\n{len(elegidos)} extractos rotos de seis maneras. "
-          f"Mutantes que quedaron verificados: {quedan_verdes}")
+    print(f"\n{len(elegidos)} extractos rotos de ocho maneras. "
+          f"Mutantes que quedaron verificados: {quedan_verdes} "
+          f"({quedan_verdes - menos_filas_verdes} con las mismas filas que el original, "
+          f"{menos_filas_verdes} con menos movimientos)")
     return 0
 
 

@@ -1105,8 +1105,8 @@
    "archivo": "Credicoop cuenta corriente 01/2024",
    "path": "/tmp/real/30714678619-Credicoop-1911000305423-20240101-20240131.pdf",
    "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20240101-20240131.pdf",
-   "movimientos": 32,
-   "prueba": "por_total_seccion"
+   "movimientos": 28,
+   "prueba": "fila_por_fila"
   },
   {
    "archivo": "Credicoop cuenta corriente 06/2024",
@@ -1119,43 +1119,43 @@
    "archivo": "Credicoop cuenta corriente 09/2024",
    "path": "/tmp/real/30714678619-Credicoop-1911000305423-20240901-20240930.pdf",
    "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20240901-20240930.pdf",
-   "movimientos": 40,
-   "prueba": "por_total_seccion"
+   "movimientos": 36,
+   "prueba": "fila_por_fila"
   },
   {
    "archivo": "Credicoop cuenta corriente 10/2024",
    "path": "/tmp/real/30714678619-Credicoop-1911000305423-20241001-20241031.pdf",
    "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20241001-20241031.pdf",
-   "movimientos": 28,
-   "prueba": "por_total_seccion"
+   "movimientos": 25,
+   "prueba": "fila_por_fila"
   },
   {
    "archivo": "Credicoop cuenta corriente 12/2024",
    "path": "/tmp/real/30714678619-Credicoop-1911000305423-20241201-20241231.pdf",
    "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20241201-20241231.pdf",
-   "movimientos": 25,
-   "prueba": "por_total_seccion"
+   "movimientos": 21,
+   "prueba": "fila_por_fila"
   },
   {
    "archivo": "Credicoop cuenta corriente 01/2025",
    "path": "/tmp/real/30714678619-Credicoop-1911000305423-20250101-20250131.pdf",
    "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20250101-20250131.pdf",
-   "movimientos": 27,
-   "prueba": "por_total_seccion"
+   "movimientos": 25,
+   "prueba": "fila_por_fila"
   },
   {
    "archivo": "Credicoop cuenta corriente 03/2025",
    "path": "/tmp/real/30714678619-Credicoop-1911000305423-20250301-20250331.pdf",
    "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20250301-20250331.pdf",
-   "movimientos": 29,
-   "prueba": "por_total_seccion"
+   "movimientos": 22,
+   "prueba": "fila_por_fila"
   },
   {
    "archivo": "Credicoop cuenta corriente 05/2025",
    "path": "/tmp/real/30714678619-Credicoop-1911000305423-20250501-20250531.pdf",
    "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20250501-20250531.pdf",
-   "movimientos": 24,
-   "prueba": "por_total_seccion"
+   "movimientos": 22,
+   "prueba": "fila_por_fila"
   },
   {
    "archivo": "HSBC (MX) cuenta 4044201416, 03/2016",
