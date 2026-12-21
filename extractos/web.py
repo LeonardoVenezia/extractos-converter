@@ -366,6 +366,9 @@ def _summary_page(st, token, filename, note):
     elif nivel == "cadena_cortada":
         detalle = ("cada fila cierra contra su saldo, pero el saldo no encadena de una tabla a la siguiente: "
                    "falta contenido en el medio")
+    elif nivel == "por_bloque":
+        detalle = ("el banco imprime el saldo por jornada y no por fila: se probó el cierre de cada bloque "
+                   "contra la suma de sus movimientos, no cada renglón")
     elif nivel == "por_total_extracto":
         detalle = "cuadra el total del extracto, pero hay filas sin saldo propio"
     elif nivel == "fila_por_fila" and probadas and not marcadas:
