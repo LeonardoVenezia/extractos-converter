@@ -649,6 +649,8 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
                       "cuenta impresa" if motivo_banco == "cuenta" else
                       "el documento no imprime el nombre del banco: se detectó por el código de entidad del IBAN")
     opening = closing = None
+    nota_cierre = None
+    cierre_para_nota = None        # (cierre leido, cierre del detalle, seccion): se resuelve despues de probar las filas
     sections, sec_start, ccy, sec_ccy = [], 0, None, None
     pares_impresos = []            # (saldo inicial, saldo de cierre) que imprime el resumen de arriba, por cuenta
     cur = None
@@ -925,10 +927,20 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
                 c = propio[0][1]
                 warnings.append("el resumen imprime más de una cuenta: el detalle se controla contra el saldo "
                                 "inicial y el cierre de la suya")
+            elif c == o:
+                # El unico cierre que se leyo es el mismo saldo con el que abre la cuenta, y las filas no suman
+                # cero: ese numero no es el cierre de esta cuenta (Autofin imprime el 'Saldo al Final' de su
+                # DETALLE DE INVERSIONES, una cuenta de inversion vacia, y el de la cuenta esta en otra tabla).
+                # Se decide despues de probar las filas: si todas cierran contra su saldo, el cierre del detalle
+                # manda y el otro se nombra en la nota; si alguna no cierra, sigue siendo una advertencia, porque
+                # entonces el que puede estar mal leido es el detalle.
+                cierre_para_nota = (c, last.balance, n)
+                c = last.balance
             else:
                 # El resumen imprime un cierre que no es el del detalle (Actinver: su 'saldo final' es la cartera
-                # de fondos mas la cuenta eje). No se emparejan: se muestra el cierre del detalle, que es el ultimo
-                # saldo impreso de sus filas, y la advertencia dice cual imprime el resumen.
+                # de fondos mas la cuenta eje) y el del detalle no aparece impreso en ningun lado. No se emparejan:
+                # se muestra el cierre del detalle, que es el ultimo saldo impreso de sus filas, y la advertencia
+                # dice cual imprime el resumen.
                 warnings.append(f"el resumen imprime un saldo final de {c} que no es el del detalle: el detalle "
                                 f"cierra en {last.balance} y el extracto se queda con el del detalle"
                                 + (f" (sección {n + 1})" if len(sections) > 1 else ""))
@@ -1014,6 +1026,17 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
     opening, closing = con_filas[0]["opening"], con_filas[-1]["closing"]
     rotas = _chain_sections(txns)
     proof = _prove_by_totals(txns, summaries, warnings)
+    if cierre_para_nota:
+        impreso, del_detalle, n_sec = cierre_para_nota
+        if proof.get("level") == "fila_por_fila" and not proof.get("rows_descuadran"):
+            nota_cierre = (f"el cierre que imprime el resumen es {_money(impreso, dec)}, el mismo saldo con el que "
+                           f"abre la cuenta; el detalle cierra en {_money(del_detalle, dec)} y se usa ese, que es "
+                           f"el que cierra contra sus filas"
+                           + (f" (sección {n_sec + 1})" if len(summaries) > 1 else ""))
+        else:
+            warnings.append(f"el resumen imprime un saldo final de {impreso} que no es el del detalle: el detalle "
+                            f"cierra en {del_detalle} y el extracto se queda con el del detalle"
+                            + (f" (sección {n_sec + 1})" if len(summaries) > 1 else ""))
     if rotas:
         # El saldo no encadena de una tabla a la siguiente de la misma cuenta: falta contenido en el medio (una
         # hoja que no esta, una tabla cortada). Cada fila puede cerrar contra su propio saldo y el archivo igual
@@ -1042,7 +1065,7 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
         proof["opening_derived"] = True      # el extracto no imprime el saldo inicial: se calcula del primer renglon
     # el periodo impreso solo se usa cuando no hay filas: con filas mandan las fechas leidas, y una linea
     # 'PERIODO ...' suelta puede referirse a otra cosa (Credicoop imprime un sub-periodo que no es el del extracto)
-    notas = [n for n in (nota_banco, nota_anexo) if n]
+    notas = [n for n in (nota_banco, nota_anexo, nota_cierre) if n]
     st = Statement(bank, dec, opening, closing, txns, warnings, proof=proof, notes=notas,
                    periodo_impreso=None if txns else _periodo_impreso(lines, year))
     st.sections = summaries

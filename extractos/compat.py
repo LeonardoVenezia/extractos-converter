@@ -100,6 +100,11 @@ BANCOS = {
         {"archivo": "cuenta eje 00009550647, 08/2025", "movimientos": 2, "prueba": "verificado",
          "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00009550647%20AL%2031%20AGOSTO%202025.pdf",
          "fecha": "2026-12-21"}],
+    "Banco Autofin": [
+        {"archivo": "cuenta empresarial 00001525964, 02/2025", "movimientos": 19, "prueba": "verificado",
+         "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2028%20FEBRERO.pdf",
+         "fecha": "2026-12-21"},
+    ],
     "BBVA (AR)": [
         {"archivo": "Resumen Pymes y Negocios, cuenta corriente 01/2024", "movimientos": 54, "prueba": "verificado",
          "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20240101-20240131.pdf",

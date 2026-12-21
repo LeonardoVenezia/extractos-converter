@@ -1332,6 +1332,13 @@
    "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00009550647%20AL%2031%20MAYO%202025.pdf",
    "movimientos": 0,
    "prueba": "sin_prueba"
+  },
+  {
+   "archivo": "Banco Autofin cuenta empresarial 00001525964, 02/2025",
+   "path": "/tmp/real/Autofin_00001525964_2025-02.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2028%20FEBRERO.pdf",
+   "movimientos": 19,
+   "prueba": "fila_por_fila"
   }
  ]
 }
