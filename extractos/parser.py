@@ -588,6 +588,13 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
     if motivo_banco == "solo_movimientos":
         warnings.append("el nombre del banco aparece solo dentro de movimientos: no se usa para decidir el banco, "
                         "así que el extracto queda sin banco detectado")
+    nota_banco = None
+    if motivo_banco in ("iban", "cuenta"):
+        # el banco se infirio del numero de cuenta: se dice de donde salio, no se presenta como si el documento
+        # imprimiera el nombre (la cuenta tambien podria ser de otra entidad del mismo grupo)
+        nota_banco = ("el documento no imprime el nombre del banco: se detectó por el código de entidad de la "
+                      "cuenta impresa" if motivo_banco == "cuenta" else
+                      "el documento no imprime el nombre del banco: se detectó por el código de entidad del IBAN")
     opening = closing = None
     sections, sec_start, ccy, sec_ccy = [], 0, None, None
     pares_impresos = []            # (saldo inicial, saldo de cierre) que imprime el resumen de arriba, por cuenta
@@ -900,7 +907,7 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
         proof["opening_derived"] = True      # el extracto no imprime el saldo inicial: se calcula del primer renglon
     # el periodo impreso solo se usa cuando no hay filas: con filas mandan las fechas leidas, y una linea
     # 'PERIODO ...' suelta puede referirse a otra cosa (Credicoop imprime un sub-periodo que no es el del extracto)
-    st = Statement(bank, dec, opening, closing, txns, warnings, proof=proof,
+    st = Statement(bank, dec, opening, closing, txns, warnings, proof=proof, notes=[nota_banco] if nota_banco else [],
                    periodo_impreso=None if txns else _periodo_impreso(lines, year))
     st.sections = summaries
     if prof:

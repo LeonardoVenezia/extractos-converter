@@ -53,6 +53,7 @@ h1 small{display:block;font-size:1rem;font-weight:500;color:var(--muted);letter-
 .verdict.vacio{background:#eef1f4;color:#42505e}
 .dot{width:9px;height:9px;border-radius:50%%;background:currentColor;flex:0 0 auto}
 .meta{color:var(--muted);margin:10px 0 0;font-size:.95rem}
+.nota{color:var(--muted);margin:8px 0 0;font-size:.85rem;border-left:3px solid var(--line);padding-left:10px}
 dl.facts{display:grid;grid-template-columns:auto 1fr;gap:8px 20px;margin:24px 0 0;font-size:.95rem}
 dt{color:var(--muted)}dd{margin:0;font-variant-numeric:tabular-nums}
 .btn{display:block;text-align:center;margin:26px 0 0;background:var(--accent);color:#fff;text-decoration:none;
@@ -347,8 +348,11 @@ def _summary_page(st, token, filename, note):
         + (f" · {_html.escape(st.periodo)}" if st.periodo else "") + "</small></h1>",
         f"<p class='verdict {clase}'><span class=dot></span>{verdict}</p>",
         f"<p class=meta>{detalle}</p>",
-        "<dl class=facts>",
     ]
+    for n in getattr(st, "notes", []) or []:
+        # el banco salio del codigo de cuenta y no de un nombre impreso: se dice, no se presenta como escrito
+        partes.append(f"<p class=nota>{_html.escape(n)}</p>")
+    partes.append("<dl class=facts>")
     if st.txns and nivel != "fila_por_fila":     # sin movimientos no hay nivel que mostrar
         partes.append(f"<dt>Nivel</dt><dd>{PRUEBA_TEXTO.get(nivel, nivel)}</dd>")
     if c["signo_del_saldo"] or c["sin_prueba"] or c["otras"] or c["por_total_seccion"]:

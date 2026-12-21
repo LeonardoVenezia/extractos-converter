@@ -66,12 +66,17 @@ IBAN_ES_RES = (re.compile(r"\bES\*{0,2}\s*(\d{4})\b", re.I), re.compile(r"\bES\d
 CCC_ES_RE = re.compile(r"(?i)n[uú]mero\s+de\s+cuenta\s*:?\s*(\d{4})(?=\s*[\d*])")
 
 
-def detect_iban(text: str):
-    """'ES**2100***********1280' -> 'CaixaBank'. None si no hay IBAN ni numero de cuenta espanol reconocible."""
+def detect_entidad(text: str):
+    """(banco, de_donde) leyendo el numero de cuenta del documento, no su nombre.
+
+    'ES**2100***********1280' -> ('CaixaBank', 'iban'); 'Numero de cuenta: 20853852 **8879' -> ('Ibercaja',
+    'cuenta'). El segundo valor dice de donde salio, para que el extracto lo pueda decir: un banco inferido del
+    codigo de cuenta no puede presentarse como si el documento lo nombrara.
+    """
     for rx in IBAN_ES_RES:
         for m in rx.finditer(text):
             if m.group(1) in IBAN_ES:
-                return IBAN_ES[m.group(1)]
+                return IBAN_ES[m.group(1)], "iban"
     for linea in text.splitlines():
         if "cuenta" not in norm(linea):
             continue
@@ -80,8 +85,13 @@ def detect_iban(text: str):
             continue
         resto = linea[m.end(1):]
         if "*" in linea or re.match(r"\s*\d{4}\b", resto):
-            return IBAN_ES[m.group(1)]
-    return None
+            return IBAN_ES[m.group(1)], "cuenta"
+    return None, None
+
+
+def detect_iban(text: str):
+    """'ES**2100***********1280' -> 'CaixaBank'. None si no hay IBAN ni numero de cuenta espanol reconocible."""
+    return detect_entidad(text)[0]
 
 
 def norm(s: str) -> str:
@@ -167,12 +177,12 @@ def detect_bank_detalle(lineas):
         if hits:
             # solo aparece dentro de movimientos: no alcanza para decidir el banco. Antes de darlo por perdido,
             # el numero de cuenta del documento dice la entidad (IBAN o cuenta espanola)
-            iban = detect_iban("\n".join(lineas))
-            if iban:
-                return iban, None
+            entidad, de_donde = detect_entidad("\n".join(lineas))
+            if entidad:
+                return entidad, de_donde
             return "Desconocido", "solo_movimientos"
-    iban = detect_iban("\n".join(lineas))
-    return (iban, None) if iban else ("Desconocido", None)
+    entidad, de_donde = detect_entidad("\n".join(lineas))
+    return (entidad, de_donde) if entidad else ("Desconocido", None)
 
 
 def _earliest(text: str, loose: bool):

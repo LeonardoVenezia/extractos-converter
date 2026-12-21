@@ -65,6 +65,9 @@ class Statement:
     profile: Optional[str] = None           # slug del perfil de layout usado, si hubo
     profile_validated: Optional[bool] = None   # False = hipótesis, el banco no está probado con un PDF real
     proof: dict = field(default_factory=dict)  # nivel de prueba del extracto (ver proof_level)
+    notes: List[str] = field(default_factory=list)   # como se supo algo que el extracto no dice con todas las
+                                                     # letras (el banco por el codigo de cuenta). No es una
+                                                     # advertencia: no cambia el veredicto, pero se muestra.
     periodo_impreso: Optional[tuple] = None    # (desde, hasta) que imprime la cabecera, para el extracto sin filas
 
     @property

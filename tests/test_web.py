@@ -189,6 +189,17 @@ class Web(unittest.TestCase):
         self.assertIn("todas las filas cierran contra el saldo impreso", page)
         self.assertNotIn("no todas las filas cerraron", page)
 
+    def test_la_nota_de_como_se_detecto_el_banco_se_muestra(self):
+        from datetime import date
+        from decimal import Decimal as D
+        from extractos.model import Statement, Txn
+        st = Statement("CaixaBank", ".", D("100.00"), D("110.00"),
+                       [Txn(date(2025, 7, 1), "A", D("10.00"), D("110.00"))],
+                       notes=["el documento no imprime el nombre del banco: se detectó por el código de entidad del IBAN"])
+        page = web._summary_page(st, "t", "a.csv", {})
+        self.assertIn("código de entidad del IBAN", page)
+        self.assertIn("Verificado fila por fila", page)      # la nota no le quita el veredicto
+
     def test_tres_estados_del_veredicto(self):
         from datetime import date
         from decimal import Decimal as D

@@ -114,11 +114,35 @@ class BancoPorNumeroDeCuenta(unittest.TestCase):
         from extractos.banks import detect_bank_detalle
         lineas = ["Ayuntamiento de Teruel", "Número de cuenta: 20853852 **8879",
                   "30-12-2024 TRANSFERENCIA OTRA ENTIDAD DEVOLUCION RECARGO TGSS A IBERCAJA -13.130,56 961134,7"]
-        # 'IBERCAJA' aparece solo en un movimiento, pero la cuenta es de Ibercaja
-        self.assertEqual(detect_bank_detalle(lineas), ("Ibercaja", None))
+        # 'IBERCAJA' aparece solo en un movimiento, pero la cuenta es de Ibercaja (y el motivo lo dice)
+        self.assertEqual(detect_bank_detalle(lineas), ("Ibercaja", "cuenta"))
 
     def test_una_cuenta_corrida_no_se_toma_por_iban_espanol(self):
         from extractos.banks import detect_iban
         # 0049 es Santander en el IBAN espanol: una cuenta mexicana de once digitos que empieza igual no lo es
         self.assertIsNone(detect_iban("Número de cuenta: 0049123456"))
         self.assertIsNone(detect_iban("Número de cuenta: 01234567890"))
+
+
+class DeDondeSalioElBanco(unittest.TestCase):
+    """Cuando el banco sale del codigo de cuenta y no de un nombre impreso, el extracto tiene que decirlo."""
+
+    def test_el_motivo_dice_si_salio_del_iban_o_de_la_cuenta(self):
+        from extractos.banks import detect_bank_detalle
+        self.assertEqual(detect_bank_detalle(["Ayuntamiento de Teruel", "Número de cuenta: 20853852 **8879"]),
+                         ("Ibercaja", "cuenta"))
+        self.assertEqual(detect_bank_detalle(["Ayuntamiento de Teruel", "Cuenta IBAN: ES** 2100 **** **** 5967"]),
+                         ("CaixaBank", "iban"))
+
+    def test_el_extracto_lo_dice_en_una_nota_que_no_cambia_el_veredicto(self):
+        from extractos.parser import parse_lines
+        from tests.test_realworld import _l
+        lines = [(1, _l(("Número", 40), ("de", 90), ("cuenta:", 110), ("20853852", 170), ("**8879", 230))),
+                 (1, _l(("F. OPERACION", 40), ("CONCEPTO", 140), ("IMPORTE", 300), ("SALDO", 400))),
+                 (1, _l(("31-12-2024", 40), ("TRANSFERENCIA", 140), ("INTERNA", 240), ("100,00", 300),
+                        ("1.100,00", 400)))]
+        st = parse_lines(lines, "")
+        self.assertEqual(st.bank, "Ibercaja")
+        self.assertTrue(any("se detectó por el código de entidad de la cuenta impresa" in n for n in st.notes),
+                        st.notes)
+        self.assertEqual(st.warnings, [])          # una nota no es una advertencia: no cambia el veredicto
