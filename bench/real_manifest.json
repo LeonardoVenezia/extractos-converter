@@ -1416,6 +1416,13 @@
       "fuente": "https://institucion-educativa-municipal-libertad.micolombiadigital.gov.co/sites/institucion-educativa-municipal-libertad/content/files/000110/5461_62--2025-extractos-diciembre.pdf",
       "movimientos": 132,
       "prueba": "fila_por_fila"
+    },
+    {
+      "archivo": "Itaú (BR) conta corrente 8219/23588-7 (RIOCARD Tecnologia, RJ), 08/2024",
+      "path": "/tmp/real/Itau-BR-riocard-23588-7-2024-08.pdf",
+      "fuente": "https://dadosabertos.rj.gov.br/dataset/fbe8c49d-303d-402d-a5c0-3587cc34aed7/resource/8578c534-69f5-43db-a563-f269df0f756f/download/itau-cc-bui-23588-7-08.2024.pdf",
+      "movimientos": 24,
+      "prueba": "sin_prueba"
     }
   ]
 }
