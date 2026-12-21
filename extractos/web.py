@@ -452,8 +452,10 @@ def _summary_page(st, token, filename, note):
                   f"Descargar {_html.escape(filename)}</a>")
     # el pie dice qué hacer, no cuántas filas: el conteo ya está arriba, y repetirlo hace que no se lea ninguno
     if not st.txns:
+        estado = st.proof.get("estado")
         pie = ("No hay movimientos para convertir: el archivo sale vacío." if clase == "vacio" else
-               "No se pudo leer la tabla: no hay movimientos para convertir." if clase == "bad" else "")
+               "No se pudo leer la tabla: no hay movimientos para convertir." if estado == "tabla_no_leida" else
+               "No se reconoció el formato: no hay movimientos para convertir." if clase == "bad" else "")
     elif ok:
         pie = "El enlace se usa una sola vez y vence en 5 minutos."
     elif clase == "por_bloque":
