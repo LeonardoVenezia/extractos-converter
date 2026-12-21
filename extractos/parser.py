@@ -971,7 +971,10 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
                 v = parse_amount(cells["balance"], dec)
                 if (v < 0) != (marker < 0):
                     cells["balance"] = ("-" + cells["balance"].lstrip("-+")) if marker < 0 else cells["balance"].lstrip("-+")
-            cur = {"date": d, "desc": desc, "cells": cells, "alt": [w["text"] for w in am], "page": pno, "raw": text, "noyear": noyear, "sec_sign": sec_sign, "grp": grp, "tgroup": tgroup}
+            # las alternativas son los importes del renglon menos el que se leyo como saldo: el saldo no es un
+            # candidato a importe, y tomarlo como tal hacia "cerrar" cualquier fila contra si misma
+            cur = {"date": d, "desc": desc, "cells": cells,
+                   "alt": [w["text"] for w in am if w["text"] != cells.get("balance")], "page": pno, "raw": text, "noyear": noyear, "sec_sign": sec_sign, "grp": grp, "tgroup": tgroup}
             if balance_only:                     # amount printed on the next line: keep the row open
                 cur["pending"] = True
             if prev_desc:
