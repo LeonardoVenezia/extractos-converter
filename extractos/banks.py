@@ -42,6 +42,9 @@ BANKS = {
     # ('SEL TRANSF. INTERBANCARIA SPEI ... MULTIVA BANCO'), y ahi el banco no es el que emite el extracto
     "Banco Multiva": ("MX", ["banco multiva"]),
     "Banco Autofin": ("MX", ["banco autofin"]),
+    # el nombre legal, no 'kapital' suelto: la cuenta de Autofin que paso a este banco sigue diciendo
+    # 'BANCO AUTOFIN' dentro de sus movimientos
+    "KPTL México Bank (Kapital)": ("MX", ["kptl mexico bank", "kapital mexico grupo financiero"]),
     "HSBC (MX)": ("MX", ["hsbc mexico"]),
     "Scotiabank (MX)": ("MX", ["scotiabank inverlat"]),
     "Banco de Chile": ("CL", ["banco de chile"]),

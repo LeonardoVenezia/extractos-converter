@@ -132,6 +132,12 @@ BANCOS = {
          "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/251113525400001525964-30Noviembre2025.pdf",
          "fecha": "2026-12-21"},
     ],
+    "KPTL México Bank (Kapital)": [
+        {"archivo": "cuenta 00001525964, 12/2025 (la misma cuenta que hasta 11/2025 era de Banco Autofin)",
+         "movimientos": 5, "prueba": "verificado",
+         "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/251213525400001525964-31Diciembre2025.pdf",
+         "fecha": "2026-12-21"},
+    ],
     "BBVA (AR)": [
         {"archivo": "Resumen Pymes y Negocios, cuenta corriente 01/2024", "movimientos": 54, "prueba": "verificado",
          "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30716684888-BBVA-274298020-20240101-20240131.pdf",

@@ -1402,6 +1402,13 @@
    "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/251113525400001525964-30Noviembre2025.pdf",
    "movimientos": 1,
    "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "KPTL Mexico Bank (Kapital) cuenta 00001525964, 12/2025",
+   "path": "/tmp/real/KPTL_00001525964_2025-12.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/251213525400001525964-31Diciembre2025.pdf",
+   "movimientos": 5,
+   "prueba": "fila_por_fila"
   }
  ]
 }
