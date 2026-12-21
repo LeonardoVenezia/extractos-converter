@@ -36,6 +36,10 @@ BANKS = {
     "Banco Monex": ("MX", ["banco monex"]),
     "Banco Actinver": ("MX", ["banco actinver", "actinver"]),
     "Bansí": ("MX", ["bansi"]),
+    # el nombre solo en su forma legal: 'MULTIVA BANCO' aparece dentro de movimientos de otros bancos
+    # ('SEL TRANSF. INTERBANCARIA SPEI ... MULTIVA BANCO'), y ahi el banco no es el que emite el extracto
+    "Banco Multiva": ("MX", ["banco multiva"]),
+    "Banco Autofin": ("MX", ["banco autofin"]),
     "HSBC (MX)": ("MX", ["hsbc mexico"]),
     "Scotiabank (MX)": ("MX", ["scotiabank inverlat"]),
     "Banco de Chile": ("CL", ["banco de chile"]),

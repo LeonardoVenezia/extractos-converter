@@ -1283,6 +1283,55 @@
    "movimientos": 83,
    "prueba": "por_total_seccion",
    "nota": "70 filas probadas por el saldo que imprime el renglon siguiente, 8 fila por fila y 5 por el total impreso de su tabla: la tabla de cargos imprime su total y sus 5 filas suman exacto"
+  },
+  {
+   "archivo": "Banco Multiva cuenta eje 00009550647, 02/2025",
+   "path": "/tmp/real/Multiva_00009550647_2025-02.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/1001272600AL%2028%20FEBRERO%20%202025.pdf",
+   "movimientos": 11,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Multiva cuenta eje 00009550647, 03/2025",
+   "path": "/tmp/real/Multiva_00009550647_2025-03.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/1001272600AL%2031%20MARZO%202025.pdf",
+   "movimientos": 5,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Multiva cuenta eje 00009550647, 04/2025",
+   "path": "/tmp/real/Multiva_00009550647_2025-04.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00009550647%20AL%2030%20ABRIL%202025.pdf",
+   "movimientos": 5,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Multiva cuenta eje 00009550647, 06/2025",
+   "path": "/tmp/real/Multiva_00009550647_2025-06.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00009550647%20AL%2030%20JUNIO%202025.pdf",
+   "movimientos": 2,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Multiva cuenta eje 00009550647, 07/2025",
+   "path": "/tmp/real/Multiva_00009550647_2025-07.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00009550647%20AL%2031JULIO%202025.pdf",
+   "movimientos": 4,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Multiva cuenta eje 00009550647, 08/2025",
+   "path": "/tmp/real/Multiva_00009550647_2025-08.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00009550647%20AL%2031%20AGOSTO%202025.pdf",
+   "movimientos": 2,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Multiva cuenta eje 00009550647, 05/2025 (la columna de fecha sale rota en la capa de texto: la tabla esta y no se puede leer)",
+   "path": "/tmp/real/Multiva_00009550647_2025-05.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00009550647%20AL%2031%20MAYO%202025.pdf",
+   "movimientos": 0,
+   "prueba": "sin_prueba"
   }
  ]
 }
