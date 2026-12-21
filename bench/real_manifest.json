@@ -1339,6 +1339,69 @@
    "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2028%20FEBRERO.pdf",
    "movimientos": 19,
    "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Autofin cuenta empresarial 00001525964, 03/2025",
+   "path": "/tmp/real/Autofin_00001525964_2025-03.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2031%20MARZO%202025.pdf",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Autofin cuenta empresarial 00001525964, 04/2025",
+   "path": "/tmp/real/Autofin_00001525964_2025-04.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/250413525400001525964%20AL%2030%20ABRIL%202025.pdf",
+   "movimientos": 2,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Autofin cuenta empresarial 00001525964, 05/2025",
+   "path": "/tmp/real/Autofin_00001525964_2025-05.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2031%20MAYO%202025.pdf",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Autofin cuenta empresarial 00001525964, 06/2025",
+   "path": "/tmp/real/Autofin_00001525964_2025-06.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2030%20JUNIO%202025.pdf",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Autofin cuenta empresarial 00001525964, 07/2025",
+   "path": "/tmp/real/Autofin_00001525964_2025-07.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2031%20JULIO%202025.pdf",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Autofin cuenta empresarial 00001525964, 08/2025",
+   "path": "/tmp/real/Autofin_00001525964_2025-08.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2031%20%20AGOSTO%202025.pdf",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Autofin cuenta empresarial 00001525964, 09/2025",
+   "path": "/tmp/real/Autofin_00001525964_2025-09.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2030%20SEPTIEMBRE.pdf",
+   "movimientos": 3,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Autofin cuenta empresarial 00001525964, 10/2025",
+   "path": "/tmp/real/Autofin_00001525964_2025-10.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/00001525964%20AL%2031%20OCTUBRE.pdf",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banco Autofin cuenta empresarial 00001525964, 11/2025",
+   "path": "/tmp/real/Autofin_00001525964_2025-11.pdf",
+   "fuente": "https://www.tlajomulco.gob.mx/sites/default/files/transparencia/estados_de_cuenta/251113525400001525964-30Noviembre2025.pdf",
+   "movimientos": 1,
+   "prueba": "fila_por_fila"
   }
  ]
 }

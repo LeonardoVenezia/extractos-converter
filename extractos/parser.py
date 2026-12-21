@@ -650,6 +650,8 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
                       "el documento no imprime el nombre del banco: se detectó por el código de entidad del IBAN")
     opening = closing = None
     nota_cierre = None
+    nota_apertura = None
+    aperturas_impresas = []        # todos los saldos iniciales que imprime el documento
     cierre_para_nota = None        # (cierre leido, cierre del detalle, seccion): se resuelve despues de probar las filas
     sections, sec_start, ccy, sec_ccy = [], 0, None, None
     pares_impresos = []            # (saldo inicial, saldo de cierre) que imprime el resumen de arriba, por cuenta
@@ -784,6 +786,8 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
                 sections.append({"opening": opening, "closing": closing, "raw": raw[sec_start:], "ccy": sec_ccy})
                 sec_start, closing = len(raw), None
             opening = _amt_or_none([_amount_after_label(ws, amounts, open_re)], dec)
+            if opening is not None:
+                aperturas_impresas.append(opening)
             if len(amounts) > 1 and CLOSING_RE.search(norm(text)):
                 closing = _amt_or_none(amounts[-1:], dec)      # 'Saldo inicial X Saldo final Y' on one line
             sec_ccy = ccy
@@ -907,8 +911,10 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
         sections.pop()
     txns, summaries = [], []
     for n, sec in enumerate(sections):
+        pre = f"[sección {n + 1}] " if len(sections) > 1 else ""
+        n_antes = len(warnings)
         part, warns, desc = _reconcile(sec["raw"], sec["opening"], dec)
-        warnings += [(f"[sección {n + 1}] " if len(sections) > 1 else "") + w for w in warns]
+        warnings += [pre + w for w in warns]
         for t in part:
             t.section, t.currency = n, sec["ccy"]
         # en un extracto descendente la primera fila impresa es la mas nueva: el saldo inicial esta al final
@@ -916,6 +922,26 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
         last = part[0] if (desc and part) else (part[-1] if part else None)
         o, c = sec["opening"], sec["closing"]
         derived_opening = False
+        if o is not None and first is not None and first.balance is not None and o + first.amount != first.balance:
+            # El documento imprime mas de un 'saldo inicial' y el que se leyo no cierra con la primera fila
+            # (Autofin: 'Saldo al Inicio' del DETALLE DE INVERSIONES, una cuenta de inversion vacia, pisa al
+            # 'Saldo Inicial' de la cuenta). Si entre los que imprime hay uno que si cierra, se usa ese: es un
+            # numero del documento, no uno derivado, y es el que hace consistente el detalle. Hay que volver a
+            # conciliar, porque el saldo inicial es contra lo que se prueba la primera fila.
+            otros = [v for v in aperturas_impresas if v != o and v + first.amount == first.balance]
+            if len(set(otros)) == 1:
+                part2, warns2, desc2 = _reconcile(sec["raw"], otros[0], dec)
+                if part2:
+                    warnings = warnings[:n_antes] + [pre + w for w in warns2]
+                    part, desc = part2, desc2
+                    for t in part:
+                        t.section, t.currency = n, sec["ccy"]
+                    first = part[-1] if desc else part[0]
+                    last = part[0] if desc else part[-1]
+                    nota_apertura = (f"el extracto imprime más de un saldo inicial: se usa "
+                                     f"{_money(otros[0], dec)}, que es el que cierra con la primera fila"
+                                     + (f" (sección {n + 1})" if len(sections) > 1 else ""))
+                    o = otros[0]
         if o is None and first is not None and first.balance is not None:
             o = first.balance - first.amount
             derived_opening = True
@@ -927,6 +953,15 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
                 c = propio[0][1]
                 warnings.append("el resumen imprime más de una cuenta: el detalle se controla contra el saldo "
                                 "inicial y el cierre de la suya")
+            elif c in aperturas_impresas and len(pares_impresos) <= 1:
+                # El cierre que se leyo es, ademas, un saldo inicial que el documento imprime en otra tabla
+                # (Autofin: el 0,00 del DETALLE DE INVERSIONES, que esta vacia). No es el cierre de esta cuenta:
+                # manda el del detalle y el otro se nombra en la nota.
+                nota_cierre = (f"el cierre que imprime el resumen es {_money(c, dec)}, que es el saldo inicial de "
+                               f"otra tabla del extracto; el detalle cierra en {_money(last.balance, dec)} y se usa "
+                               f"ese, que es el que cierra contra sus filas"
+                               + (f" (sección {n + 1})" if len(sections) > 1 else ""))
+                c = last.balance
             elif c == o:
                 # El unico cierre que se leyo es el mismo saldo con el que abre la cuenta, y las filas no suman
                 # cero: ese numero no es el cierre de esta cuenta (Autofin imprime el 'Saldo al Final' de su
@@ -1065,7 +1100,7 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
         proof["opening_derived"] = True      # el extracto no imprime el saldo inicial: se calcula del primer renglon
     # el periodo impreso solo se usa cuando no hay filas: con filas mandan las fechas leidas, y una linea
     # 'PERIODO ...' suelta puede referirse a otra cosa (Credicoop imprime un sub-periodo que no es el del extracto)
-    notas = [n for n in (nota_banco, nota_anexo, nota_cierre) if n]
+    notas = [n for n in (nota_banco, nota_anexo, nota_cierre, nota_apertura) if n]
     st = Statement(bank, dec, opening, closing, txns, warnings, proof=proof, notes=notas,
                    periodo_impreso=None if txns else _periodo_impreso(lines, year))
     st.sections = summaries
