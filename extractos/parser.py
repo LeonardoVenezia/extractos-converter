@@ -607,6 +607,7 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
     sec_sign, grp, totals = 0, 0, {}
     head_mov = False                   # se acepto un encabezado de tabla de movimientos (fecha + importes)
     tgroup, tot_tabla = 0, {}          # tabla (encabezado aceptado) -> total impreso al pie de esa tabla
+    nombre_tabla = {}                  # tabla -> titulo impreso arriba de su encabezado, para poder decir de donde salio
     day_only, last_day = False, 0
     if _whole_number_amounts(lines):                 # JPY/KRW/CLP style: no decimals anywhere
         lines = [(pno, [{**w, "text": as_decimal_amount(w["text"])} if INT_AMOUNT_RE.match(w["text"]) else w
@@ -750,6 +751,15 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
             cols_kinds = len(kinds)
             head_mov = "date" in new and any(k in new for k in ("amount", "debit", "credit", "balance"))
             tgroup += 1
+            # el renglon de arriba suele ser el titulo de la tabla ('TRANSFERENCIAS PESOS del: ...'): sirve para
+            # decir de que tabla salieron las filas que se descartan por ser el detalle de otras
+            for atras in (1, 2):
+                if li - atras >= 0:
+                    prev = " ".join(w["text"] for w in lines[li - atras][1]).strip()
+                    if 3 < len(prev) <= 90 and re.search(r"[A-Za-zÁÉÍÓÚÑ]{3}", prev) \
+                            and not any(looks_like_amount(w["text"]) for w in lines[li - atras][1]):
+                        nombre_tabla[tgroup] = prev
+                        break
             head_block = True
             if "balance" in kinds:
                 closed = False          # a new table with its own balance column opens a new block
@@ -989,8 +999,16 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
     if anexos:
         quitados = [t for t in txns if t.tgroup in anexos]
         txns = [t for t in txns if t.tgroup not in anexos]
-        nota_anexo = (f"{len(quitados)} movimientos eran el detalle de otros que ya están en la tabla de "
-                      f"movimientos (misma fecha y mismo importe): no se cuentan dos veces")
+        # la nota tiene que dejar verificar a ojo: cuantos renglones, de que tabla salieron y cuanto sumaban
+        suma = sum((t.amount for t in quitados), Decimal(0))
+        g = sorted(anexos)[0]
+        de = _titulo_legible(nombre_tabla.get(g))
+        impreso = tot_tabla.get(g)
+        hoja = quitados[0].page if quitados else 0
+        nota_anexo = (f"{len(quitados)} movimientos ({_money(abs(suma), dec)}) eran el detalle de otros que ya "
+                      f"están en la tabla de movimientos (misma fecha y mismo importe): no se cuentan dos veces. "
+                      + (f"Son de la tabla que encabeza «{de}»" if de else f"Son de la tabla de la hoja {hoja}")
+                      + (f", que imprime un total de {_money(abs(impreso), dec)}" if impreso is not None else ""))
     _card_signs(txns, all_text, cols, warnings)
     con_filas = [s for s in summaries if s["rows"]] or summaries
     opening, closing = con_filas[0]["opening"], con_filas[-1]["closing"]
@@ -1036,6 +1054,27 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
 
 
 WEAK_FLAGS = ("balance_mismatch", "sin_prueba_monto_ilegible", "amount_from_balance", "sin_prueba_saldo_inicial")
+
+
+def _titulo_legible(titulo):
+    """El titulo de una tabla tal como se puede leer en una nota.
+
+    Hay extractos que imprimen letra por letra ('D E T A L L E   D E ...'): pegado no dice nada y con espacios
+    ocupa media nota, asi que en ese caso se prefiere nombrar la tabla por la hoja donde esta."""
+    if not titulo:
+        return None
+    palabras = titulo.split()
+    if not palabras:
+        return None
+    sueltas = sum(1 for w in palabras if len(w) == 1)
+    return None if sueltas > 0.4 * len(palabras) else titulo
+
+
+def _money(v, dec=","):
+    """1234.5 -> '1.234,50' con el separador del documento, para que la nota se pueda comparar con el PDF."""
+    miles, coma = (".", ",") if dec != "." else (",", ".")
+    entero, _, frac = f"{abs(v):.2f}".partition(".")
+    return f"{int(entero):,}".replace(",", miles) + coma + frac
 
 
 def _chain_sections(txns):

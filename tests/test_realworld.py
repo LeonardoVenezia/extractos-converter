@@ -513,3 +513,56 @@ class DescendingStatementWithOneBadRow(unittest.TestCase):
         self.assertEqual(len(marcadas), 1, [(t.date, t.amount, t.flags) for t in st.txns])
         self.assertEqual(st.proof_level, "sin_prueba")
         self.assertFalse(st.verified)
+
+
+class AnexoQueRepiteMovimientos(unittest.TestCase):
+    """Credicoop: despues de la tabla de movimientos imprime el 'DETALLE DE TRANSFERENCIAS RECIBIDAS' con las
+    mismas transferencias, el originante y el CUIT al lado, y su renglon TOTALES.
+
+    Ese anexo no trae movimientos nuevos: cada renglon repite fecha e importe de un renglon que ya esta en la
+    tabla principal. Contarlo otra vez metia en el CSV importes que el banco ya habia contado (en el 03/2025 de
+    verdad, siete renglones y 12.722.000,00 de mas). La prueba de que es un detalle y no movimientos nuevos es la
+    cadena de la tabla principal: si esos importes fueran movimientos propios, el saldo no cerraria.
+    """
+
+    CAB = (("FECHA", 40), ("DESCRIPCION", 120), ("DEBITO", 300), ("CREDITO", 400), ("SALDO", 520))
+
+    def _lineas(self):
+        return [
+            (1, _l(*self.CAB)),
+            (1, _l(("SALDO", 40), ("ANTERIOR", 75), ("-1.000,00", 520))),
+            (1, _l(("05/03/25", 40), ("Transferencia", 120), ("Inmediata", 200), ("25.000,00", 400),
+                   ("24.000,00", 520))),
+            (1, _l(("06/03/25", 40), ("Transf.", 120), ("Interbanking", 165), ("650.000,00", 400),
+                   ("674.000,00", 520))),
+            (1, _l(("07/03/25", 40), ("Comision", 120), ("500,00", 300), ("673.500,00", 520))),
+            # el anexo: titulo, encabezado sin columna de saldo, dos renglones que ya estan arriba y su total
+            (2, _l(("TRANSFERENCIAS", 40), ("PESOS", 120), ("del:", 180), ("05/03/2025", 215),
+                   ("al:", 280), ("31/03/2025", 305))),
+            (2, _l(("FECHA", 40), ("ORIGINANTE", 120), ("CUIT", 240), ("ORIG.", 270), ("REFERENCIA", 320),
+                   ("DEBITO", 450), ("CREDITO", 520))),
+            (2, _l(("05/03/25", 40), ("SOSTEN", 120), ("MUTUO", 165), ("SRL", 205), ("30714678619", 240),
+                   ("VAR", 320), ("25.000,00", 520))),
+            (2, _l(("06/03/25", 40), ("SOSTEN", 120), ("MUTUO", 165), ("SRL", 205), ("30714678619", 240),
+                   ("VAR", 320), ("650.000,00", 520))),
+            (2, _l(("TOTALES", 40), ("675.000,00", 520))),
+        ]
+
+    def test_el_anexo_no_suma_movimientos(self):
+        st = parse_lines(self._lineas(), "Banco Credicoop Cooperativo Limitado")
+        self.assertEqual([t.amount for t in st.txns], [D("25000.00"), D("650000.00"), D("-500.00")],
+                         [t.description for t in st.txns])
+        # el importe de cada transferencia aparece una sola vez: el anexo no lo vuelve a contar
+        self.assertEqual([t.amount for t in st.txns].count(D("25000.00")), 1)
+        self.assertEqual([t.amount for t in st.txns].count(D("650000.00")), 1)
+        self.assertEqual(sum(t.amount for t in st.txns), D("674500.00"))
+        self.assertTrue(st.verified, st.warnings)
+        self.assertEqual(st.proof_level, "fila_por_fila")
+
+    def test_la_nota_deja_verificar_a_ojo(self):
+        st = parse_lines(self._lineas(), "Banco Credicoop Cooperativo Limitado")
+        nota = " ".join(st.notes)
+        self.assertIn("2 movimientos", nota)          # cuantos renglones se descartaron
+        self.assertIn("675.000,00", nota)             # cuanto sumaban
+        self.assertIn("TRANSFERENCIAS", nota)         # de que tabla salieron
+        self.assertIn("imprime un total de", nota)    # el total impreso, para compararlo con el PDF

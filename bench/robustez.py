@@ -254,11 +254,16 @@ def main(argv=None):
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
-    print(f"\n{len(elegidos)} extractos rotos de ocho maneras. "
-          f"Mutantes que quedaron verificados: {quedan_verdes} "
+    # La metrica que importa es esta: un mutante verificado con las mismas filas que el original no prueba nada
+    # roto (la hoja que se saco no traia movimientos); uno verificado con menos movimientos es el veredicto
+    # mintiendo. Por eso esta cuenta es la primera y hace fallar el bench.
+    print(f"\n{len(elegidos)} extractos rotos de ocho maneras.")
+    print(f"VERIFICADOS CON MENOS MOVIMIENTOS QUE EL ORIGINAL: {menos_filas_verdes}"
+          + ("  <- el veredicto miente" if menos_filas_verdes else "  (tiene que ser cero)"))
+    print(f"Verificados en total: {quedan_verdes} "
           f"({quedan_verdes - menos_filas_verdes} con las mismas filas que el original, "
           f"{menos_filas_verdes} con menos movimientos)")
-    return 0
+    return 1 if menos_filas_verdes else 0
 
 
 if __name__ == "__main__":
