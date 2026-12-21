@@ -992,7 +992,21 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
             for t in rows:
                 t.flags.append("sin_prueba")
             warnings.append("sección sin total impreso que cuadre con la suma de sus filas" if g in totals else "sección sin total impreso: signos no verificables")
+    # Un anexo (tabla sin saldo cuyos renglones repiten fecha e importe de otra tabla del mismo archivo) no es un
+    # movimiento: se detecta antes de probar por total, para no avisar por una tabla que despues se descarta.
+    por_tabla = {}
+    for t in txns:
+        por_tabla.setdefault(t.tgroup, []).append(t)
+    anexos = set()
+    for g, filas in por_tabla.items():
+        if not filas or any(t.balance is not None for t in filas):
+            continue
+        otras = [t for t in txns if t.tgroup != g]
+        if otras and all(any(o.date == t.date and o.amount == t.amount for o in otras) for t in filas):
+            anexos.add(g)
     for g, total in tot_tabla.items():
+        if g in anexos:
+            continue                       # se descarta: probarlo o avisar por el no dice nada
         filas = [t for t in txns if t.tgroup == g]
         if len(filas) == 1 and filas[0].balance is None and row_level(filas[0].flags) == "sin_prueba":
             warnings.append("la tabla de una sola fila imprime su total, pero ese total repite el importe de la fila: "
@@ -1032,16 +1046,6 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
     # propio) es el detalle de esos movimientos, no movimientos nuevos: Credicoop imprime 'TRANSFERENCIAS PESOS' con
     # los originantes de transferencias que ya figuran en la tabla de movimientos, y contarlas otra vez duplicaba
     # siete importes en el archivo que se descarga.
-    por_tabla = {}
-    for t in txns:
-        por_tabla.setdefault(t.tgroup, []).append(t)
-    anexos = set()
-    for g, filas in por_tabla.items():
-        if len(filas) < 2 or any(t.balance is not None for t in filas):
-            continue
-        otras = [t for t in txns if t.tgroup != g]
-        if otras and all(any(o.date == t.date and o.amount == t.amount for o in otras) for t in filas):
-            anexos.add(g)
     nota_anexo = None
     if anexos:
         quitados = [t for t in txns if t.tgroup in anexos]

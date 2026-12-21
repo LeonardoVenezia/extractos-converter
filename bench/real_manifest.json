@@ -1112,8 +1112,8 @@
    "archivo": "Credicoop cuenta corriente 06/2024",
    "path": "/tmp/real/30714678619-Credicoop-1911000305423-20240601-20240630.pdf",
    "fuente": "https://archivos.sostenmutuo.com/archivos-resumenes-bancarios/30714678619-Credicoop-1911000305423-20240601-20240630.pdf",
-   "movimientos": 22,
-   "prueba": "sin_prueba"
+   "movimientos": 21,
+   "prueba": "fila_por_fila"
   },
   {
    "archivo": "Credicoop cuenta corriente 09/2024",
