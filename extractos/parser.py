@@ -1184,13 +1184,22 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
         # todas las letras es la diferencia entre "no pude" y "el extracto no lo trae".
         warnings.append("el extracto no imprime saldo por fila: no hay contra qué probar los importes")
     if not txns:
-        if head_mov:
-            # habia un encabezado de tabla de movimientos y no entro ninguna fila: el mes no tuvo movimientos
-            warnings.append("el extracto trae la tabla de movimientos vacía: no hubo movimientos en el período")
+        # Tres cosas distintas que no se pueden decir igual: un extracto que se leyó y no tenía movimientos, uno
+        # cuya tabla existe pero no se pudo leer, y un documento cuyo formato no se reconoce. Decir "no hubo
+        # movimientos" cuando la tabla no se pudo leer es una afirmación falsa sobre el archivo del usuario.
+        posibles = _renglones_de_datos(lines)   # filas de la tabla que no se pudieron convertir en movimientos
+        if posibles:
+            proof["estado"] = "tabla_no_leida"
+            warnings.append(f"no se pudo leer la tabla del extracto: hay {posibles} renglón(es) con fecha y ninguno "
+                            f"se pudo convertir en un movimiento")
+        elif head_mov:
+            proof["estado"] = "sin_movimientos"
             proof["sin_movimientos"] = True
+            warnings.append("el extracto trae la tabla de movimientos vacía: no hubo movimientos en el período")
         else:
-            warnings.append("no se encontró una lista de movimientos: el documento puede ser un resumen, una carátula o un extracto sin movimientos")
+            proof["estado"] = "formato_no_reconocido"
             proof["sin_tabla"] = True
+            warnings.append("no se reconoció el formato del extracto: no se encontró una lista de movimientos")
     if any(x.get("opening_derived") for x in summaries):
         proof["opening_derived"] = True      # el extracto no imprime el saldo inicial: se calcula del primer renglon
     # el periodo impreso solo se usa cuando no hay filas: con filas mandan las fechas leidas, y una linea
@@ -1271,6 +1280,28 @@ def _chain_sections(txns):
                         rotas.append((n, anterior, t, esperado))
                 anterior, acum, dudoso = t.balance, Decimal(0), False
     return rotas
+
+
+def _renglones_de_datos(lines):
+    """Renglones que parecen filas de una tabla de movimientos aunque no se hayan podido leer: empiezan con una
+    fecha (o con los dos numeros sueltos de la fecha) y traen un importe. No cuentan los rellenos ('Sin cargos |
+    No aplica | 0.00') ni los renglones de un resumen por meses, que no son movimientos."""
+    n = 0
+    for _, ws in lines:
+        if len(ws) < 3:
+            continue
+        texto = " ".join(w["text"] for w in ws)
+        # 'Sin cargos | No aplica | 0.00' puede venir con la fecha adelante: el relleno se busca en toda la linea
+        if re.search(r"sin\s+(?:cargos|movimientos|operaciones)|no\s+aplica", norm(texto)) \
+                or TOTAL_RE.match(norm(texto)):
+            continue
+        primero = ws[0]["text"].strip()
+        fecha = bool(re.match(r"^\d{1,2}[/\-.]\d{1,2}(?:[/\-.]\d{2,4})?$", primero))
+        if not fecha and re.fullmatch(r"\d{1,2}", primero) and re.fullmatch(r"\d{1,2}", ws[1]["text"].strip()):
+            fecha = True
+        if fecha:
+            n += 1
+    return n
 
 
 def _prove_by_blocks(txns, cierres_seq, opening, dec, warnings):

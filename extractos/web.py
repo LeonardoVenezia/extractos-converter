@@ -304,6 +304,11 @@ def _nombre_archivo(st, ext: str, extra: str = "") -> str:
         # el nombre tiene que decir con qué se probó: un extracto probado por bloque no puede llamarse igual que
         # uno verificado fila por fila
         partes.append("por-bloque" if st.proof_level == "por_bloque" else "revisar")
+    estado = st.proof.get("estado")
+    if estado == "tabla_no_leida":
+        partes.append("no-leido")
+    elif estado == "formato_no_reconocido":
+        partes.append("formato-desconocido")
     return "-".join(partes) + "." + ext
 
 
@@ -340,9 +345,15 @@ def _summary_page(st, token, filename, note):
     # Tres estados, no dos: el veredicto no puede decir menos de lo que la prueba dice (36 de 40 filas cerradas
     # contra su saldo no es "sin verificar") ni más (una sola fila sin probar no es "verificado").
     if not st.txns:
-        # un mes sin actividad no es un extracto que no se pudo probar: no hay nada que probar, y el veredicto
-        # no puede teñirlo de rojo como si algo hubiera fallado
-        verdict, clase = "Sin movimientos", "vacio"
+        # Tres estados distintos: leído sin movimientos, tabla que no se pudo leer, formato no reconocido. Solo el
+        # primero es un archivo vacío de verdad; los otros dos son un "no pude" y no pueden leerse como un dato.
+        estado = st.proof.get("estado")
+        if estado == "tabla_no_leida":
+            verdict, clase = "No se pudo leer la tabla", "bad"
+        elif estado == "formato_no_reconocido":
+            verdict, clase = "Formato no reconocido", "bad"
+        else:
+            verdict, clase = "Sin movimientos", "vacio"
     elif ok:
         verdict, clase = "Verificado fila por fila", "ok"
     elif nivel == "por_bloque":
@@ -353,9 +364,15 @@ def _summary_page(st, token, filename, note):
     else:
         verdict, clase = "Sin verificar", "bad"
     if not st.txns:
-        detalle = ("el extracto trae la tabla de movimientos vacía: no hubo movimientos en el período"
-                   if st.proof.get("sin_movimientos") else
-                   "el documento no trae una lista de movimientos: puede ser un resumen o una carátula")
+        estado = st.proof.get("estado")
+        if estado == "tabla_no_leida":
+            detalle = ("el archivo tiene renglones con fecha, pero no se pudo leer ninguno: el formato de la tabla "
+                       "no se reconoce. No es un extracto sin movimientos")
+        elif estado == "formato_no_reconocido":
+            detalle = ("no se reconoció el formato: el documento puede ser un resumen, una carátula o un extracto "
+                       "de un banco que el conversor todavía no conoce")
+        else:
+            detalle = "el extracto trae la tabla de movimientos vacía: no hubo movimientos en el período"
     elif ok:
         detalle = "todas las filas cerraron contra el saldo impreso"
     elif nivel == "signo_del_saldo":
@@ -435,7 +452,8 @@ def _summary_page(st, token, filename, note):
                   f"Descargar {_html.escape(filename)}</a>")
     # el pie dice qué hacer, no cuántas filas: el conteo ya está arriba, y repetirlo hace que no se lea ninguno
     if not st.txns:
-        pie = "No hay movimientos para convertir: el archivo sale vacío." if clase == "vacio" else ""
+        pie = ("No hay movimientos para convertir: el archivo sale vacío." if clase == "vacio" else
+               "No se pudo leer la tabla: no hay movimientos para convertir." if clase == "bad" else "")
     elif ok:
         pie = "El enlace se usa una sola vez y vence en 5 minutos."
     elif clase == "por_bloque":

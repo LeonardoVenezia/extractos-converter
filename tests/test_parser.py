@@ -1032,3 +1032,34 @@ class NotaDelBancoDetectado(unittest.TestCase):
         self.assertEqual(st.bank, "Itaú (BR)")
         self.assertIn("Banco detectado por el nombre impreso en el pie del documento, no en el encabezado.",
                       st.notes)
+
+
+class TresEstadosSinFilas(unittest.TestCase):
+    """Un extracto sin filas puede ser tres cosas distintas, y ninguna puede decirse con las palabras de otra."""
+
+    def _lineas(self, cabecera, filas):
+        from tests.test_realworld import _l
+        out = [(1, _l(*cabecera))] if cabecera else []
+        out += [(1, _l(*f)) for f in filas]
+        return out
+
+    def test_la_tabla_que_no_se_pudo_leer_no_es_un_extracto_sin_movimientos(self):
+        from extractos.parser import parse_lines
+        # las filas están y empiezan con algo que parece fecha, pero la fecha no existe (capa de texto rota):
+        # el conversor no puede armar ni un movimiento, y eso no es un extracto sin movimientos
+        lines = self._lineas((("Fecha", 40), ("Concepto", 120), ("Importe", 300)),
+                             [(("31/02/2025", 40), ("PAGO", 120), ("1.500,00", 300)),
+                              (("45/13/2025", 40), ("COBRO", 120), ("2.000,00", 300))])
+        st = parse_lines(lines, "")
+        self.assertEqual(len(st.txns), 0)
+        self.assertEqual(st.proof.get("estado"), "tabla_no_leida")
+        self.assertFalse(any("no hubo movimientos" in w for w in st.warnings), st.warnings)
+        self.assertTrue(any("no se pudo leer la tabla" in w for w in st.warnings), st.warnings)
+
+    def test_un_documento_sin_tabla_ni_filas_no_dice_sin_movimientos(self):
+        from extractos.parser import parse_lines
+        lines = self._lineas((("RESUMEN", 40), ("DE", 120), ("CUENTA", 160)),
+                             [(("Total", 40), ("1.500,00", 300))])
+        st = parse_lines(lines, "")
+        self.assertEqual(st.proof.get("estado"), "formato_no_reconocido")
+        self.assertFalse(any("no hubo movimientos" in w for w in st.warnings), st.warnings)

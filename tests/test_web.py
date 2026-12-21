@@ -168,11 +168,21 @@ class Web(unittest.TestCase):
         self.assertIn("verdict vacio", vacio)                    # gris: no hay nada que probar, no es un fallo
         self.assertNotIn("Sin verificar", vacio)
         self.assertIn("tabla de movimientos vacía", vacio)
-        resumen = web._summary_page(Statement("Banco X", ",", None, None, [],
-                                              warnings=["no se encontró una lista de movimientos"],
-                                              proof={"sin_tabla": True}), "t", "a.csv", {})
-        self.assertIn("Sin movimientos", resumen)
-        self.assertIn("puede ser un resumen o una carátula", resumen)
+        # un documento sin tabla no es un extracto vacío: es un formato que no se reconoció, y sale en rojo
+        raro = web._summary_page(Statement("Banco X", ",", None, None, [],
+                                           warnings=["no se reconoció el formato del extracto"],
+                                           proof={"estado": "formato_no_reconocido"}), "t", "a.csv", {})
+        self.assertIn("Formato no reconocido", raro)
+        self.assertIn("verdict bad", raro)
+        self.assertNotIn("Sin movimientos", raro)
+        # una tabla que existe y no se pudo leer tampoco es un extracto sin movimientos
+        ilegible = web._summary_page(Statement("Banco X", ",", None, None, [],
+                                               warnings=["no se pudo leer la tabla del extracto"],
+                                               proof={"estado": "tabla_no_leida"}), "t", "a.csv", {})
+        self.assertIn("No se pudo leer la tabla", ilegible)
+        self.assertIn("verdict bad", ilegible)
+        self.assertNotIn("Sin movimientos", ilegible)
+        self.assertIn("No es un extracto sin movimientos", ilegible)
 
     def test_filas_probadas_con_advertencia_no_dice_que_no_cerraron(self):
         """Si todas las filas cerraron y el extracto dejo una advertencia (por ejemplo, imprime un saldo final que
