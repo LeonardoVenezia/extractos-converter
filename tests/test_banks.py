@@ -65,3 +65,40 @@ class Deteccion(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BancoPorEncabezado(unittest.TestCase):
+    """El banco del documento se decide por el encabezado y el pie legal, no por un nombre dentro de un movimiento."""
+
+    def test_un_nombre_dentro_de_un_movimiento_no_decide(self):
+        from extractos.banks import detect_bank_detalle
+        lineas = ["ESTADO DE CUENTA AL 30 DE SEPTIEMBRE DE 2026",
+                  "CLIENTE: 144500635",
+                  "18 SEP PAGO RECIBIDO DE BANORTE POR",
+                  "ORDEN DE INSTITUTO MUNICIPAL DE LA MUJER",
+                  "Banamex Resuelve"]
+        # 'BANORTE' aparece antes, pero dentro de un movimiento: gana el pie legal
+        self.assertEqual(detect_bank_detalle(lineas), ("Banamex", None))
+
+    def test_si_el_unico_indicio_es_un_movimiento_no_se_decide(self):
+        from extractos.banks import detect_bank_detalle
+        lineas = ["ESTADO DE CUENTA AL 31 DE DICIEMBRE DE 2024",
+                  "30-12-2024 TRANSFERENCIA OTRA ENTIDAD DEVOLUCION RECARGO TGSS A IBERCAJA -13.130,56 961134,7"]
+        self.assertEqual(detect_bank_detalle(lineas), ("Desconocido", "solo_movimientos"))
+
+    def test_el_extracto_sin_banco_detectado_lo_dice(self):
+        from extractos.parser import parse_lines
+        from tests.test_realworld import _l
+        lines = [(1, _l(("FECHA", 40), ("CONCEPTO", 120), ("IMPORTE", 300), ("SALDO", 400))),
+                 (1, _l(("30-12-2024", 40), ("TRANSFERENCIA", 120), ("A", 240), ("IBERCAJA", 270),
+                        ("-13.130,56", 300), ("961.134,70", 400)))]
+        st = parse_lines(lines, "ESTADO DE CUENTA")
+        self.assertEqual(st.bank, "Desconocido")
+        self.assertTrue(any("aparece solo dentro de movimientos" in w for w in st.warnings), st.warnings)
+
+    def test_un_encabezado_sigue_ganando(self):
+        from extractos.banks import detect_bank_detalle
+        lineas = ["ESTADO DE CUENTA / ENLACE GLOBAL PM S/INTERESES",
+                  "18 SEP PAGO RECIBIDO DE SANTANDER POR ORDEN DE X",
+                  "Banorte, S.A."]
+        self.assertEqual(detect_bank_detalle(lineas), ("Banorte", None))

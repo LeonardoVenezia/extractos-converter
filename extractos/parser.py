@@ -12,7 +12,7 @@ from decimal import Decimal
 
 import pdfplumber
 
-from .banks import detect_bank, norm
+from .banks import detect_bank, detect_bank_detalle, norm
 from . import profiles as _profiles
 from .model import Statement, Txn, row_level
 from .numbers import (INT_AMOUNT_RE, MESES, as_decimal_amount, guess_decimal_sep, looks_like_amount,
@@ -477,19 +477,20 @@ def parse_pdf(path: str, password: str = None, ocr: bool = True, profile=None, o
             lines = _lines(pdf)
             # la primera pagina con texto, entera: el nombre del banco puede estar en el pie (BBVA Bancomer)
             # y las portadas sin texto (escaneadas) no dicen nada
-            first_text = ""
+            first_text, first_lineas = "", []
             for pno in sorted({p for p, _ in lines}):
                 # con los glifos sin mapear fuera y los duplicados colapsados: 'BancoSantanderMØxico' es el banco
-                t = " ".join(w["text"] for p, ws in lines if p == pno
-                             for w in _collapse_doubled(_strip_pua(ws)))
+                ls = [" ".join(w["text"] for w in _collapse_doubled(_strip_pua(ws)))
+                      for p, ws in lines if p == pno]
+                t = " ".join(ls)
                 if len(t.strip()) > 40:
-                    first_text = t
+                    first_text, first_lineas = t, ls
                     break
     finally:
         if tmp:
             import shutil
             shutil.rmtree(tmp, ignore_errors=True)
-    st = parse_lines(lines, first_text, profile=profile)
+    st = parse_lines(lines, first_text, profile=profile, first_lineas=first_lineas)
     if scanned == "texto_ilegible":
         st.warnings.append("la capa de texto del PDF está ilegible (codificación de fuente rota): leído por OCR")
     elif scanned:
@@ -541,12 +542,20 @@ def _repeated_non_txn_lines(lines, year, mdy) -> set:
     return out
 
 
-def parse_lines(lines, first_text="", profile=None) -> Statement:
+def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statement:
     all_text = " ".join(w["text"] for _, ws in lines for w in ws)
-    bank = detect_bank(first_text)
+    # El banco del documento se decide por el encabezado y el pie legal, nunca por un nombre que aparece dentro
+    # de un movimiento: la contraparte de una transferencia no dice quien emitio el extracto. Si el unico indicio
+    # es un movimiento, el banco queda sin detectar y el extracto lo dice, en vez de elegir el que salio primero.
+    lineas_todas = [" ".join(w["text"] for w in ws) for _, ws in lines]
+    fuente_encabezado = first_lineas if first_lineas else (first_text if first_text.strip() else lineas_todas)
+    bank, motivo_banco = detect_bank_detalle(fuente_encabezado)
     if bank == "Desconocido":
         # el nombre del banco puede estar solo en el pie legal de una pagina posterior (Scotiabank Mexico)
-        bank = detect_bank(all_text)
+        bank, motivo_paginas = detect_bank_detalle(lineas_todas)
+        motivo_banco = motivo_banco if bank == "Desconocido" else None
+        if motivo_banco is None and bank == "Desconocido":
+            motivo_banco = motivo_paginas
     prof = _profiles.get(profile) if isinstance(profile, str) else profile
     if prof is None:
         prof = _profiles.for_bank(bank)          # hipótesis de layout, nunca prueba de soporte
@@ -576,6 +585,9 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
     cols = {}                      # kind -> (x0, x1) of header word
     cols_kinds = 0                 # columnas que nombraba el encabezado aceptado: una linea con menos no lo pisa
     raw, warnings = [], []
+    if motivo_banco == "solo_movimientos":
+        warnings.append("el nombre del banco aparece solo dentro de movimientos: no se usa para decidir el banco, "
+                        "así que el extracto queda sin banco detectado")
     opening = closing = None
     sections, sec_start, ccy, sec_ccy = [], 0, None, None
     pares_impresos = []            # (saldo inicial, saldo de cierre) que imprime el resumen de arriba, por cuenta

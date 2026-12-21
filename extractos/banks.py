@@ -93,6 +93,69 @@ def _kw_pattern(kw: str) -> str:
     return "".join(out)
 
 
+# Un renglon de movimiento habla de la operacion, no del documento: nombra al banco de la contraparte
+# ('PAGO RECIBIDO DE BANORTE POR ORDEN DE...'). El nombre del banco que emite el extracto esta en el
+# encabezado o en el pie legal ('Banamex Resuelve'), nunca dentro de un movimiento.
+MOV_RE = re.compile(r"spei|clabe|rastreo|ordenante|beneficiari|cta\.?\s*orde|pago recibido|recibido de|"
+                    r"enviado a|traspaso|transferencia|dep[oó]sito|retiro|comisi[oó]n|\babono\b|\bcargo\b")
+FUERTE_RE = re.compile(r"spei|clabe|rastreo|ordenante|beneficiari")
+
+
+def _es_movimiento(linea: str) -> bool:
+    """True si el renglon parece un movimiento y no una linea del documento.
+
+    Se exige contexto de operacion, no solo una palabra suelta: 'TRANSFERENCIA' en el titulo de una seccion
+    no convierte al renglon en movimiento, pero '18 SEP PAGO RECIBIDO DE BANORTE' si."""
+    n = norm(linea)
+    if FUERTE_RE.search(n):
+        return True
+    if not MOV_RE.search(n):
+        return False
+    fecha = re.search(r"\d{1,2}[/\-.]\d{1,2}", n) or re.search(
+        r"\d{1,2}\s*(?:de\s+)?(?:ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic)", n)
+    return bool(fecha or re.search(r"\d[.,]\d{2}\b", n))
+
+
+def _hits(lineas, loose: bool):
+    """Todas las apariciones de un nombre de banco, con el renglon donde estan y si ese renglon es un movimiento."""
+    out = []
+    for i, linea in enumerate(lineas):
+        t = _loose(linea) if loose else norm(linea)
+        mov = _es_movimiento(linea)
+        for name, (_, kws) in BANKS.items():
+            for kw in kws:
+                pat = _kw_pattern(kw) if loose else r"\b" + re.escape(kw)
+                if loose and kw.isascii() and kw.isalnum():
+                    # una clave corta como 'bci' aparece dentro de una cadena base64 del QR y el banco entero
+                    # se detecta mal: en modo laxo se exige que sea una palabra
+                    pat = r"\b" + pat + r"\b"
+                for m in re.finditer(pat, t):
+                    out.append((i, m.start(), name, mov))
+    return out
+
+
+def detect_bank_detalle(lineas):
+    """(banco, motivo) mirando primero el encabezado y el pie legal, y nunca decidiendo por un movimiento.
+
+    motivo: None si se decidio, 'solo_movimientos' si el unico indicio es un nombre dentro de un movimiento.
+    En ese caso el banco queda sin detectar a proposito: elegir el que aparece primero es como se etiquetaba
+    un estado de cuenta de Banamex como Banorte, porque el PDF solo dice 'Banamex' en el pie legal y un
+    movimiento nombra a Banorte antes.
+    """
+    if isinstance(lineas, str):
+        lineas = lineas.splitlines() or [lineas]
+    for loose in (False, True):
+        hits = _hits(lineas, loose)
+        afuera = [h for h in hits if not h[3]]
+        if afuera:
+            return min(afuera)[2], None
+        if hits:
+            # solo aparece dentro de movimientos: no alcanza para decidir el banco
+            return "Desconocido", "solo_movimientos"
+    iban = detect_iban("\n".join(lineas))
+    return (iban, None) if iban else ("Desconocido", None)
+
+
 def _earliest(text: str, loose: bool):
     t = _loose(text) if loose else norm(text)
     best, best_pos = "Desconocido", None
@@ -109,10 +172,15 @@ def _earliest(text: str, loose: bool):
     return best
 
 
-def detect_bank(text: str) -> str:
-    """Earliest keyword in the text wins: the bank name sits in the header, merchants come later.
+def detect_bank(text: str, lineas=None) -> str:
+    """El banco del documento. Con `lineas` (los renglones del documento) mira encabezado y pie legal primero y
+    descarta los nombres que estan dentro de un movimiento; sin `lineas` se queda con la primera aparicion, que
+    es lo unico que se puede hacer con un texto plano.
+
     Primero estricto (palabra completa); si no da nada, laxo (sin espacios y con glifos rotos como comodin).
     Si el PDF no imprime el nombre del banco, el IBAN espanol lo dice."""
+    if lineas is not None:
+        return detect_bank_detalle(lineas)[0]
     best = _earliest(text, loose=False)
     if best == "Desconocido":
         best = _earliest(text, loose=True)
