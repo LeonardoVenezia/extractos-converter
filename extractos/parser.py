@@ -1719,7 +1719,10 @@ def _reconcile_dir(raw, opening, dec):
         # decir cual es la fila y que monto implica el saldo: con eso el usuario la encuentra y decide
         det = "; ".join(f"{t.date:%d/%m/%Y} {t.description[:40]}: leido {t.amount}, el saldo implica {d}"
                         for t, d in bad[:5])
-        warnings.append(f"{len(bad)} movimientos no cuadran con el saldo impreso: {det}"
+        # cuantas filas cierran y cuantas no: con 781 filas, "algo no cierra" no le sirve a nadie; con la fila
+        # señalada y el resto contado, el usuario va y la mira
+        warnings.append(f"{len(bad)} de {len(txns)} movimientos no cuadran con el saldo impreso "
+                        f"({len(txns) - len(bad)} sí cierran contra su saldo): {det}"
                         + ("" if len(bad) <= 5 else f" (y {len(bad) - 5} mas)"))
     rebuilt = sum(1 for t in txns if "amount_from_balance" in t.flags)
     if rebuilt:
