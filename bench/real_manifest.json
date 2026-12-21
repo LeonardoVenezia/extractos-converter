@@ -1233,6 +1233,48 @@
    "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2026/V-X-BANAMEX-Octubre2026.pdf",
    "movimientos": 4,
    "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "Banamex cuenta de cheques del instituto municipal de la mujer de Tlajomulco, 01/2025",
+   "path": "/tmp/real/Banamex_IMM_2025-01.pdf",
+   "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2025/V-X-BANAMEX-ENERO2025.pdf",
+   "movimientos": 2,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "misma cuenta del instituto municipal de la mujer, 03/2025",
+   "path": "/tmp/real/Banamex_IMM_2025-03.pdf",
+   "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2025/V-X-BANAMEX-MARZO2025.pdf",
+   "movimientos": 4,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "misma cuenta del instituto municipal de la mujer, 06/2025",
+   "path": "/tmp/real/Banamex_IMM_2025-06.pdf",
+   "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2025/V-X-BANAMEX-JUNIO2025.pdf",
+   "movimientos": 6,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "misma cuenta del instituto municipal de la mujer, 09/2025",
+   "path": "/tmp/real/Banamex_IMM_2025-09.pdf",
+   "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2025/V-X-BANAMEX-SEPTIEMBRE2025.pdf",
+   "movimientos": 4,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "misma cuenta del instituto municipal de la mujer, 12/2025",
+   "path": "/tmp/real/Banamex_IMM_2025-12.pdf",
+   "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2025/V-X-BANAMEX-DICIEMBRE2025.pdf",
+   "movimientos": 5,
+   "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "misma cuenta del instituto municipal de la mujer, 03/2026",
+   "path": "/tmp/real/Banamex_IMM_2026-03.pdf",
+   "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2026/V-X-BANAMEX-Marzo2026.pdf",
+   "movimientos": 3,
+   "prueba": "fila_por_fila"
   }
  ]
 }
