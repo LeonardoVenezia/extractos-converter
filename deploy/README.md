@@ -71,6 +71,22 @@ Fly da el TLS y el dominio `*.fly.dev`; un dominio propio se agrega con `fly cer
 | `REQUEST_TIMEOUT` | `90` | tope de reloj por pedido |
 | `TRUST_PROXY` | vacío | `1` detrás de un proxy: el límite diario usa `X-Forwarded-For` |
 
+## Límites medidos en el plan gratis de Render (21/12/2026)
+
+Instancia Free (0,1 CPU, 512 MB), servicio `extractos-converter`, con `MAX_PAGES=40` y `DAILY_PAGES=120`.
+Tiempos de un pedido completo (subida, lectura, resumen), medidos contra la URL pública:
+
+| Archivo | Páginas | Tamaño | Filas leídas | Tiempo |
+| --- | --- | --- | --- | --- |
+| Resumen real de tarjeta (Santander AR) | 11 | 105 KB | 13 | 14 s |
+| Extracto repetido para medir (Banco Popular CO) | 20 | 148 KB | 660 | 29 s |
+| El mismo, 40 páginas | 40 | 157 KB | 1320 | 52 s |
+
+El costo va con las páginas leídas, no con el peso: ~1,3 s por página. Con 40 páginas se llega a 52 s, que
+es el techo razonable de un pedido (Render corta a los 100 s y el proceso tiene `REQUEST_TIMEOUT=90`). Por
+eso el tope por archivo queda en 40: un PDF más grande se parte por meses. El tope diario de 120 páginas
+alcanza para dos o tres resúmenes por persona por día; al llegar, la pantalla dice qué hacer.
+
 `GET /healthz` contesta `ok`: es lo que usan el proxy y la plataforma para saber si el proceso vive.
 
 ## Lo que este paquete NO incluye, y hay que saberlo
