@@ -33,9 +33,12 @@ class Deteccion(unittest.TestCase):
         self.assertEqual(detect_bank("UNICAJA BANCO n.º cuenta IBAN: ES** 2103 ******** **** 5967"), "Unicaja")
         self.assertEqual(detect_bank("CAJAMAR Número de cuenta: ES******3900*******0013"), "Cajamar")
 
-    def test_un_iban_enmascarado_no_inventa_el_banco(self):
-        # Ibercaja 2/2025 no imprime el nombre en ninguna pagina: el banco es Desconocido, no se adivina
-        self.assertEqual(detect_bank("Ayuntamiento de Teruel Número de cuenta: 20853852 **8879"), "Desconocido")
+    def test_la_cuenta_impresa_sin_iban_tambien_dice_la_entidad(self):
+        # Ibercaja 2/2024 y 2/2025 no imprimen el nombre del banco en ninguna pagina. Antes quedaban como
+        # Desconocido ('no se adivina'), pero la cuenta impresa es un numero espanol y sus cuatro primeros digitos
+        # son la entidad (2085 Ibercaja), igual que en el IBAN: es un dato del documento, no una adivinanza.
+        # Lo que no se toma es una cuenta corrida de once digitos que empieza igual por casualidad.
+        self.assertEqual(detect_bank("Ayuntamiento de Teruel Número de cuenta: 20853852 **8879"), "Ibercaja")
 
     def test_banco_monex(self):
         self.assertEqual(detect_bank("FIDEICOMISO F/3087 BANCO MONEX, S.A INSTITUCION DE BANCA MULTIPLE"), "Banco Monex")
@@ -102,3 +105,20 @@ class BancoPorEncabezado(unittest.TestCase):
                   "18 SEP PAGO RECIBIDO DE SANTANDER POR ORDEN DE X",
                   "Banorte, S.A."]
         self.assertEqual(detect_bank_detalle(lineas), ("Banorte", None))
+
+
+class BancoPorNumeroDeCuenta(unittest.TestCase):
+    """Cuando el PDF no imprime el nombre del banco, el numero de cuenta dice la entidad (2085 Ibercaja)."""
+
+    def test_cuenta_espanola_agrupada_dice_la_entidad(self):
+        from extractos.banks import detect_bank_detalle
+        lineas = ["Ayuntamiento de Teruel", "Número de cuenta: 20853852 **8879",
+                  "30-12-2024 TRANSFERENCIA OTRA ENTIDAD DEVOLUCION RECARGO TGSS A IBERCAJA -13.130,56 961134,7"]
+        # 'IBERCAJA' aparece solo en un movimiento, pero la cuenta es de Ibercaja
+        self.assertEqual(detect_bank_detalle(lineas), ("Ibercaja", None))
+
+    def test_una_cuenta_corrida_no_se_toma_por_iban_espanol(self):
+        from extractos.banks import detect_iban
+        # 0049 es Santander en el IBAN espanol: una cuenta mexicana de once digitos que empieza igual no lo es
+        self.assertIsNone(detect_iban("Número de cuenta: 0049123456"))
+        self.assertIsNone(detect_iban("Número de cuenta: 01234567890"))

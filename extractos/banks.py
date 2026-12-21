@@ -60,12 +60,27 @@ IBAN_ES = {
 IBAN_ES_RES = (re.compile(r"\bES\*{0,2}\s*(\d{4})\b", re.I), re.compile(r"\bES\d{2}\s*(\d{4})", re.I))
 
 
+# Numero de cuenta espanol impreso sin IBAN ('Número de cuenta: 20853852 **8879'): los cuatro primeros digitos
+# son la entidad, igual que en el IBAN. Se exige que la cuenta venga agrupada o tapada con asteriscos, que es como
+# la imprimen los ayuntamientos: una cuenta mexicana de once digitos corridos no tiene esa forma.
+CCC_ES_RE = re.compile(r"(?i)n[uú]mero\s+de\s+cuenta\s*:?\s*(\d{4})(?=\s*[\d*])")
+
+
 def detect_iban(text: str):
-    """'ES**2100***********1280' -> 'CaixaBank'. None si no hay IBAN espanol reconocible."""
+    """'ES**2100***********1280' -> 'CaixaBank'. None si no hay IBAN ni numero de cuenta espanol reconocible."""
     for rx in IBAN_ES_RES:
         for m in rx.finditer(text):
             if m.group(1) in IBAN_ES:
                 return IBAN_ES[m.group(1)]
+    for linea in text.splitlines():
+        if "cuenta" not in norm(linea):
+            continue
+        m = CCC_ES_RE.search(linea)
+        if not m or m.group(1) not in IBAN_ES:
+            continue
+        resto = linea[m.end(1):]
+        if "*" in linea or re.match(r"\s*\d{4}\b", resto):
+            return IBAN_ES[m.group(1)]
     return None
 
 
@@ -150,7 +165,11 @@ def detect_bank_detalle(lineas):
         if afuera:
             return min(afuera)[2], None
         if hits:
-            # solo aparece dentro de movimientos: no alcanza para decidir el banco
+            # solo aparece dentro de movimientos: no alcanza para decidir el banco. Antes de darlo por perdido,
+            # el numero de cuenta del documento dice la entidad (IBAN o cuenta espanola)
+            iban = detect_iban("\n".join(lineas))
+            if iban:
+                return iban, None
             return "Desconocido", "solo_movimientos"
     iban = detect_iban("\n".join(lineas))
     return (iban, None) if iban else ("Desconocido", None)
