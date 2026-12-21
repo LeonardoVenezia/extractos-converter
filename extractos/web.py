@@ -219,12 +219,13 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             return self._err(400, "No pude abrir el PDF (¿está protegido con clave?).")
         if pages > MAX_PAGES:
-            return self._err(413, f"Máximo {MAX_PAGES} páginas por archivo (este tiene {pages}).")
+            return self._err(413, f"El archivo tiene {pages} páginas y el máximo por archivo es {MAX_PAGES}: "
+                                  f"partilo por meses (un PDF por mes) y convertí cada uno.")
         if not _slots.acquire(blocking=False):
             return self._err(503, "Hay muchas conversiones en curso. Probá de nuevo en un minuto.")
         try:
             if not allowed(_cliente(self), pages):
-                return self._err(429, "Llegaste al límite diario de páginas.")
+                return self._err(429, "Llegaste al límite de páginas por hoy: partí el PDF por meses o volvé mañana.")
             return self._convert(pdf, fmt, ver)
         finally:
             _slots.release()

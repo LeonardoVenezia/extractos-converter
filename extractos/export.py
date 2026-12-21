@@ -3,12 +3,38 @@ import io
 
 from openpyxl import Workbook
 
-HEAD = ["fecha", "descripcion", "monto", "saldo", "verificacion", "moneda", "seccion"]
+HEAD = ["fecha", "descripcion", "monto", "saldo", "verificacion", "nota", "moneda", "seccion"]
+
+# Lo que el usuario tiene que ver al abrir el archivo, en castellano y en la fila: una marca técnica como
+# 'amount_from_balance' no dice nada a quien abre el CSV en Excel.
+NOTAS = (
+    ("amount_from_balance", "importe deducido del saldo, no leído del renglón"),
+    ("repaired_by_model", "importe propuesto por el modelo de reparación"),
+    ("sin_prueba_monto_ilegible", "monto ilegible en el renglón"),
+    ("importe_ilegible", "monto ilegible en el renglón"),
+    ("balance_mismatch", "no cuadra con el saldo impreso"),
+    ("dia_no_cuadra", "el bloque del día no cuadra con su saldo impreso"),
+    ("dia_con_importe_ilegible", "el bloque del día tiene un movimiento sin importe legible"),
+    ("sin_cierre_posterior", "quedó después del último saldo impreso: no hay contra qué probarlo"),
+    ("movimiento_repetido", "aparece dos veces igual: puede ser una página repetida"),
+    ("signo_del_saldo", "signo tomado del saldo (el banco no lo imprime)"),
+)
+
+
+def nota(t) -> str:
+    """Qué le pasó a esta fila, en castellano, para la columna 'nota' del archivo."""
+    marcas = list(t.flags)
+    dichos = []
+    for clave, texto in NOTAS:
+        if any(f == clave or f.startswith(clave + ":") or f.startswith(clave) and clave.endswith("ilegible")
+               for f in marcas):
+            dichos.append(texto)
+    return "; ".join(dict.fromkeys(dichos))
 
 
 def _row(t):
     return [t.date.isoformat(), t.description, str(t.amount), "" if t.balance is None else str(t.balance),
-            ";".join(t.flags) or "ok", t.currency or "", t.section + 1]
+            ";".join(t.flags) or "ok", nota(t), t.currency or "", t.section + 1]
 
 
 def to_csv(st) -> str:
@@ -27,7 +53,7 @@ def to_xlsx(st, path):
     ws.append(HEAD)
     for t in st.txns:
         ws.append([t.date, t.description, float(t.amount), None if t.balance is None else float(t.balance),
-                   ";".join(t.flags) or "ok", t.currency or "", t.section + 1])
+                   ";".join(t.flags) or "ok", nota(t), t.currency or "", t.section + 1])
     for r in ws.iter_rows(min_row=2, min_col=1, max_col=1):
         r[0].number_format = "yyyy-mm-dd"
     ws2 = wb.create_sheet("Resumen")
@@ -45,11 +71,11 @@ def to_csv_split(st) -> str:
     """CSV con debito y credito en columnas separadas (valores positivos)."""
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(["fecha", "descripcion", "debito", "credito", "saldo", "verificacion", "moneda", "seccion"])
+    w.writerow(["fecha", "descripcion", "debito", "credito", "saldo", "verificacion", "nota", "moneda", "seccion"])
     for t in st.txns:
         w.writerow([t.date.isoformat(), t.description, str(-t.amount) if t.amount < 0 else "",
                     str(t.amount) if t.amount > 0 else "", "" if t.balance is None else str(t.balance),
-                    ";".join(t.flags) or "ok", t.currency or "", t.section + 1])
+                    ";".join(t.flags) or "ok", nota(t), t.currency or "", t.section + 1])
     return buf.getvalue()
 
 

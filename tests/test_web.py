@@ -284,3 +284,32 @@ class NombrePorBloque(unittest.TestCase):
         t = Txn(date(2024, 8, 1), "SISPAG", Decimal("-10.00"), None, flags=["probado_por_bloque"])
         st = Statement("Itaú", ",", Decimal(0), Decimal(0), [t], [], proof={"level": "por_bloque"})
         self.assertEqual(_nombre_archivo(st, "csv"), "extracto-itau-2024-08-por-bloque.csv")
+
+
+class NotaEnLaDescarga(unittest.TestCase):
+    """Lo que se dedujo del saldo tiene que verse en el archivo, no solo en el conteo de la pantalla."""
+
+    def test_la_fila_dice_que_el_importe_se_dedujo_del_saldo(self):
+        import csv as _csv
+        import io
+        from decimal import Decimal
+        from datetime import date
+        from extractos.model import Statement, Txn
+        from extractos.export import to_csv, to_csv_split, HEAD
+        t = Txn(date(2026, 7, 7), "Tu pago en pesos", Decimal("-1000.00"), Decimal("5000.00"),
+                flags=["amount_from_balance"])
+        st = Statement("Santander (AR)", ",", Decimal(0), Decimal(0), [t])
+        rows = list(_csv.DictReader(io.StringIO(to_csv(st))))
+        self.assertIn("nota", HEAD)
+        self.assertEqual(rows[0]["nota"], "importe deducido del saldo, no leído del renglón")
+        split = list(_csv.DictReader(io.StringIO(to_csv_split(st))))
+        self.assertEqual(split[0]["nota"], "importe deducido del saldo, no leído del renglón")
+
+    def test_una_fila_limpia_no_lleva_nota(self):
+        from decimal import Decimal
+        from datetime import date
+        from extractos.model import Statement, Txn
+        from extractos.export import to_csv
+        t = Txn(date(2026, 7, 7), "Consumo", Decimal("-1000.00"), Decimal("5000.00"), flags=[])
+        st = Statement("Santander (AR)", ",", Decimal(0), Decimal(0), [t])
+        self.assertTrue(to_csv(st).strip().endswith(",ok,,,1"))
