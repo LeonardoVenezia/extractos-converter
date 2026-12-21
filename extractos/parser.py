@@ -34,6 +34,7 @@ KIND_WORDS["date"] |= {"date", "datum", "日付", "取引日"}              # En
 KIND_WORDS["desc"] |= {"description", "details", "particulars", "narrative", "libelle", "libellé", "摘要", "内容", "詳細",
                        "omschrijving", "verwendungszweck", "descrizione", "historico", "histórico"}
 KIND_WORDS["amount"] |= {"bedrag", "montant", "betrag", "金額", "取引金額", "valor"}
+
 VALUE_DATE_RE = re.compile(r"^(?:f\.?|fecha|date|data)$", re.I)     # 'fecha valor' is a date column, not an amount
 HORA_RE = re.compile(r"\d{1,2}:\d{2}(?::\d{2})?")
 KIND_WORDS["balance"] |= {"差引残高", "残高"}
@@ -757,6 +758,7 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
     # la SECCION: los totales y las cuotas no son movimientos dentro de la seccion de tarjeta, y si lo son en
     # una cuenta (un movimiento que dice 'cuotas' es un movimiento).
     en_tarjeta = False
+    sec_titulo = ""                # el titulo que imprime la seccion ('Movimientos en pesos', 'Tarjetas')
     resumen_tarjeta = 0
     # Un extracto que imprime el saldo de cierre una vez por dia (y no por fila) repite esa linea: si aparece mas
     # de una vez con su fecha y su importe, no es el cierre del documento sino el de cada jornada.
@@ -802,8 +804,10 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
         m_sec = SECCION_RE.match(norm(text).strip())
         if m_sec and d is None and not amounts:
             if len(raw) > sec_start:
-                sections.append({"opening": opening, "closing": closing, "raw": raw[sec_start:], "ccy": sec_ccy})
+                sections.append({"opening": opening, "closing": closing, "raw": raw[sec_start:], "ccy": sec_ccy,
+                                 "title": sec_titulo})
                 sec_start, opening, closing = len(raw), None, None
+            sec_titulo = text.strip()
             en_tarjeta = "tarjeta" in norm(text)
             cur = None
             continue
@@ -926,7 +930,8 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
                 # poder controlar el detalle contra el suyo y no contra el de la cuenta de al lado
                 pares_impresos.append((opening, closing))
             if len(raw) > sec_start:                     # a new account/currency block starts: close the previous one
-                sections.append({"opening": opening, "closing": closing, "raw": raw[sec_start:], "ccy": sec_ccy})
+                sections.append({"opening": opening, "closing": closing, "raw": raw[sec_start:], "ccy": sec_ccy,
+                     "title": sec_titulo})
                 sec_start, closing = len(raw), None
             opening = _amt_or_none([_amount_after_label(ws, amounts, open_re)], dec)
             if opening is not None:
@@ -1058,7 +1063,8 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
     for r in raw:
         if not r["cells"]:
             r["cells"] = {"unreadable": ""}          # dated row with no readable amount: keep it visible
-    sections.append({"opening": opening, "closing": closing, "raw": raw[sec_start:], "ccy": sec_ccy})
+    sections.append({"opening": opening, "closing": closing, "raw": raw[sec_start:], "ccy": sec_ccy,
+                     "title": sec_titulo})
     # un extracto impreso al reves termina con el 'saldo anterior': esa linea abre una seccion vacia cuyo saldo
     # es el inicial del bloque de arriba, no una cuenta nueva
     if len(sections) > 1 and not sections[-1]["raw"] and sections[-1]["opening"] is not None:
@@ -1073,6 +1079,7 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
         warnings += [pre + w for w in warns]
         for t in part:
             t.section, t.currency = n, sec["ccy"]
+            t.section_name = sec.get("title") or f"seccion {n + 1}"
         # en un extracto descendente la primera fila impresa es la mas nueva: el saldo inicial esta al final
         first = part[-1] if (desc and part) else (part[0] if part else None)
         last = part[0] if (desc and part) else (part[-1] if part else None)
@@ -1092,6 +1099,7 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
                     part, desc = part2, desc2
                     for t in part:
                         t.section, t.currency = n, sec["ccy"]
+                        t.section_name = sec.get("title") or f"seccion {n + 1}"
                     first = part[-1] if desc else part[0]
                     last = part[0] if desc else part[-1]
                     nota_apertura = (f"el extracto imprime más de un saldo inicial: se usa "

@@ -4,6 +4,8 @@ import io
 from openpyxl import Workbook
 
 HEAD = ["fecha", "descripcion", "monto", "saldo", "verificacion", "nota", "moneda", "seccion"]
+# la seccion va con su nombre, no con un numero: un archivo con cuenta en pesos, dolares y tarjeta mezclados no se
+# puede auditar si el usuario tiene que adivinar que 'seccion 2' es la de dolares.
 
 # Lo que el usuario tiene que ver al abrir el archivo, en castellano y en la fila: una marca técnica como
 # 'amount_from_balance' no dice nada a quien abre el CSV en Excel.
@@ -34,6 +36,10 @@ def nota(t) -> str:
     return "; ".join(dict.fromkeys(dichos))
 
 
+def _seccion(t):
+    return getattr(t, "section_name", "") or f"seccion {t.section + 1}"
+
+
 def _monto(t):
     """Cero es un dato ('no hubo movimiento'); una celda vacía es 'no lo sé'. Un renglón cuyo importe no se pudo
     leer ni deducir del saldo no sale con 0,00, porque alguien lo va a sumar: sale vacío y la nota dice por qué."""
@@ -42,7 +48,7 @@ def _monto(t):
 
 def _row(t):
     return [t.date.isoformat(), t.description, _monto(t), "" if t.balance is None else str(t.balance),
-            ";".join(t.flags) or "ok", nota(t), t.currency or "", t.section + 1]
+            ";".join(t.flags) or "ok", nota(t), t.currency or "", _seccion(t)]
 
 
 def to_csv(st) -> str:
@@ -61,7 +67,7 @@ def to_xlsx(st, path):
     ws.append(HEAD)
     for t in st.txns:
         ws.append([t.date, t.description, _monto(t), None if t.balance is None else float(t.balance),
-                   ";".join(t.flags) or "ok", nota(t), t.currency or "", t.section + 1])
+                   ";".join(t.flags) or "ok", nota(t), t.currency or "", _seccion(t)])
     for r in ws.iter_rows(min_row=2, min_col=1, max_col=1):
         r[0].number_format = "yyyy-mm-dd"
     ws2 = wb.create_sheet("Resumen")
@@ -83,7 +89,7 @@ def to_csv_split(st) -> str:
     for t in st.txns:
         w.writerow([t.date.isoformat(), t.description, str(-t.amount) if t.amount < 0 else "",
                     str(t.amount) if t.amount > 0 else "", "" if t.balance is None else str(t.balance),
-                    ";".join(t.flags) or "ok", nota(t), t.currency or "", t.section + 1])
+                    ";".join(t.flags) or "ok", nota(t), t.currency or "", _seccion(t)])
     return buf.getvalue()
 
 

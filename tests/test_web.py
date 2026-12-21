@@ -312,4 +312,4 @@ class NotaEnLaDescarga(unittest.TestCase):
         from extractos.export import to_csv
         t = Txn(date(2026, 7, 7), "Consumo", Decimal("-1000.00"), Decimal("5000.00"), flags=[])
         st = Statement("Santander (AR)", ",", Decimal(0), Decimal(0), [t])
-        self.assertTrue(to_csv(st).strip().endswith(",ok,,,1"))
+        self.assertTrue(to_csv(st).strip().endswith(",ok,,,seccion 1"))

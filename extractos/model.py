@@ -54,6 +54,7 @@ class Txn:
     group: int = 0                  # heading group (deposits / withdrawals) for sign-by-section statements
     tgroup: int = 0                 # tabla (encabezado aceptado) a la que pertenece la fila, para probar por total
     raw: str = ""                   # visible text of the source line(s), for repair/audit
+    section_name: str = ""          # de que seccion del documento viene ('Movimientos en pesos', 'Tarjetas')
 
 
 @dataclass
