@@ -123,6 +123,32 @@ class Web(unittest.TestCase):
         self.assertEqual(cruza.periodo, "diciembre 2024 - enero 2025")
         self.assertEqual(Statement("X", ",", None, None, []).periodo, "")
 
+    def test_un_mes_sin_movimientos_lleva_el_periodo_en_el_nombre(self):
+        from datetime import date
+        from decimal import Decimal as D
+        from extractos.model import Statement
+        mifel = Statement("Banca Mifel", ",", D("0.00"), D("0.00"), [],
+                          periodo_impreso=(date(2024, 11, 1), date(2024, 11, 30)))
+        self.assertEqual(mifel.periodo, "noviembre 2024")
+        self.assertEqual(web._nombre_archivo(mifel, "csv"), "extracto-banca-mifel-2024-11.csv")
+        # si el documento no imprime periodo, el nombre no inventa uno
+        self.assertEqual(web._nombre_archivo(Statement("Banca Mifel", ",", None, None, []), "csv"),
+                         "extracto-banca-mifel.csv")
+
+    def test_sin_movimientos_no_se_inventa_la_fila_de_saldo(self):
+        from decimal import Decimal as D
+        from extractos.model import Statement
+        # el extracto imprime 0.00: se muestra el saldo impreso, una vez, sin flecha de recorrido
+        imprime = web._summary_page(Statement("Banca Mifel", ".", D("0.00"), D("0.00"), [],
+                                             proof={"sin_movimientos": True}), "t", "a.csv", {})
+        self.assertIn("<dt>Saldo</dt><dd>0.00</dd>", imprime)
+        self.assertNotIn("0.00 → 0.00", imprime)
+        # el extracto no imprime saldo: no hay fila Saldo, y sobre todo no un '— → —' que parezca un dato
+        nada = web._summary_page(Statement("Banco Monex", ",", None, None, [],
+                                           proof={"sin_movimientos": True}), "t", "a.csv", {})
+        self.assertNotIn("<dt>Saldo</dt>", nada)
+        self.assertNotIn("→", nada)
+
     def test_el_periodo_aparece_en_la_tarjeta(self):
         from datetime import date
         from decimal import Decimal as D

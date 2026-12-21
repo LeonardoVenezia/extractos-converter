@@ -264,9 +264,14 @@ def _nombre_archivo(st, ext: str, extra: str = "") -> str:
     banco = _slug(st.bank)
     if banco and banco != "desconocido":
         partes.append(banco)
+    rango = None
     if st.txns:
         ds = sorted(t.date for t in st.txns)
-        a, b = ds[0], ds[-1]
+        rango = (ds[0], ds[-1])
+    elif st.periodo_impreso:
+        rango = st.periodo_impreso      # sin filas, el periodo que imprime la cabecera
+    if rango:
+        a, b = rango
         partes.append(f"{a:%Y-%m}" if (a.year, a.month) == (b.year, b.month)
                       else f"{a:%Y-%m}_a_{b:%Y-%m}")
     if extra:
@@ -347,7 +352,13 @@ def _summary_page(st, token, filename, note):
                       + (f" · {c['signo_del_saldo']} con el signo del saldo" if c["signo_del_saldo"] else "")
                       + (f" · {c['sin_prueba']} sin prueba" if c["sin_prueba"] else "")
                       + (f" · {c['otras']} con problemas" if c["otras"] else "") + "</dd>")
-    if st.opening is not None or st.closing is not None:
+    if not st.txns:
+        # sin movimientos no hay recorrido de saldo: se muestra el saldo impreso, y si el documento no imprime
+        # ninguno, no se muestra nada (un '0.00' seria un numero que el extracto no dijo)
+        saldo = st.closing if st.closing is not None else st.opening
+        if saldo is not None:
+            partes.append(f"<dt>Saldo</dt><dd>{_importe(saldo, st.decimal_sep)}</dd>")
+    elif st.opening is not None or st.closing is not None:
         marca = "*" if st.proof.get("opening_derived") else ""
         partes.append(f"<dt>Saldo</dt><dd>{_importe(st.opening, st.decimal_sep)}{marca}"
                       f" → {_importe(st.closing, st.decimal_sep)}</dd>")

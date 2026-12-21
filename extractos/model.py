@@ -65,6 +65,7 @@ class Statement:
     profile: Optional[str] = None           # slug del perfil de layout usado, si hubo
     profile_validated: Optional[bool] = None   # False = hipótesis, el banco no está probado con un PDF real
     proof: dict = field(default_factory=dict)  # nivel de prueba del extracto (ver proof_level)
+    periodo_impreso: Optional[tuple] = None    # (desde, hasta) que imprime la cabecera, para el extracto sin filas
 
     @property
     def proof_level(self) -> str:
@@ -86,9 +87,13 @@ class Statement:
         2024' si cae en un mes, 'septiembre - octubre 2024' si cruza meses del mismo año, con los años si cruza
         años. Sale de las fechas leídas de las filas; un extracto sin movimientos no tiene período."""
         if not self.txns:
-            return ""
-        ds = sorted(t.date for t in self.txns)
-        a, b = ds[0], ds[-1]
+            # un mes sin movimientos no tiene fechas en las filas: el período esta impreso en la cabecera
+            if not self.periodo_impreso:
+                return ""
+            a, b = self.periodo_impreso
+        else:
+            ds = sorted(t.date for t in self.txns)
+            a, b = ds[0], ds[-1]
         if (a.year, a.month) == (b.year, b.month):
             return f"{MESES[a.month - 1]} {a.year}"
         if a.year == b.year:

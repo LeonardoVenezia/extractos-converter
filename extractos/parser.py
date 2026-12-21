@@ -401,6 +401,26 @@ def _amount_after_label(ws, amounts, rx):
     return amounts[-1]
 
 
+PERIODO_LINEA_RE = re.compile(r"(?i)per[ií]odo|rango de fechas|vigencia")
+FECHA_CORTA_RE = re.compile(r"\d{1,2}[/\-.]\d{1,2}[/\-.]\d{2,4}")
+FECHA_LARGA_RE = re.compile(r"\d{1,2}\s*(?:de\s+)?[A-Za-z\u00c0-\u00ff]{3,10}\s*(?:de\s+|del\s+)?\d{4}")
+
+
+def _periodo_impreso(lines, year):
+    """(desde, hasta) que imprime la cabecera ('Periodo DEL 01/11/2024 AL 30/11/2024', 'PERIODO Del 1 Junio 2025
+    al 30 junio 2025'). Es lo unico que puede decir el periodo de un extracto sin movimientos."""
+    for _, ws in lines:
+        texto = " ".join(w["text"] for w in ws)
+        if not PERIODO_LINEA_RE.search(texto):
+            continue
+        trozos = [m.group(0) for m in FECHA_LARGA_RE.finditer(texto)] + \
+                 [m.group(0) for m in FECHA_CORTA_RE.finditer(texto)]
+        fechas = [d for d in (parse_date(t, year) for t in trozos) if d]
+        if len(fechas) >= 2 and fechas[0] <= fechas[1]:
+            return fechas[0], fechas[1]
+    return None
+
+
 def _first_date(words, year, mdy=False):
     """Returns (date, n_words_consumed) if the line starts with a date ('31/10/26' or '31 oct')."""
     if not words:
@@ -844,7 +864,10 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
             proof["sin_tabla"] = True
     if any(x.get("opening_derived") for x in summaries):
         proof["opening_derived"] = True      # el extracto no imprime el saldo inicial: se calcula del primer renglon
-    st = Statement(bank, dec, opening, closing, txns, warnings, proof=proof)
+    # el periodo impreso solo se usa cuando no hay filas: con filas mandan las fechas leidas, y una linea
+    # 'PERIODO ...' suelta puede referirse a otra cosa (Credicoop imprime un sub-periodo que no es el del extracto)
+    st = Statement(bank, dec, opening, closing, txns, warnings, proof=proof,
+                   periodo_impreso=None if txns else _periodo_impreso(lines, year))
     st.sections = summaries
     if prof:
         st.profile, st.profile_validated = prof["slug"], bool(prof.get("validated"))

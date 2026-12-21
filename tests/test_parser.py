@@ -818,3 +818,39 @@ class EncabezadoCorrido(unittest.TestCase):
         fila = [t for t in st.txns if "SOSTEN" in (t.description or "")]
         self.assertEqual(len(fila), 1, [(t.description, t.amount) for t in st.txns])
         self.assertEqual(fila[0].amount, D("80000.00"))
+
+
+class PeriodoImpreso(unittest.TestCase):
+    """Un extracto sin movimientos no tiene fechas en las filas: el periodo esta en la cabecera del documento."""
+
+    def _st(self, lines):
+        from tests.test_realworld import _l
+        from extractos.parser import parse_lines
+        return parse_lines([(1, _l(("ESTADO", 40), ("DE", 90), ("CUENTA", 120)))] + lines)
+
+    def test_periodo_en_la_cabecera(self):
+        from tests.test_realworld import _l
+        from datetime import date
+        st = self._st([(1, _l(("Periodo", 40), ("DEL", 90), ("01/11/2024", 130), ("AL", 210),
+                               ("30/11/2024", 240)))])
+        self.assertEqual(st.txns, [])
+        self.assertEqual(st.periodo_impreso, (date(2024, 11, 1), date(2024, 11, 30)))
+        self.assertEqual(st.periodo, "noviembre 2024")
+
+    def test_periodo_con_meses_en_letras(self):
+        from tests.test_realworld import _l
+        from datetime import date
+        st = self._st([(1, _l(("PERIODO", 40), ("Del", 100), ("1", 130), ("Junio", 145), ("2025", 190),
+                               ("al", 240), ("30", 260), ("junio", 275), ("2025", 320)))])
+        self.assertEqual(st.periodo_impreso, (date(2025, 6, 1), date(2025, 6, 30)))
+
+    def test_con_filas_el_periodo_impreso_no_se_usa(self):
+        """Credicoop imprime un 'PERIODO DEL 27/09/24 AL 29/09/24' que no es el del extracto: con filas
+        mandan las fechas de las filas y ese dato no se guarda."""
+        from tests.test_realworld import _l
+        st = self._st([(1, _l(("PERIODO", 40), ("DEL", 100), ("27/09/24", 140), ("AL", 200), ("29/09/24", 230))),
+                       (1, _l(("FECHA", 40), ("DESCRIPCION", 120), ("IMPORTE", 300), ("SALDO", 400))),
+                       (1, _l(("02/09/24", 40), ("DEPOSITO", 120), ("1.000,00", 300), ("1.000,00", 400)))])
+        self.assertEqual(len(st.txns), 1)
+        self.assertIsNone(st.periodo_impreso)
+        self.assertEqual(st.periodo, "septiembre 2024")
