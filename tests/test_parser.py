@@ -1013,3 +1013,22 @@ class PruebaPorBloque(unittest.TestCase):
         self.assertEqual(st.proof_level, "sin_prueba")
         self.assertTrue(any("no se pueden probar" in w and "31/07/2024" in w for w in st.warnings), st.warnings)
         self.assertTrue(any("dia_no_cuadra" in t.flags for t in st.txns))
+
+
+class NotaDelBancoDetectado(unittest.TestCase):
+    """Si el banco sale del pie y no del encabezado, la pantalla lo dice: el usuario confía en esa etiqueta."""
+
+    def test_la_nota_dice_que_salio_del_pie(self):
+        from tests.test_realworld import _l
+        from extractos.parser import parse_lines
+        lines = [(1, _l(("Extrato", 40), ("de", 90), ("conta", 120), ("corrente", 150), ("-", 180),
+                        ("31/07/2024", 190), ("a", 240), ("31/08/2024", 250))),
+                 (1, _l(("Data", 40), ("Lançamento", 91), ("Valor", 383), ("Saldo", 505))),
+                 (1, _l(("31/07", 40), ("SISPAG", 91), ("280.990,10-", 379))),
+                 (1, _l(("31/07", 40), ("SALDO", 91), ("FINAL", 125), ("CREDOR", 196), ("0,00", 532))),
+                 (1, _l(("Legenda:", 40))),
+                 (1, _l(("Itau", 40)))]
+        st = parse_lines(lines, "")
+        self.assertEqual(st.bank, "Itaú (BR)")
+        self.assertIn("Banco detectado por el nombre impreso en el pie del documento, no en el encabezado.",
+                      st.notes)

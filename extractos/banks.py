@@ -172,8 +172,13 @@ def _hits(lineas, loose: bool):
                     # se detecta mal: en modo laxo se exige que sea una palabra
                     pat = r"\b" + pat + r"\b"
                 for m in re.finditer(pat, t):
-                    out.append((i, m.start(), name, mov))
+                    out.append((i, m.start(), name, mov, kw))
     return out
+
+
+def _es_dominio(kw: str) -> bool:
+    """La clave es el dominio del banco ('bancopopular.com.co'), no su nombre."""
+    return bool(re.search(r"\.(?:com|net|org|es|cl|mx|ar|co|br|pe|uy|gov)(?:\.|$)", kw))
 
 
 def _zona_encabezado(lineas):
@@ -204,13 +209,16 @@ def detect_bank_detalle(lineas):
             # contraparte en un renglon sin palabras de movimiento, asi que solo decide si el encabezado no
             # nombro a nadie. Si en la misma zona aparecen dos bancos distintos no se elige ninguno.
             cabeza = [h for h in afuera if h[0] < corte]
-            for zona in (cabeza, afuera):
+            for zona, en_cabeza in ((cabeza, True), (afuera, False)):
                 if not zona:
                     continue
                 nombres = {h[2] for h in zona}
                 if len(nombres) > 1:
                     return "Desconocido", "nombres_en_contradiccion"
-                return min(zona)[2], None
+                h = min(zona)
+                if _es_dominio(h[4]):
+                    return h[2], "dominio"          # lo delata el dominio del banco impreso, no su nombre
+                return h[2], (None if en_cabeza else "pie")     # fuera del encabezado: el pie o la leyenda
         if hits:
             # solo aparece dentro de movimientos: no alcanza para decidir el banco. Antes de darlo por perdido,
             # el numero de cuenta del documento dice la entidad (IBAN o cuenta espanola)

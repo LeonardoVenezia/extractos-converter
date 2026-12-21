@@ -613,9 +613,8 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
     if bank == "Desconocido":
         # el nombre del banco puede estar solo en el pie legal de una pagina posterior (Scotiabank Mexico)
         bank, motivo_paginas = detect_bank_detalle(lineas_todas)
-        motivo_banco = motivo_banco if bank == "Desconocido" else None
-        if motivo_banco is None and bank == "Desconocido":
-            motivo_banco = motivo_paginas
+        # si aparece en una pagina posterior, el motivo es el de esa pagina: normalmente el pie o la leyenda
+        motivo_banco = motivo_paginas if bank != "Desconocido" else (motivo_banco or motivo_paginas)
     prof = _profiles.get(profile) if isinstance(profile, str) else profile
     if prof is None:
         prof = _profiles.for_bank(bank)          # hipótesis de layout, nunca prueba de soporte
@@ -672,6 +671,11 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
         warnings.append("el nombre del banco aparece solo dentro de movimientos: no se usa para decidir el banco, "
                         "así que el extracto queda sin banco detectado")
     nota_banco = None
+    if motivo_banco == "pie":
+        # el banco sale de un indicio mas debil que el encabezado y el usuario esta confiando en la etiqueta
+        nota_banco = "Banco detectado por el nombre impreso en el pie del documento, no en el encabezado."
+    elif motivo_banco == "dominio":
+        nota_banco = "Banco detectado por el dominio del banco impreso en el documento, no por su nombre en el encabezado."
     if motivo_banco in ("iban", "cuenta"):
         # el banco se infirio del numero de cuenta: se dice de donde salio, no se presenta como si el documento
         # imprimiera el nombre (la cuenta tambien podria ser de otra entidad del mismo grupo)

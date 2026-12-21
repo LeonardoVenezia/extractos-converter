@@ -180,3 +180,11 @@ class BancoFueraDelEncabezado(unittest.TestCase):
         lineas = ["ESTADO DE CUENTA",
                   "30/Abr SPEI RECIBIDO DE BBVA MEXICO 1.000,00"]
         self.assertEqual(detect_bank_detalle(lineas), ("Desconocido", "solo_movimientos"))
+
+    def test_el_motivo_dice_de_donde_salio_el_banco(self):
+        from extractos.banks import detect_bank_detalle
+        pie = ["Extrato de conta corrente - 31/07/2024 a 31/08/2024",
+               "31/07 SISPAG FORNECEDORES 8219 280.990,10-", "Legenda:", "Itau"]
+        self.assertEqual(detect_bank_detalle(pie), ("Itaú (BR)", "pie"))
+        dominio = ["BANCO POPULAR", "www.bancopopular.com.co", "31/07 MOV 1.000,00"]
+        self.assertEqual(detect_bank_detalle(dominio), ("Banco Popular (CO)", "dominio"))
