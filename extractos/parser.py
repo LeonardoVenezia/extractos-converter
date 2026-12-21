@@ -903,6 +903,24 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
                 t.flags.append("cubierto_por_total_seccion")
         else:
             warnings.append(f"la tabla {g} no suma su total impreso: sus filas quedan sin prueba")
+    # Un movimiento repetido con la misma fecha, importe y saldo es una pagina duplicada, no dos movimientos:
+    # dos movimientos distintos no pueden dejar el mismo saldo en el mismo punto. La prueba fila por fila no lo
+    # ve, porque cada bloque repetido encadena consigo mismo y cierra.
+    vistos, repetidos = {}, 0
+    for t in txns:
+        if t.balance is None:
+            continue
+        clave = (t.date, t.amount, t.balance, t.description[:40])
+        if clave in vistos:
+            for q in (vistos[clave], t):
+                if "movimiento_repetido" not in q.flags:
+                    q.flags.append("movimiento_repetido")
+            repetidos += 1
+        else:
+            vistos[clave] = t
+    if repetidos:
+        warnings.append(f"{repetidos} movimientos aparecen dos veces iguales (misma fecha, importe y saldo): "
+                        f"el archivo puede tener una página repetida")
     _card_signs(txns, all_text, cols, warnings)
     con_filas = [s for s in summaries if s["rows"]] or summaries
     opening, closing = con_filas[0]["opening"], con_filas[-1]["closing"]

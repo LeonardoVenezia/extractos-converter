@@ -919,3 +919,25 @@ class TotalDeLaTabla(unittest.TestCase):
         self.assertTrue(all("cubierto_por_total_seccion" in t.flags for t in st.txns), [t.flags for t in st.txns])
         self.assertEqual(st.proof_level, "por_total_seccion")
         self.assertFalse(st.verified)          # probado por el total de su tabla, nunca fila por fila
+
+
+class MovimientoRepetido(unittest.TestCase):
+    """Una pagina duplicada repite los movimientos con la misma fecha, importe y saldo: no son dos movimientos."""
+
+    def test_una_pagina_repetida_no_queda_verificada(self):
+        from tests.test_realworld import _l
+        from extractos.parser import parse_lines
+        fila = lambda d, desc, imp, saldo: (1, _l((d, 40), (desc, 120), (imp, 300), (saldo, 400)))
+        lines = [
+            (1, _l(("FECHA", 40), ("DESCRIPCIÓN", 120), ("IMPORTE", 300), ("SALDO", 400))),
+            fila("05/03/2025", "SPEI RECIBIDO", "1.000,00", "11.000,00"),
+            fila("18/03/2025", "SPEI RECIBIDO", "500,00", "11.500,00"),
+            # la pagina se repite: los mismos dos movimientos, con los mismos saldos
+            fila("05/03/2025", "SPEI RECIBIDO", "1.000,00", "11.000,00"),
+            fila("18/03/2025", "SPEI RECIBIDO", "500,00", "11.500,00"),
+        ]
+        st = parse_lines(lines)
+        self.assertEqual(len(st.txns), 4)
+        self.assertTrue(all("movimiento_repetido" in t.flags for t in st.txns), [t.flags for t in st.txns])
+        self.assertFalse(st.verified)
+        self.assertTrue(any("aparecen dos veces iguales" in w for w in st.warnings), st.warnings)
