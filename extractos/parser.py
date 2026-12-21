@@ -60,6 +60,8 @@ CUT_RE = re.compile(r"\b(periodo\s+del|moneda(?:\s+nacional)?|p[aá]gina\s*\d|pa
 SEC_IN_RE = re.compile(r"^\W*(dep[oó]sitos|abonos|ingresos|cr[eé]ditos|deposits|credits|payments? received)\b(?!.*(total|saldo))", re.I)
 SEC_OUT_RE = re.compile(r"^\W*(retiros|cargos|d[eé]bitos|egresos|withdrawals|debits|pagos|purchases|compras)\b(?!.*(total|saldo))", re.I)
 TOTAL_RE = re.compile(r"^\W*total", re.I)
+# Un 'total' de comisiones, ISR o IVA es un renglon del cuadro de resumen, no el total de la tabla de movimientos.
+TOTAL_NO_TABLA_RE = re.compile(r"comisi|\bisr\b|\biva\b|impuesto|objetad")
 END_RE = re.compile(r"glosario|abreviaturas|total\s+de\s+movimientos|informaci[oó]n\s+fiscal|cuadro\s+resumen"
                     r"|spei\s+(?:enviados|recibidos)|codi\b|informaci[oó]n\s+spei"
                     r"|^\W*totales\b|^\W*denominaci[oó]n\b", re.I)
@@ -738,10 +740,18 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
         # el total al pie de la tabla se captura antes de END_RE: 'TOTALES' cierra el bloque de movimientos y
         # ademas es la suma contra la que se prueban las filas de esa tabla
         if d is None and amounts and TOTAL_RE.match(norm(text)):
+            # el importe del total no es el conteo de movimientos: BBVA imprime 'TOTAL IMPORTE CARGOS
+            # 9,519,529.20 TOTAL MOVIMIENTOS CARGOS 5' y tomar el ultimo numero dejaba el total en 5, asi que
+            # la tabla nunca sumaba. Si hay importes con decimales, el total es el ultimo de esos.
+            con_decimales = [w for w in amounts if re.search(r"[.,]\d{2}$", w["text"].strip())]
+            monto = parse_amount((con_decimales or amounts)[-1]["text"], dec)
             if sec_sign:
-                totals[grp] = parse_amount(amounts[-1]["text"], dec)
-            if tgroup:
-                tot_tabla[tgroup] = parse_amount(amounts[-1]["text"], dec)
+                totals[grp] = monto
+            # El total de la tabla se imprime una vez, al pie de su ultima pagina. Despues vienen los cuadros
+            # de resumen de la cuenta siguiente ('Total Comisiones 0.00'), que no son el total de esta tabla:
+            # pisaban el total leido y dejaban la tabla sin prueba (BBVA Universidad de Guadalajara 12/2024).
+            if tgroup and tgroup not in tot_tabla and not TOTAL_NO_TABLA_RE.search(norm(text)):
+                tot_tabla[tgroup] = monto
             cur = None
             continue
         if END_RE.search(norm(text)) and d is None:

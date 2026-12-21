@@ -896,3 +896,26 @@ class FechaPorPeriodo(unittest.TestCase):
         from extractos.parser import _fecha_por_periodo
         self.assertIsNone(_fecha_por_periodo("09/13", 2024, False, None))
         self.assertEqual(_fecha_por_periodo("09/13", 2024, False, RANGO), date(2024, 9, 13))
+
+
+class TotalDeLaTabla(unittest.TestCase):
+    """El total de una tabla se imprime una vez; los cuadros de resumen de la cuenta siguiente no lo pisan."""
+
+    def test_el_total_de_la_tabla_no_lo_pisa_el_resumen_de_la_cuenta_siguiente(self):
+        from tests.test_realworld import _l
+        from extractos.parser import parse_lines
+        lines = [
+            (1, _l(("FECHA", 40), ("DESCRIPCIÓN", 120), ("CARGOS", 300), ("ABONOS", 380))),
+            (1, _l(("06/12/2024", 40), ("TRASPASO", 120), ("1.000,00", 300))),
+            (1, _l(("06/12/2024", 40), ("SPEI", 120), ("2.500,00", 300))),
+            (1, _l(("Total", 40), ("de", 70), ("Movimientos", 90))),
+            (1, _l(("TOTAL", 40), ("IMPORTE", 90), ("CARGOS", 160), ("3.500,00", 300),
+                   ("TOTAL", 380), ("MOVIMIENTOS", 440), ("CARGOS", 520), ("2", 590))),
+            # cuadro de resumen de la cuenta siguiente: no es el total de esta tabla
+            (1, _l(("Total", 40), ("Comisiones", 80), ("0.00", 300))),
+        ]
+        st = parse_lines(lines)
+        self.assertEqual(len(st.txns), 2)
+        self.assertTrue(all("cubierto_por_total_seccion" in t.flags for t in st.txns), [t.flags for t in st.txns])
+        self.assertEqual(st.proof_level, "por_total_seccion")
+        self.assertFalse(st.verified)          # probado por el total de su tabla, nunca fila por fila

@@ -1275,6 +1275,14 @@
    "fuente": "https://immt.tlajomulco.gob.mx/sites/default/files/documents/FRACCION%20V/X/2026/V-X-BANAMEX-Marzo2026.pdf",
    "movimientos": 3,
    "prueba": "fila_por_fila"
+  },
+  {
+   "archivo": "BBVA México CASH MANAGEMENT GOB MN S INT de la Universidad de Guadalajara (CUNORTE), 12/2024",
+   "path": "/tmp/real/BBVA_MX_UdeG_2024-12.pdf",
+   "fuente": "https://www.transparencia.udg.mx/sites/default/files/v-x-cunorte/2024/EDOSCTA_DICIEMBRE_2024.pdf",
+   "movimientos": 83,
+   "prueba": "por_total_seccion",
+   "nota": "70 filas probadas por el saldo que imprime el renglon siguiente, 8 fila por fila y 5 por el total impreso de su tabla: la tabla de cargos imprime su total y sus 5 filas suman exacto"
   }
  ]
 }

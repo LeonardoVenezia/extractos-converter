@@ -168,6 +168,10 @@ BANCOS = {
         {"archivo": "CASH MANAGEMENT MORALES MN, cuenta 0155025028, 02/2018", "movimientos": 18, "prueba": "verificado",
          "fuente": "https://transparencia.info.jalisco.gob.mx/sites/default/files/ESTADO%20DE%20CUENTA%20FEBRERO%202018.pdf",
          "fecha": "2026-12-15"},
+        {"archivo": "CASH MANAGEMENT GOB MN S INT de la Universidad de Guadalajara (CUNORTE), 12/2024",
+         "movimientos": 83, "prueba": "por_total_seccion",
+         "fuente": "https://www.transparencia.udg.mx/sites/default/files/v-x-cunorte/2024/EDOSCTA_DICIEMBRE_2024.pdf",
+         "fecha": "2026-12-21"},
     ],
     "Santander (MX)": [
         {"archivo": "cuenta de cheques 65-50625604-5, 11/2025 (escaneado, leído por OCR): el resumen trae dos cuentas y el detalle se controla contra la suya",
