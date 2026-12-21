@@ -261,3 +261,16 @@ class NombreDelArchivoLlevaElVeredicto(unittest.TestCase):
         self.assertTrue(st.verified)
         self.assertFalse(web._nombre_archivo(st, "csv").endswith("-revisar.csv"),
                          web._nombre_archivo(st, "csv"))
+
+
+class NombrePorBloque(unittest.TestCase):
+    """Un extracto probado por bloque no puede llamarse igual que uno verificado fila por fila."""
+
+    def test_el_nombre_dice_por_bloque(self):
+        from decimal import Decimal
+        from datetime import date
+        from extractos.model import Statement, Txn
+        from extractos.web import _nombre_archivo
+        t = Txn(date(2024, 8, 1), "SISPAG", Decimal("-10.00"), None, flags=["probado_por_bloque"])
+        st = Statement("Itaú", ",", Decimal(0), Decimal(0), [t], [], proof={"level": "por_bloque"})
+        self.assertEqual(_nombre_archivo(st, "csv"), "extracto-itau-2024-08-por-bloque.csv")

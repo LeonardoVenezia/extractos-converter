@@ -53,6 +53,7 @@ h1 small{display:block;font-size:1rem;font-weight:500;color:var(--muted);letter-
          border-radius:999px;font-weight:600;font-size:1rem}
 .verdict.ok{background:var(--ok-bg);color:var(--ok)}
 .verdict.parcial{background:var(--warn-bg);color:var(--warn)}
+.verdict.por_bloque{background:#eef2fb;color:#1f4e8c}
 .verdict.bad{background:var(--bad-bg);color:var(--bad)}
 .verdict.vacio{background:#eef1f4;color:#42505e}
 .dot{width:9px;height:9px;border-radius:50%%;background:currentColor;flex:0 0 auto}
@@ -300,7 +301,9 @@ def _nombre_archivo(st, ext: str, extra: str = "") -> str:
     # puede llamarse igual que uno verificado. "revisar" en el nombre mantiene el veredicto pegado al archivo sin
     # romper el CSV con una linea de comentario que ningun programa entiende.
     if st.txns and not st.verified:
-        partes.append("revisar")
+        # el nombre tiene que decir con qué se probó: un extracto probado por bloque no puede llamarse igual que
+        # uno verificado fila por fila
+        partes.append("por-bloque" if st.proof_level == "por_bloque" else "revisar")
     return "-".join(partes) + "." + ext
 
 
@@ -309,6 +312,7 @@ PRUEBA_TEXTO = {
     "signo_del_saldo": "signo del saldo",
     "por_total_extracto": "por total del extracto",
     "por_total_seccion": "por total de su tabla",
+    "por_bloque": "por bloque (saldo impreso por jornada)",
     "cadena_cortada": "falta contenido en el medio",
     "sin_prueba": "sin prueba",
 }
@@ -332,7 +336,7 @@ def _summary_page(st, token, filename, note):
     nivel = st.proof_level
     c = st.row_counts()
     marcadas = c["sin_prueba"] + c["otras"]        # filas que de verdad hay que mirar, no las que solo traen nota
-    probadas = c["verificadas"] + c["por_total_seccion"] + c["signo_del_saldo"]
+    probadas = c["verificadas"] + c["por_total_seccion"] + c["signo_del_saldo"] + c["por_bloque"]
     # Tres estados, no dos: el veredicto no puede decir menos de lo que la prueba dice (36 de 40 filas cerradas
     # contra su saldo no es "sin verificar") ni más (una sola fila sin probar no es "verificado").
     if not st.txns:
@@ -341,6 +345,9 @@ def _summary_page(st, token, filename, note):
         verdict, clase = "Sin movimientos", "vacio"
     elif ok:
         verdict, clase = "Verificado fila por fila", "ok"
+    elif nivel == "por_bloque":
+        # nivel propio: el extracto se probó jornada por jornada, no fila por fila, y no puede leerse como verde
+        verdict, clase = "Verificado por bloque", "por_bloque"
     elif nivel != "sin_prueba" or probadas:
         verdict, clase = "Parcialmente verificado", "parcial"
     else:
@@ -400,9 +407,10 @@ def _summary_page(st, token, filename, note):
     # no es lo que el usuario tiene que leer, y el renglon 'Filas' ya dice cuantas cerraron y cuantas no
     if st.txns and nivel != "fila_por_fila" and not (nivel == "sin_prueba" and probadas):
         partes.append(f"<dt>Nivel</dt><dd>{PRUEBA_TEXTO.get(nivel, nivel)}</dd>")
-    if c["signo_del_saldo"] or c["sin_prueba"] or c["otras"] or c["por_total_seccion"]:
+    if c["signo_del_saldo"] or c["sin_prueba"] or c["otras"] or c["por_total_seccion"] or c["por_bloque"]:
         partes.append(f"<dt>Filas</dt><dd>{c['verificadas']} fila por fila"
                       + (f" · {c['por_total_seccion']} por el total de su tabla" if c["por_total_seccion"] else "")
+                      + (f" · {c['por_bloque']} probadas por bloque" if c["por_bloque"] else "")
                       + (f" · {c['signo_del_saldo']} con el signo del saldo" if c["signo_del_saldo"] else "")
                       + (f" · {c['sin_prueba']} sin prueba" if c["sin_prueba"] else "")
                       + (f" · {c['otras']} con problemas" if c["otras"] else "") + "</dd>")
@@ -427,6 +435,8 @@ def _summary_page(st, token, filename, note):
         pie = "No hay movimientos para convertir: el archivo sale vacío." if clase == "vacio" else ""
     elif ok:
         pie = "El enlace se usa una sola vez y vence en 5 minutos."
+    elif clase == "por_bloque":
+        pie = "Se probó el saldo de cada jornada, no cada fila: revisá el detalle antes de usarlo."
     elif clase == "parcial":
         pie = "Revisá el detalle antes de usarlo."
     elif marcadas:

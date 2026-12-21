@@ -14,6 +14,8 @@ from . import profiles
 
 NIVELES = {
     "verificado": "PDF emitido por el banco: cada fila probada contra su saldo impreso",
+    "por_bloque": "PDF emitido por el banco: el saldo se imprime por jornada y no por fila; cada bloque de "
+                  "movimientos se probó contra el saldo impreso al cierre de ese bloque",
     "signo_del_saldo": "PDF emitido por el banco: el importe de cada fila se probó contra el saldo impreso, pero "
                        "el banco no imprime el signo y sale de la dirección en que se movió el saldo",
     "por_total_seccion": "PDF emitido por el banco: las filas de una tabla suman su total impreso, sin saldo por fila",
@@ -25,7 +27,7 @@ NIVELES = {
     "solo_perfil": "sin archivo del banco: perfil de layout de otro proyecto, probado con un PDF sintetico",
     "sin_evidencia": "sin archivo del banco: solo layouts sinteticos del banco de pruebas",
 }
-ORDEN = ["verificado", "signo_del_saldo", "por_total_seccion", "cadena_cortada", "cuadra_por_total",
+ORDEN = ["verificado", "por_bloque", "signo_del_saldo", "por_total_seccion", "cadena_cortada", "cuadra_por_total",
          "sin_movimientos", "solo_perfil",
          "sin_evidencia"]
 

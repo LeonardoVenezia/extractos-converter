@@ -973,3 +973,43 @@ class DosEstadosDeCuentaEnUnArchivo(unittest.TestCase):
         st = parse_lines(lines)
         self.assertFalse(any("estado de cuenta" in w for w in st.warnings), st.warnings)
         self.assertEqual(len(st.txns), 2)                            # las dos cuentas se leen
+
+
+class PruebaPorBloque(unittest.TestCase):
+    """El saldo impreso una vez por jornada, no por fila: se prueba bloque por bloque, y es un nivel propio."""
+
+    CAB = (("Data", 40), ("Lançamento", 91), ("Valor", 383), ("(R$)", 407), ("Saldo", 505), ("(R$)", 532))
+
+    def _lineas(self, cierres):
+        from tests.test_realworld import _l
+        return [
+            (1, _l(("Extrato", 171), ("de", 203), ("conta", 216), ("corrente", 241), ("-", 277),
+                   ("31/07/2024", 283), ("a", 332), ("31/08/2024", 339))),
+            (1, _l(*self.CAB)),
+            (1, _l(("19/07", 40), ("SALDO", 91), ("ANTERIOR", 125), ("0,00", 532))),
+            (1, _l(("31/07", 40), ("INT", 91), ("APLICACAO", 109), ("FIC40135", 164), ("4175", 289),
+                   ("280.990,10-", 379))),
+            (1, _l(("31/07", 40), ("SISPAG", 91), ("FORNECEDORES", 128), ("8219", 289), ("1.599.608,00-", 371))),
+            (1, _l(("31/07", 40), ("SALDO", 91), ("FINAL", 125), ("DISP", 165), ("CREDOR", 196),
+                   (cierres[0], 532))),
+            (1, _l(("01/08", 40), ("INT", 91), ("RESGATE", 109), ("FIC40135", 164), ("4175", 289),
+                   ("1.880.598,10", 371))),
+            (1, _l(("01/08", 40), ("SALDO", 91), ("FINAL", 125), ("DISP", 165), ("CREDOR", 196),
+                   (cierres[1], 532))),
+        ]
+
+    def test_cierra_por_bloque_y_no_se_presenta_como_verificado(self):
+        from extractos.parser import parse_lines
+        st = parse_lines(self._lineas(["-1.880.598,10", "0,00"]), "")
+        self.assertEqual(len(st.txns), 3)
+        self.assertEqual(st.proof_level, "por_bloque")
+        self.assertFalse(st.verified)                    # probado por jornada, nunca fila por fila
+        self.assertTrue(all("probado_por_bloque" in t.flags for t in st.txns), [t.flags for t in st.txns])
+        self.assertEqual(st.row_counts()["por_bloque"], 3)
+
+    def test_un_bloque_que_no_cierra_deja_el_extracto_sin_nivel(self):
+        from extractos.parser import parse_lines
+        st = parse_lines(self._lineas(["-1.880.598,09", "0,00"]), "")
+        self.assertEqual(st.proof_level, "sin_prueba")
+        self.assertTrue(any("no se pueden probar" in w and "31/07/2024" in w for w in st.warnings), st.warnings)
+        self.assertTrue(any("dia_no_cuadra" in t.flags for t in st.txns))

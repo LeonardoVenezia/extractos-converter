@@ -29,6 +29,8 @@ def row_level(flags) -> str:
         return "otra"
     if "cubierto_por_total_seccion" in fl:
         return "por_total_seccion"      # suma exacta contra el total impreso de su tabla, no contra un saldo propio
+    if "probado_por_bloque" in fl:
+        return "por_bloque"             # probado contra el saldo impreso al cierre de su bloque, no de su renglon
     if any(f == "sin_prueba" or f.startswith("sin_prueba") for f in fl):
         return "sin_prueba"
     if "signo_del_saldo" in fl:
@@ -106,7 +108,8 @@ class Statement:
     def row_counts(self) -> dict:
         """Cuantas filas de cada nivel: verificadas fila por fila, con el signo tomado del saldo, sin prueba u
         otras (no cuadran, importe o saldo ilegible, marca desconocida)."""
-        c = {"verificadas": 0, "por_total_seccion": 0, "signo_del_saldo": 0, "sin_prueba": 0, "otras": 0}
+        c = {"verificadas": 0, "por_total_seccion": 0, "signo_del_saldo": 0, "por_bloque": 0, "sin_prueba": 0,
+             "otras": 0}
         for t in self.txns:
             nivel = row_level(t.flags)
             c["verificadas" if nivel == "verificada" else nivel.replace("otra", "otras")] += 1

@@ -63,7 +63,7 @@ TOTAL_RE = re.compile(r"^\W*total", re.I)
 # Un 'total' de comisiones, ISR o IVA es un renglon del cuadro de resumen, no el total de la tabla de movimientos.
 TOTAL_NO_TABLA_RE = re.compile(r"comisi|\bisr\b|\biva\b|impuesto|objetad")
 END_RE = re.compile(r"glosario|abreviaturas|total\s+de\s+movimientos|informaci[oó]n\s+fiscal|cuadro\s+resumen"
-                    r"|spei\s+(?:enviados|recibidos)|codi\b|informaci[oó]n\s+spei"
+                    r"|spei\s+(?:enviados|recibidos)|codi\b|informaci[oó]n\s+spei|^\W*legenda\b|^\W*gloss[aá]rio\b"
                     r"|^\W*totales\b|^\W*denominaci[oó]n\b", re.I)
 PERIOD_RANGE_RE = re.compile(
     r"(?:\b\d{1,2}\s+[a-z]{3,10}\.?|\b[a-z]{3,10}\.?\s+\d{1,2})(?:,?\s+20\d{2})?\s+"
@@ -698,6 +698,15 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
                                     # titulos de cuenta y pedazos del propio encabezado caen ahi
     lado = _desc_side(lines, mov, mov_idx, page_of, lim, repeated, year, mdy)   # donde imprime la descripcion
     closed = False                 # after the printed closing balance the rest is informational (taxes, legales)
+    # Un extracto que imprime el saldo de cierre una vez por dia (y no por fila) repite esa linea: si aparece mas
+    # de una vez con su fecha y su importe, no es el cierre del documento sino el de cada jornada.
+    cierres_dia = {}
+    cierres_seq = []               # (fecha, saldo) de cada cierre impreso, en el orden del documento
+    cierres_por_dia = sum(
+        1 for _, ws in lines
+        if close_re.search(norm(" ".join(w["text"] for w in ws)))
+        and re.match(r"^\d{1,2}[/\-.]\d{1,2}(?:[/\-.]\d{2,4})?$", ws[0]["text"].strip())
+        and any(looks_like_amount(w["text"]) for w in ws)) >= 2
     for li, (pno, ws) in enumerate(lines):
         if pno != last_page:
             last_page, in_head = pno, True      # page header: skip until the column header or a dated row
@@ -855,12 +864,21 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
             closed = False
             head_block = False
             continue
-        if close_re.search(norm(text)) and amounts:
+        # 'SALDO' a secas tambien cierra el dia cuando el extracto imprime un cierre por jornada
+        es_cierre = bool(close_re.search(norm(text))) or bool(
+            cierres_por_dia and re.match(r"^\d{1,2}[/\-.]\d{1,2}(?:[/\-.]\d{2,4})?\s+saldo\b", norm(text)))
+        if es_cierre and amounts:
             amounts = _not_pct(ws, amounts)
             v = _amt_or_none(amounts[-1:], dec)
             if v is not None:
                 closing = v
             cur = None
+            if cierres_por_dia and d is not None and v is not None:
+                # El saldo de cierre se imprime al pie de CADA dia (Itau Brasil: 'SALDO FINAL DISP CREDOR' y
+                # 'SALDO' al final de la jornada). No cierra el documento: cierra el dia, y el extracto sigue.
+                cierres_dia[d] = v
+                cierres_seq.append((d, v))
+                continue
             closed = not (prof and prof.get("closing_marker"))   # 'SALDO FINAL AL DIA' se repite: es checkpoint
             continue
         # el total al pie de la tabla se captura antes de END_RE: 'TOTALES' cierra el bloque de movimientos y
@@ -1125,6 +1143,11 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
     opening, closing = con_filas[0]["opening"], con_filas[-1]["closing"]
     rotas = _chain_sections(txns)
     proof = _prove_by_totals(txns, summaries, warnings)
+    por_bloque = _prove_by_blocks(txns, cierres_seq, opening, dec, warnings)
+    if por_bloque:
+        proof = por_bloque
+        warnings[:] = [w for w in warnings if "no hay contra qué probar" not in w
+                       and "sin saldo ni signo explícito" not in w]
     if cierre_para_nota:
         impreso, del_detalle, n_sec = cierre_para_nota
         if proof.get("level") == "fila_por_fila" and not proof.get("rows_descuadran"):
@@ -1240,6 +1263,84 @@ def _chain_sections(txns):
                         rotas.append((n, anterior, t, esperado))
                 anterior, acum, dudoso = t.balance, Decimal(0), False
     return rotas
+
+
+def _prove_by_blocks(txns, cierres_seq, opening, dec, warnings):
+    """Prueba por bloque: saldo impreso al cierre del bloque anterior + la suma de los movimientos del bloque =
+    saldo impreso al cierre de ese bloque.
+
+    El bloque es lo que el banco cierra de una vez: normalmente una jornada, pero puede cubrir varios dias (Itau
+    Brasil cierra el 31/08 los movimientos del 22/08 en adelante). Es un nivel propio y mas debil que fila por
+    fila: prueba el bloque, no cada renglon, asi que no detecta dos montos intercambiados dentro del bloque ni
+    atribuye el saldo a una fila. Un bloque con un movimiento cuyo importe no se leyo no se puede probar: no se
+    suma lo que se pudo leer y se da el bloque por bueno.
+    """
+    if not cierres_seq or not txns or any(t.balance is not None for t in txns):
+        return None                      # sin cierres impresos, o el extracto imprime saldo por fila: manda esa
+    bloques = []
+    asignados = 0
+    for fecha, valor in cierres_seq:
+        filas = [t for t in txns[asignados:] if t.date <= fecha]
+        asignados += len(filas)
+        bloques.append((fecha, valor, filas))
+    sueltos = txns[asignados:]           # movimientos despues del ultimo cierre impreso
+    if not bloques:
+        return None
+    prev = opening
+    probados, fallados = [], []
+    for fecha, cierre, filas in bloques:
+        if not filas:
+            prev = cierre if prev is None else prev
+            continue
+        ilegible = [t for t in filas if t.amount is None or any(
+            f.startswith(("amount_from_balance", "repaired_by_model", "sin_importe", "importe_ilegible"))
+            for f in t.flags)]
+        suma = sum((t.amount for t in filas), Decimal(0))
+        if ilegible:
+            for t in filas:
+                if "dia_con_importe_ilegible" not in t.flags:
+                    t.flags.append("dia_con_importe_ilegible")
+            fallados.append((fecha, suma, cierre, f"{len(ilegible)} movimiento(s) del bloque sin importe legible"))
+            prev = cierre
+            continue
+        if prev is None:
+            fallados.append((fecha, suma, cierre, "no hay saldo de apertura impreso para encadenar"))
+            prev = cierre
+            continue
+        if prev + suma != cierre:
+            for t in filas:
+                if "dia_no_cuadra" not in t.flags:
+                    t.flags.append("dia_no_cuadra")
+            fallados.append((fecha, suma, cierre, None))
+            prev = cierre
+            continue
+        for t in filas:
+            t.flags = [f for f in t.flags if f != "sin_prueba"]
+            t.flags.append("probado_por_bloque")
+        probados.append(fecha)
+        prev = cierre
+    for t in sueltos:                    # movimientos que quedan despues del ultimo cierre: no hay contra que probar
+        if "sin_cierre_posterior" not in t.flags:
+            t.flags.append("sin_cierre_posterior")
+        fallados.append((t.date, None, None, "quedan movimientos después del último saldo impreso"))
+    if not probados and not fallados:
+        return None
+    if fallados:
+        detalle = []
+        for fecha, suma, cierre, motivo in fallados[:6]:
+            if motivo:
+                detalle.append(f"{fecha.strftime('%d/%m/%Y')} ({motivo})")
+            else:
+                implicado = (cierre - (suma or Decimal(0)))
+                detalle.append(f"{fecha.strftime('%d/%m/%Y')}: lo leído suma {_money(suma, dec)} y el saldo impreso "
+                               f"al cierre implica {_money(implicado, dec)}")
+        warnings.append(f"{len(fallados)} de {len(bloques)} bloques no se pueden probar contra su saldo impreso: "
+                        + "; ".join(detalle))
+        return None
+    warnings.append(f"el extracto imprime el saldo una vez por bloque, no por fila: los {len(probados)} bloques se "
+                    f"prueban contra el saldo impreso al cierre de cada uno ({len(txns)} movimientos), no fila por fila")
+    return {"level": "por_bloque", "opening": opening, "sum": None, "closing": prev, "difference": None,
+            "rows_sin_prueba": 0, "bloques_probados": len(probados), "bloques": len(bloques)}
 
 
 def _prove_by_totals(txns, summaries, warnings):
