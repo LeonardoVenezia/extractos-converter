@@ -521,7 +521,8 @@ def _first_date(words, year, mdy=False, period=None):
     return None, 0
 
 
-def parse_pdf(path: str, password: str = None, ocr: bool = True, profile=None, ocr_timeout: float = None) -> Statement:
+def parse_pdf(path: str, password: str = None, ocr: bool = True, profile=None, ocr_timeout: float = None,
+              ai_kinds=None) -> Statement:
     tmp = None
     scanned = False
     if ocr and password is None:
@@ -545,7 +546,7 @@ def parse_pdf(path: str, password: str = None, ocr: bool = True, profile=None, o
         if tmp:
             import shutil
             shutil.rmtree(tmp, ignore_errors=True)
-    st = parse_lines(lines, first_text, profile=profile, first_lineas=first_lineas)
+    st = parse_lines(lines, first_text, profile=profile, first_lineas=first_lineas, ai_kinds=ai_kinds)
     if scanned == "texto_ilegible":
         st.warnings.append("la capa de texto del PDF está ilegible (codificación de fuente rota): leído por OCR")
     elif scanned:
@@ -602,7 +603,7 @@ def _repeated_non_txn_lines(lines, year, mdy) -> set:
     return out
 
 
-def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statement:
+def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=None) -> Statement:
     all_text = " ".join(w["text"] for _, ws in lines for w in ws)
     # El banco del documento se decide por el encabezado y el pie legal, nunca por un nombre que aparece dentro
     # de un movimiento: la contraparte de una transferencia no dice quien emitio el extracto. Si el unico indicio
@@ -727,7 +728,7 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
             continue
         text = " ".join(w["text"] for w in ws)
         amounts = [w for w in ws if looks_like_amount(w["text"])]
-        kinds = _header_kinds(ws)
+        kinds = (ai_kinds or {}).get(li) or _header_kinds(ws)
         noise = bool(NOISE_RE.search(norm(text))) or norm(text).strip() in repeated
         d, used = _first_date(ws, year, mdy, rango_impreso)
         if d is None and day_only and period and re.fullmatch(r"\d{1,2}", ws[0]["text"]) and 1 <= int(ws[0]["text"]) <= 31:

@@ -20,6 +20,11 @@ def _key():
 
 
 def gemini_ask(prompt: str) -> str:
+    return gemini_ask_meta(prompt)[0]
+
+
+def gemini_ask_meta(prompt: str):
+    """(texto, {"in": tokens de entrada, "out": tokens de salida}). El uso es lo que se factura."""
     global _calls
     if _calls >= MAX_CALLS:
         raise RuntimeError("tope de llamadas al LLM alcanzado")
@@ -31,4 +36,6 @@ def gemini_ask(prompt: str) -> str:
         {"Content-Type": "application/json", "x-goog-api-key": _key()})
     with urllib.request.urlopen(req, timeout=30) as r:
         d = json.load(r)
-    return d["candidates"][0]["content"]["parts"][0]["text"]
+    u = d.get("usageMetadata") or {}
+    uso = {"in": u.get("promptTokenCount", 0), "out": u.get("candidatesTokenCount", 0)}
+    return d["candidates"][0]["content"]["parts"][0]["text"], uso
