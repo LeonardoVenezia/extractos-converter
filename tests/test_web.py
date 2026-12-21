@@ -132,6 +132,22 @@ class Web(unittest.TestCase):
         page = web._summary_page(st, "t", "extracto.csv", {})
         self.assertIn("Banco Credicoop · septiembre 2024", page)
 
+    def test_un_mes_sin_movimientos_no_sale_en_rojo(self):
+        from decimal import Decimal as D
+        from extractos.model import Statement
+        vacio = web._summary_page(Statement("Banco X", ",", D("0.00"), D("0.00"), [],
+                                            warnings=["el extracto trae la tabla de movimientos vacía"],
+                                            proof={"sin_movimientos": True}), "t", "a.csv", {})
+        self.assertIn("Sin movimientos", vacio)
+        self.assertIn("verdict vacio", vacio)                    # gris: no hay nada que probar, no es un fallo
+        self.assertNotIn("Sin verificar", vacio)
+        self.assertIn("tabla de movimientos vacía", vacio)
+        resumen = web._summary_page(Statement("Banco X", ",", None, None, [],
+                                              warnings=["no se encontró una lista de movimientos"],
+                                              proof={"sin_tabla": True}), "t", "a.csv", {})
+        self.assertIn("Sin movimientos", resumen)
+        self.assertIn("puede ser un resumen o una carátula", resumen)
+
     def test_tres_estados_del_veredicto(self):
         from datetime import date
         from decimal import Decimal as D

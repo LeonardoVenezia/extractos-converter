@@ -50,6 +50,7 @@ h1 small{display:block;font-size:1rem;font-weight:500;color:var(--muted);letter-
 .verdict.ok{background:var(--ok-bg);color:var(--ok)}
 .verdict.parcial{background:var(--warn-bg);color:var(--warn)}
 .verdict.bad{background:var(--bad-bg);color:var(--bad)}
+.verdict.vacio{background:#eef1f4;color:#42505e}
 .dot{width:9px;height:9px;border-radius:50%%;background:currentColor;flex:0 0 auto}
 .meta{color:var(--muted);margin:10px 0 0;font-size:.95rem}
 dl.facts{display:grid;grid-template-columns:auto 1fr;gap:8px 20px;margin:24px 0 0;font-size:.95rem}
@@ -303,13 +304,21 @@ def _summary_page(st, token, filename, note):
     probadas = c["verificadas"] + c["por_total_seccion"] + c["signo_del_saldo"]
     # Tres estados, no dos: el veredicto no puede decir menos de lo que la prueba dice (36 de 40 filas cerradas
     # contra su saldo no es "sin verificar") ni más (una sola fila sin probar no es "verificado").
-    if ok:
+    if not st.txns:
+        # un mes sin actividad no es un extracto que no se pudo probar: no hay nada que probar, y el veredicto
+        # no puede teñirlo de rojo como si algo hubiera fallado
+        verdict, clase = "Sin movimientos", "vacio"
+    elif ok:
         verdict, clase = "Verificado fila por fila", "ok"
     elif nivel != "sin_prueba" or probadas:
         verdict, clase = "Parcialmente verificado", "parcial"
     else:
         verdict, clase = "Sin verificar", "bad"
-    if ok:
+    if not st.txns:
+        detalle = ("el extracto trae la tabla de movimientos vacía: no hubo movimientos en el período"
+                   if st.proof.get("sin_movimientos") else
+                   "el documento no trae una lista de movimientos: puede ser un resumen o una carátula")
+    elif ok:
         detalle = "todas las filas cerraron contra el saldo impreso"
     elif nivel == "signo_del_saldo":
         detalle = ("los importes cierran contra el saldo, pero el banco no imprime el signo: "
@@ -330,7 +339,7 @@ def _summary_page(st, token, filename, note):
         f"<p class=meta>{detalle}</p>",
         "<dl class=facts>",
     ]
-    if nivel != "fila_por_fila":
+    if st.txns and nivel != "fila_por_fila":     # sin movimientos no hay nivel que mostrar
         partes.append(f"<dt>Nivel</dt><dd>{PRUEBA_TEXTO.get(nivel, nivel)}</dd>")
     if c["signo_del_saldo"] or c["sin_prueba"] or c["otras"] or c["por_total_seccion"]:
         partes.append(f"<dt>Filas</dt><dd>{c['verificadas']} fila por fila"
@@ -349,7 +358,9 @@ def _summary_page(st, token, filename, note):
     partes.append(f"<a class='btn{'' if ok else ' sec'}' href='/d/{token}'>"
                   f"Descargar {_html.escape(filename)}</a>")
     # el pie dice qué hacer, no cuántas filas: el conteo ya está arriba, y repetirlo hace que no se lea ninguno
-    if ok:
+    if not st.txns:
+        pie = "No hay movimientos para convertir: el archivo sale vacío." if clase == "vacio" else ""
+    elif ok:
         pie = "El enlace se usa una sola vez y vence en 5 minutos."
     elif clase == "parcial":
         pie = "Revisá el detalle antes de usarlo."
@@ -357,7 +368,8 @@ def _summary_page(st, token, filename, note):
         pie = "Revisá las filas marcadas antes de usarlo."
     else:
         pie = "Revisá el extracto antes de usarlo."
-    partes.append(f"<p class=hint>{pie}</p>")
+    if pie:
+        partes.append(f"<p class=hint>{pie}</p>")
     if st.warnings:
         n = len(st.warnings)
         partes.append(f"<details><summary>{n} advertencia{'s' if n != 1 else ''}</summary><ul>"

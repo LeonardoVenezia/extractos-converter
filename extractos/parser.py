@@ -838,8 +838,10 @@ def parse_lines(lines, first_text="", profile=None) -> Statement:
         if head_mov:
             # habia un encabezado de tabla de movimientos y no entro ninguna fila: el mes no tuvo movimientos
             warnings.append("el extracto trae la tabla de movimientos vacía: no hubo movimientos en el período")
+            proof["sin_movimientos"] = True
         else:
             warnings.append("no se encontró una lista de movimientos: el documento puede ser un resumen, una carátula o un extracto sin movimientos")
+            proof["sin_tabla"] = True
     if any(x.get("opening_derived") for x in summaries):
         proof["opening_derived"] = True      # el extracto no imprime el saldo inicial: se calcula del primer renglon
     st = Statement(bank, dec, opening, closing, txns, warnings, proof=proof)
