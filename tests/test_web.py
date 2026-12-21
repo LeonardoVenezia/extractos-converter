@@ -236,3 +236,28 @@ class Web(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NombreDelArchivoLlevaElVeredicto(unittest.TestCase):
+    """El nombre es lo unico que viaja con el archivo cuando la tarjeta ya no esta: uno que no cerro no puede
+    llamarse igual que uno verificado. El caso que se escapo fue un ambar con filas sin prueba (Ibercaja), que
+    salia sin el sufijo."""
+
+    def _st(self, flags, level, verified_rows=0):
+        from datetime import date
+        from decimal import Decimal as D
+        from extractos.model import Statement, Txn
+        tx = [Txn(date(2024, 11, 10), "TRANSFERENCIA", D("1928.55"), D("1087147.22"), flags=flags)]
+        return Statement("Ibercaja", ".", D("303689.38"), D("1087147.22"), tx, proof={"level": level})
+
+    def test_ambar_con_filas_sin_prueba_lleva_revisar(self):
+        st = self._st(["sin_prueba"], "sin_prueba")
+        self.assertFalse(st.verified)
+        self.assertTrue(web._nombre_archivo(st, "csv").endswith("-revisar.csv"),
+                        web._nombre_archivo(st, "csv"))
+
+    def test_verificado_no_lleva_revisar(self):
+        st = self._st([], "fila_por_fila")
+        self.assertTrue(st.verified)
+        self.assertFalse(web._nombre_archivo(st, "csv").endswith("-revisar.csv"),
+                         web._nombre_archivo(st, "csv"))

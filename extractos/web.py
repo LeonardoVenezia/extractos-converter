@@ -352,13 +352,22 @@ def _summary_page(st, token, filename, note):
         detalle = "ninguna fila se pudo probar contra un saldo impreso"
     else:
         detalle = "no todas las filas cerraron contra el saldo impreso"
+    banco = st.bank
+    if not banco or _slug(banco) == "desconocido":
+        # "Desconocido" en pantalla se lee como que el producto no sabe lo que hizo: se dice que no se pudo
+        # identificar el banco, y la nota de abajo explica por que (nombre ausente, cuenta tapada)
+        banco = "Banco no identificado"
     partes = [
         f"<p class=brand>Extractos bancarios</p>",
-        f"<h1>{len(st.txns)} movimientos<small>{_html.escape(st.bank)}"
+        f"<h1>{len(st.txns)} movimientos<small>{_html.escape(banco)}"
         + (f" · {_html.escape(st.periodo)}" if st.periodo else "") + "</small></h1>",
         f"<p class='verdict {clase}'><span class=dot></span>{verdict}</p>",
         f"<p class=meta>{detalle}</p>",
     ]
+    if banco == "Banco no identificado":
+        partes.append("<p class=nota>el documento no imprime el nombre del banco ni una cuenta que lo identifique "
+                      "(puede venir tapada, como ES******0480): el extracto se lee igual, pero no se puede decir "
+                      "de qué banco es</p>")
     for n in getattr(st, "notes", []) or []:
         # el banco salio del codigo de cuenta y no de un nombre impreso: se dice, no se presenta como escrito
         partes.append(f"<p class=nota>{_html.escape(n)}</p>")
