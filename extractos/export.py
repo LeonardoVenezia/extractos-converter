@@ -34,8 +34,14 @@ def nota(t) -> str:
     return "; ".join(dict.fromkeys(dichos))
 
 
+def _monto(t):
+    """Cero es un dato ('no hubo movimiento'); una celda vacía es 'no lo sé'. Un renglón cuyo importe no se pudo
+    leer ni deducir del saldo no sale con 0,00, porque alguien lo va a sumar: sale vacío y la nota dice por qué."""
+    return "" if "sin_prueba_monto_ilegible" in t.flags else str(t.amount)
+
+
 def _row(t):
-    return [t.date.isoformat(), t.description, str(t.amount), "" if t.balance is None else str(t.balance),
+    return [t.date.isoformat(), t.description, _monto(t), "" if t.balance is None else str(t.balance),
             ";".join(t.flags) or "ok", nota(t), t.currency or "", t.section + 1]
 
 
@@ -54,7 +60,7 @@ def to_xlsx(st, path):
     ws.title = "Movimientos"
     ws.append(HEAD)
     for t in st.txns:
-        ws.append([t.date, t.description, float(t.amount), None if t.balance is None else float(t.balance),
+        ws.append([t.date, t.description, _monto(t), None if t.balance is None else float(t.balance),
                    ";".join(t.flags) or "ok", nota(t), t.currency or "", t.section + 1])
     for r in ws.iter_rows(min_row=2, min_col=1, max_col=1):
         r[0].number_format = "yyyy-mm-dd"

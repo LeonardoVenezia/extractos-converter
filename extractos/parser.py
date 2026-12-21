@@ -1898,6 +1898,37 @@ def _mismatches(txns):
     return sum(1 for t in txns if any(f.startswith("balance_mismatch") for f in t.flags))
 
 
+def _importe_por_saldos_vecinos(part, desc, warnings):
+    """Un renglon con fecha cuyo importe no se pudo leer no queda en cero ni desaparece: si entre el saldo de
+    arriba y el de abajo hay exactamente ese renglon, su importe es la diferencia entre los dos saldos, descontado
+    el importe del renglon de arriba. Se marca como deducido del saldo (nunca como leido) y el descuadre falso del
+    renglon de arriba se retira, porque la causa era este. Si no hay saldos a los dos lados, o hay mas de un
+    renglon ilegible seguido, no se inventa nada: la fila queda ilegible y sin importe (no un cero)."""
+    n = 0
+    for i, t in enumerate(part):
+        if "sin_prueba_monto_ilegible" not in t.flags:
+            continue
+        if i == 0 or i + 1 >= len(part):
+            continue
+        a, b = part[i - 1], part[i + 1]
+        if a.balance is None or b.balance is None or a.amount is None or b.amount is None:
+            continue
+        if "sin_prueba_monto_ilegible" in b.flags:
+            continue                        # dos ilegibles seguidos: la diferencia no se puede repartir
+        x = (a.balance - a.amount - b.balance) if desc else (b.balance - a.balance - b.amount)
+        t.amount = x
+        t.flags = [f for f in t.flags if f not in ("sin_prueba_monto_ilegible", "sin_prueba")] + ["amount_from_balance"]
+        t.balance = (a.balance - a.amount) if desc else (a.balance + a.amount)
+        delta = b.balance - a.balance
+        a.flags = [f for f in a.flags
+                   if not (f.startswith("balance_mismatch") and abs(Decimal(f.split(":", 1)[1])) == abs(delta))]
+        n += 1
+    if n:
+        warnings.append(f"{n} renglón(es) con el importe ilegible se completaron con la diferencia entre los "
+                        f"saldos de arriba y de abajo: el importe está deducido, no leído")
+    return n
+
+
 def _reconcile(raw, opening, dec):
     """Reconcilia la cadena de saldos. Algunos bancos (BBVA Espana) imprimen lo mas nuevo primero: ahi la
     relacion impresa es saldo[fila] = saldo[fila de abajo] + importe[fila], que es la misma cuenta leida al
@@ -1920,8 +1951,25 @@ def _reconcile(raw, opening, dec):
             for t in rev:
                 t.flags.append("cadena_descendente")
             rev.reverse()
+            _tras_derivar_ilegibles(rev, True, warns2, dec)
             return rev, warns2, True
+    _tras_derivar_ilegibles(txns, False, warns, dec)
     return txns, warns, False
+
+
+def _tras_derivar_ilegibles(txns, desc, warns, dec):
+    """Completa los importes ilegibles con la diferencia de saldos y rehace el aviso de descuadres: el descuadre
+    que provocaba el renglon ilegible deja de figurar cuando el importe ya se dedujo."""
+    if not _importe_por_saldos_vecinos(txns, desc, warns):
+        return
+    warns[:] = [w for w in warns if "no cuadran con el saldo impreso" not in w]
+    bad = [(t, f.split(":", 1)[1]) for t in txns for f in t.flags if f.startswith("balance_mismatch")]
+    if bad:
+        det = "; ".join(f"{t.date:%d/%m/%Y} {t.description[:40]}: leido {t.amount}, el saldo implica {d}"
+                        for t, d in bad[:5])
+        warns.append(f"{len(bad)} de {len(txns)} movimientos no cuadran con el saldo impreso "
+                     f"({len(txns) - len(bad)} sí cierran contra su saldo): {det}"
+                     + ("" if len(bad) <= 5 else f" (y {len(bad) - 5} mas)"))
 
 
 def _dbcr_sign(r):
