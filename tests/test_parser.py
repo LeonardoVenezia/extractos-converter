@@ -1101,3 +1101,14 @@ class ResumenDeTarjeta(unittest.TestCase):
                         ("9.000,00", 420)))]
         st = parse_lines(lines, "")
         self.assertEqual(len(st.txns), 1)
+
+
+class ImporteElegidoPorElSaldo(unittest.TestCase):
+    """Con dos subcolumnas de importe, el que vale es el que hace cerrar el saldo."""
+
+    def test_entre_los_impresos_gana_el_que_cierra(self):
+        from decimal import Decimal as D
+        from extractos.parser import _importe_que_cierra
+        self.assertEqual(_importe_que_cierra(["1.000,00", "2.500,00"], D("-2500.00"), ","), D("-2500.00"))
+        self.assertIsNone(_importe_que_cierra(["1.000,00", "2.500,00"], D("-999.00"), ","))
+        self.assertIsNone(_importe_que_cierra([], D("10"), ","))

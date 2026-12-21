@@ -971,7 +971,7 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
                 v = parse_amount(cells["balance"], dec)
                 if (v < 0) != (marker < 0):
                     cells["balance"] = ("-" + cells["balance"].lstrip("-+")) if marker < 0 else cells["balance"].lstrip("-+")
-            cur = {"date": d, "desc": desc, "cells": cells, "page": pno, "raw": text, "noyear": noyear, "sec_sign": sec_sign, "grp": grp, "tgroup": tgroup}
+            cur = {"date": d, "desc": desc, "cells": cells, "alt": [w["text"] for w in am], "page": pno, "raw": text, "noyear": noyear, "sec_sign": sec_sign, "grp": grp, "tgroup": tgroup}
             if balance_only:                     # amount printed on the next line: keep the row open
                 cur["pending"] = True
             if prev_desc:
@@ -1948,6 +1948,19 @@ def _prints_negatives(raw) -> bool:
 FILLER_RE = re.compile(r"^\s*(?:sin\s+(?:cargos|movimientos|operaciones)|no\s+aplica)\b", re.I)
 
 
+def _importe_que_cierra(alternativas, delta, dec):
+    """Entre los importes impresos en el renglon, el que hace que el saldo se mueva exactamente 'delta'."""
+    for alt in alternativas or []:
+        try:
+            v = parse_amount(alt, dec)
+        except (ValueError, ArithmeticError):
+            continue
+        for cand in (v, -v):
+            if cand == delta:
+                return cand
+    return None
+
+
 def _reconcile_dir(raw, opening, dec):
     txns, warnings = [], []
     prev = opening
@@ -2003,7 +2016,16 @@ def _reconcile_dir(raw, opening, dec):
                 amt = delta
                 flags = [f for f in flags if f != "sign_inferred"] + ["sign_fixed_by_balance", "signo_del_saldo"]
             else:
-                flags.append(f"balance_mismatch:{delta}")
+                # El saldo es el juez: si el renglon trae mas de un importe impreso (dos subcolumnas de la misma
+                # cuenta, una de ellas vacia), el importe de la fila es el que hace cerrar el saldo. Se elige entre
+                # numeros IMPRESOS en el renglon; si ninguno cierra, la fila queda marcada con el saldo antes y
+                # despues, para que se vea por que.
+                elegido = _importe_que_cierra(r.get("alt"), delta, dec)
+                if elegido is not None:
+                    amt = elegido
+                    flags = [f for f in flags if f != "sign_inferred"] + ["importe_elegido_por_saldo"]
+                else:
+                    flags.append(f"balance_mismatch:{delta}")
         elif bal is None and "sign_inferred" in flags:
             unsigned_unverified += 1
         if amt is None and "unreadable" in c:

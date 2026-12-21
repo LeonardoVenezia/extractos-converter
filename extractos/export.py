@@ -9,6 +9,8 @@ HEAD = ["fecha", "descripcion", "monto", "saldo", "verificacion", "nota", "moned
 # 'amount_from_balance' no dice nada a quien abre el CSV en Excel.
 NOTAS = (
     ("amount_from_balance", "importe deducido del saldo, no leído del renglón"),
+    ("importe_elegido_por_saldo", "importe elegido entre los impresos en el renglón porque es el que hace "
+                                  "cerrar el saldo"),
     ("repaired_by_model", "importe propuesto por el modelo de reparación"),
     ("sin_prueba_monto_ilegible", "monto ilegible en el renglón"),
     ("importe_ilegible", "monto ilegible en el renglón"),

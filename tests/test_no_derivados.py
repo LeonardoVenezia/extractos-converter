@@ -11,7 +11,7 @@ from extractos import parser, repair
 
 # marcas que dicen que el monto (o su signo) no salio del renglon tal como lo imprime el banco
 MARCAS = ("amount_from_balance", "repaired_by_model", "signo_del_saldo", "sign_fixed_by_balance",
-          "sign_por_dbcr", "sign_por_seccion", "signo_convencion_tarjeta")
+          "sign_por_dbcr", "sign_por_seccion", "signo_convencion_tarjeta", "importe_elegido_por_saldo")
 # lineas que no derivan nada: leen el monto de una celda del PDF o de la respuesta del modelo, o dejan el
 # valor en neutro antes de decidir
 LECTURAS = ("parse_amount", "json.loads")

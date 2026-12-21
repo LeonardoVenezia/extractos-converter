@@ -16,7 +16,8 @@ MARCAS_QUE_PRUEBAN = frozenset({
     "perfil_validado", "perfil_no_validado",
 })
 
-SIN_PRUEBA_FUERTE = ("amount_from_balance", "repaired_by_model", "sin_saldo", "cubierto_por_total_extracto")
+SIN_PRUEBA_FUERTE = ("amount_from_balance", "repaired_by_model", "sin_saldo", "cubierto_por_total_extracto",
+                     "importe_elegido_por_saldo")
 
 
 def row_level(flags) -> str:
