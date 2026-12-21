@@ -146,3 +146,37 @@ class DeDondeSalioElBanco(unittest.TestCase):
         self.assertTrue(any("se detectó por el código de entidad de la cuenta impresa" in n for n in st.notes),
                         st.notes)
         self.assertEqual(st.warnings, [])          # una nota no es una advertencia: no cambia el veredicto
+
+
+class BancoFueraDelEncabezado(unittest.TestCase):
+    """Cuando el nombre no está en el encabezado: qué evidencia alcanza y cuál no."""
+
+    def test_la_marca_en_la_leyenda_del_pie_alcanza(self):
+        # Itaú Brasil: el encabezado no nombra el banco, la leyenda del pie sí, una sola vez
+        from extractos.banks import detect_bank_detalle
+        lineas = ["Extrato de conta corrente - 31/07/2024 a 31/08/2024",
+                  "Data Lancamento Valor (R$) Saldo (R$)",
+                  "31/07 SISPAG FORNECEDORES 8219 280.990,10-",
+                  "Legenda:", "Itau"]
+        self.assertEqual(detect_bank_detalle(lineas)[0], "Itaú (BR)")
+
+    def test_el_encabezado_le_gana_a_una_tabla_anexa(self):
+        # Monex: el encabezado dice el emisor; mas abajo una tabla anexa nombra BBVA y un renglon dice BANAMEX
+        from extractos.banks import detect_bank_detalle
+        lineas = ["FIDEICOMISO F/3087 BANCO MONEX, S.A INSTITUCION DE BANCA MULTIPLE,",
+                  "30/Abr INT 116013423 0.00 5.80 2,077,129.99",
+                  "BBVA MEXICO",
+                  "30/Abr BANAMEX 116013423 0.00 5.80 0.00 2,077,129.99"]
+        self.assertEqual(detect_bank_detalle(lineas)[0], "Banco Monex")
+
+    def test_dos_bancos_en_el_encabezado_no_deciden(self):
+        from extractos.banks import detect_bank_detalle
+        lineas = ["ESTADO DE CUENTA BANORTE", "CONVENIO BANAMEX",
+                  "30/Abr INT 116013423 0.00 5.80 2,077,129.99"]
+        self.assertEqual(detect_bank_detalle(lineas), ("Desconocido", "nombres_en_contradiccion"))
+
+    def test_un_nombre_solo_dentro_de_un_movimiento_no_decide(self):
+        from extractos.banks import detect_bank_detalle
+        lineas = ["ESTADO DE CUENTA",
+                  "30/Abr SPEI RECIBIDO DE BBVA MEXICO 1.000,00"]
+        self.assertEqual(detect_bank_detalle(lineas), ("Desconocido", "solo_movimientos"))

@@ -55,6 +55,11 @@ BANKS = {
     # lo que distingue al colombiano, y es lo que imprime en su encabezado
     "Banco Popular (CO)": ("CO", ["bancopopular.com.co"]),
     "Davivienda": ("CO", ["davivienda"]),
+    # Itau Brasil: el extracto no imprime el nombre en el encabezado, lo imprime una sola vez en el bloque de la
+    # leyenda al pie ("Legenda: ... Itau"). Se acepta la marca sola porque es la marca del banco y no una palabra
+    # que aparezca en otra parte del documento: si el nombre cae dentro de un movimiento, la deteccion lo descarta
+    # igual que con los demas bancos. No se agrega "itau unibanco" suelto porque ese nombre no aparece en el PDF.
+    "Itaú (BR)": ("BR", ["itau"]),
 }
 
 DECIMAL_HINT = {"AR": ",", "ES": ",", "CL": ",", "CO": ",", "MX": "."}
@@ -171,6 +176,14 @@ def _hits(lineas, loose: bool):
     return out
 
 
+def _zona_encabezado(lineas):
+    """Hasta donde llega el encabezado: la primera fila que trae fecha e importe es el comienzo de la tabla."""
+    for i, l in enumerate(lineas):
+        if re.search(r"\d{1,2}[/\-.]\d{1,2}", l) and re.search(r"\d[.,]\d{2}\b", l):
+            return i
+    return len(lineas)
+
+
 def detect_bank_detalle(lineas):
     """(banco, motivo) mirando primero el encabezado y el pie legal, y nunca decidiendo por un movimiento.
 
@@ -181,11 +194,23 @@ def detect_bank_detalle(lineas):
     """
     if isinstance(lineas, str):
         lineas = lineas.splitlines() or [lineas]
+    corte = _zona_encabezado(lineas)
     for loose in (False, True):
         hits = _hits(lineas, loose)
         afuera = [h for h in hits if not h[3]]
         if afuera:
-            return min(afuera)[2], None
+            # El nombre que decide es el del encabezado (antes de la primera fila con fecha e importe): ahi el
+            # banco se nombra como emisor. Un nombre mas abajo puede ser el de una tabla anexa o el de la
+            # contraparte en un renglon sin palabras de movimiento, asi que solo decide si el encabezado no
+            # nombro a nadie. Si en la misma zona aparecen dos bancos distintos no se elige ninguno.
+            cabeza = [h for h in afuera if h[0] < corte]
+            for zona in (cabeza, afuera):
+                if not zona:
+                    continue
+                nombres = {h[2] for h in zona}
+                if len(nombres) > 1:
+                    return "Desconocido", "nombres_en_contradiccion"
+                return min(zona)[2], None
         if hits:
             # solo aparece dentro de movimientos: no alcanza para decidir el banco. Antes de darlo por perdido,
             # el numero de cuenta del documento dice la entidad (IBAN o cuenta espanola)

@@ -665,6 +665,9 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
         # otra (dos cuentas). Lo que no se puede distinguir de un pie de pagina que repite el periodo en todas las
         # hojas es una segunda copia a la que le falta la hoja de datos, y avisar por eso marcaria como sospechoso
         # cualquier extracto de dos paginas con el encabezado repetido.
+    if motivo_banco == "nombres_en_contradiccion":
+        warnings.append("el documento nombra a más de un banco fuera de los movimientos: no alcanza para decidir "
+                        "cuál emitió el extracto, así que queda sin banco detectado")
     if motivo_banco == "solo_movimientos":
         warnings.append("el nombre del banco aparece solo dentro de movimientos: no se usa para decidir el banco, "
                         "así que el extracto queda sin banco detectado")
