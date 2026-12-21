@@ -163,6 +163,71 @@ class Repair(unittest.TestCase):
         self.assertIn("repaired_by_model", st.txns[2].flags)
 
 
+class ConsumosDeTarjeta(unittest.TestCase):
+    """La tabla de consumos de la tarjeta no imprime saldo por fila: lo que se prueba es que sume el total que
+    imprime el resumen. La tabla de impuestos tiene las mismas columnas y no es la de consumos."""
+
+    @staticmethod
+    def _w(text, x0):
+        return {"text": text, "x0": x0, "x1": x0 + 6.0 * len(text), "top": 100.0}
+
+    def _lines(self, con_impuestos=True):
+        L = [
+            (1, [self._w(t, x) for t, x in [("Movimientos", 23), ("en", 60), ("pesos", 80)]]),
+            (1, [self._w(t, x) for t, x in [("Saldo", 40), ("Inicial", 90), ("1000.00", 500)]]),
+            (1, [self._w(t, x) for t, x in [("Fecha", 40), ("Movimiento", 150), ("Importe", 400), ("Saldo", 500)]]),
+            (1, [self._w(t, x) for t, x in [("01/07/26", 40), ("Pago", 150), ("-100.00", 400), ("900.00", 500)]]),
+            (1, [self._w("Tarjeta", 23)]),
+            (1, [self._w(t, x) for t, x in [("Consumos", 23), ("del", 96), ("mes", 120)]]),
+            (1, [self._w(t, x) for t, x in [("Fecha", 25), ("Comprobante", 80), ("Descripcion", 145),
+                                            ("Cuota", 351), ("Pesos", 447), ("Dolares", 513)]]),
+            (1, [self._w(t, x) for t, x in [("02/07/26", 25), ("001", 80), ("Compra", 145), ("uno", 190),
+                                            ("500.00", 447)]]),
+            (1, [self._w(t, x) for t, x in [("03/07/26", 25), ("002", 80), ("Compra", 145), ("dos", 190),
+                                            ("300.00", 447)]]),
+            (1, [self._w(t, x) for t, x in [("05/07/26", 25), ("003", 80), ("Compra", 145), ("en", 190),
+                                            ("dolares", 210), ("1.36", 513)]]),
+            (1, [self._w(t, x) for t, x in [("Consumos", 23), ("totales", 60), ("800.00", 430)]]),
+        ]
+        if con_impuestos:
+            L += [
+                (1, [self._w("Impuestos", 23)]),
+                (1, [self._w(t, x) for t, x in [("Fecha", 25), ("Descripcion", 83), ("Pesos", 447),
+                                                ("Dolares", 513)]]),
+                (1, [self._w(t, x) for t, x in [("04/07/26", 25), ("Percepcion", 83), ("50.00", 441)]]),
+                (1, [self._w(t, x) for t, x in [("Total", 330), ("50.00", 443)]]),
+            ]
+        return L
+
+    def test_los_consumos_suman_el_total_impreso_y_entran_probados(self):
+        from extractos.parser import parse_lines
+        st = parse_lines(self._lines(), "")
+        consumos = [t for t in st.txns if "consumo_tarjeta" in t.flags and "consumo_en_dolares" not in t.flags]
+        self.assertEqual(len(consumos), 2)      # el consumo en dolares no entra en la suma en pesos
+        dolares = [t for t in st.txns if "consumo_en_dolares" in t.flags]
+        self.assertEqual(len(dolares), 1)       # pero si es una fila del archivo: es un gasto real
+        self.assertEqual(sum(abs(t.amount) for t in consumos), D("800.00"))
+        self.assertTrue(all("cubierto_por_total_seccion" in t.flags for t in consumos))
+        self.assertTrue(any("consumos de la tarjeta suman" in w for w in st.warnings))
+
+    def test_la_tabla_de_impuestos_no_es_la_de_consumos(self):
+        from extractos.parser import parse_lines
+        st = parse_lines(self._lines(), "")
+        consumos = [t for t in st.txns if "consumo_tarjeta" in t.flags]
+        self.assertFalse(any(abs(t.amount) == D("50.00") for t in consumos))
+
+    def test_si_no_suman_el_total_no_entran(self):
+        from extractos.parser import parse_lines
+        L = self._lines()
+        for _, ws in L:
+            for w in ws:
+                if w["text"] == "300.00":
+                    w["text"] = "350.00"          # la suma da 850 contra un total impreso de 800
+        st = parse_lines(L, "")
+        self.assertFalse(any("consumo_tarjeta" in t.flags for t in st.txns))
+        self.assertTrue(any("no suman" in w or "No se incluyen" in w for w in st.warnings))
+
+
 class Garbled(unittest.TestCase):
     def _lines(self, fn, ):
         import pdfplumber
