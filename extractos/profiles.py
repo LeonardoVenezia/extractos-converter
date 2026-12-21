@@ -99,6 +99,28 @@ PROFILES = {
                  "mismo layout.",
         "validated": False,
     },
+    "actinver": {
+        "slug": "actinver",
+        "bank": "Banco Actinver",
+        "detect": "Banco Actinver",
+        "columns": [("date", "Día"), ("skip", "Operación"), ("desc", "Descripción"),
+                    ("debit", "Cargo"), ("credit", "Abono"), ("balance", "Saldo")],
+        "opening": None,
+        "closing": None,
+        "closing_marker": False,
+        "stop": ["INSTRUMENTOS DE DEUDA", "NO EXISTEN CARGOS", "COMISIONES COBRADAS",
+                 "DEPÓSITOS EN EFECTIVO"],
+        "skip_rows": ["DETALLE DE MOVIMIENTOS"],
+        "negative": "minus_prefix",
+        "notes": "Probado contra el estado de cuenta real de la cuenta de inversión de Puerto Vallarta (09/2024): "
+                 "7 movimientos, cadena 5,71 -> 10,48 contra los saldos impresos. Lo que el perfil declara es donde "
+                 "termina el detalle: después de la cuenta eje el banco imprime un anexo de operaciones de "
+                 "instrumentos ('Oper/Liq Folio Descripción Plusvalía Títulos Precio IVA Comisiones Cargo Abono') "
+                 "con las mismas operaciones de la cuenta, y una tabla de comisiones y depósitos que tampoco son "
+                 "movimientos. El extracto NO queda verificado igual: el 'saldo final' del resumen es la cartera "
+                 "(fondos 98.036.753,35 + cuenta eje 10,48 = 98.036.763,83), no el cierre de la cuenta eje.",
+        "validated": True,
+    },
     "nacion": {
         "slug": "nacion",
         "bank": "Banco de la Nación Argentina",

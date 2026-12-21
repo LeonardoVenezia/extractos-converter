@@ -35,8 +35,11 @@ class Registro(unittest.TestCase):
             if fila["nivel"] == "verificado":
                 self.assertTrue(any(e["prueba"] == "verificado" for e in fila["archivos"]), fila["banco"])
 
-    def test_todos_los_perfiles_estan_declarados_sin_archivo(self):
-        self.assertEqual(compat.perfiles_declarados(), compat.perfiles_del_parser())
+    def test_todos_los_perfiles_estan_declarados(self):
+        # Todo perfil esta declarado: como hipotesis sin archivo, o como perfil ya probado contra un PDF real
+        # (Actinver, que no verifica igual porque su resumen imprime la cartera de fondos como saldo final).
+        probados = {p["slug"] for p in profiles.PROFILES.values() if p.get("validated")}
+        self.assertEqual(compat.perfiles_declarados() | probados, compat.perfiles_del_parser())
 
     def test_un_perfil_nunca_cuenta_como_banco_probado(self):
         for banco, slug in compat.PERFILES_SIN_ARCHIVO.items():

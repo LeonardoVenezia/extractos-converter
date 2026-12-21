@@ -773,7 +773,9 @@ class ResumenDeDosCuentas(unittest.TestCase):
         # la fila cierra contra 99.999,00, que no es el cierre impreso de ninguna de las dos cuentas
         st = parse_lines(self._lines("99.999,00", cierre_cuenta1="98.000,00"), "Banco Santander")
         self.assertNotEqual(st.proof_level, "fila_por_fila")
-        self.assertTrue(any("saldo final impreso" in w and "distinto del último saldo" in w for w in st.warnings), st.warnings)
+        self.assertTrue(any("no es el del detalle" in w and "se queda con el del detalle" in w for w in st.warnings),
+                        st.warnings)
+        self.assertEqual(st.closing, D("99999.00"))     # el cierre del detalle, no el del resumen
 
 
 class FechaPegadaAReferencia(unittest.TestCase):

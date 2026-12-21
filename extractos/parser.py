@@ -856,7 +856,13 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None) -> Statem
                 warnings.append("el resumen imprime más de una cuenta: el detalle se controla contra el saldo "
                                 "inicial y el cierre de la suya")
             else:
-                warnings.append(f"saldo final impreso {c} distinto del último saldo {last.balance}" + (f" (sección {n + 1})" if len(sections) > 1 else ""))
+                # El resumen imprime un cierre que no es el del detalle (Actinver: su 'saldo final' es la cartera
+                # de fondos mas la cuenta eje). No se emparejan: se muestra el cierre del detalle, que es el ultimo
+                # saldo impreso de sus filas, y la advertencia dice cual imprime el resumen.
+                warnings.append(f"el resumen imprime un saldo final de {c} que no es el del detalle: el detalle "
+                                f"cierra en {last.balance} y el extracto se queda con el del detalle"
+                                + (f" (sección {n + 1})" if len(sections) > 1 else ""))
+                c = last.balance
         summaries.append({"section": n, "currency": sec["ccy"], "opening": o, "closing": c, "rows": len(part),
                           "opening_derived": derived_opening})
         txns += part
