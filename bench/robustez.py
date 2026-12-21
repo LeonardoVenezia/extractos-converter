@@ -71,6 +71,32 @@ def mutante_mezclado(path, otro, destino):
     return f"con la primera pagina de {os.path.basename(otro)} pegada al final"
 
 
+def mutante_falta_medio(path, destino, azar):
+    """Se saca una hoja del medio: el extracto queda con un hueco entre dos movimientos que si estan."""
+    n = _paginas(path)
+    if n < 3:
+        return None
+    i = azar.randrange(1, n - 1)
+    _copia_paginas(path, destino, [p for p in range(n) if p != i])
+    return f"sin la pagina {i + 1} de {n}"
+
+
+def mutante_pagina_cambiada(path, otro, destino, azar):
+    """Una hoja del medio reemplazada por una hoja del medio de otro extracto del mismo banco."""
+    n, m = _paginas(path), _paginas(otro)
+    if n < 3 or m < 3:
+        return None
+    i, j = azar.randrange(1, n - 1), azar.randrange(1, m - 1)
+    with fitz.open(path) as a, fitz.open(otro) as b, fitz.open() as out:
+        for p in range(n):
+            if p == i:
+                out.insert_pdf(b, from_page=j, to_page=j)
+            else:
+                out.insert_pdf(a, from_page=p, to_page=p)
+        out.save(destino)
+    return f"pagina {i + 1} cambiada por la {j + 1} de {os.path.basename(otro)}"
+
+
 def mutante_repetido(path, destino):
     """El mismo estado de cuenta pegado dos veces: misma cuenta, mismo periodo."""
     with fitz.open(path) as a, fitz.open() as out:
@@ -193,6 +219,8 @@ def main(argv=None):
                 ("repetido", lambda d: mutante_repetido(path, d)),
                 ("otra_cuenta", lambda d: mutante_otra_cuenta(path, otro, d) if _mismo_banco(path, otro) else None),
                 ("sin_cuenta", lambda d: mutante_sin_cuenta(path, otro, d)),
+                ("falta_medio", lambda d: mutante_falta_medio(path, d, azar)),
+                ("pagina_cambiada", lambda d: mutante_pagina_cambiada(path, otro, d, azar) if _mismo_banco(path, otro) else None),
             ]
             for nombre, hacer in pruebas:
                 destino = os.path.join(tmp, f"{nombre}-{i}.pdf")
@@ -205,7 +233,11 @@ def main(argv=None):
                 verde = r["verified"]
                 if verde:
                     quedan_verdes += 1
-                if nombre == "otra_cuenta":
+                if nombre == "pagina_cambiada":
+                    igual_nivel = r["level"] == base["level"] and verde == base["verified"]
+                    marca = ("mismo nivel que el original (ojo: la hoja era de otro extracto)" if igual_nivel
+                             else "el veredicto se cae")
+                elif nombre == "otra_cuenta":
                     # dos cuentas distintas en el mismo archivo son legitimas: tiene que quedar en el mismo nivel
                     # que el original, ni mas ni menos
                     igual_nivel = r["level"] == base["level"] and verde == base["verified"]
