@@ -1,0 +1,20 @@
+# Caddy termina el TLS (certificado automatico) y pasa los pedidos al conversor.
+# Reemplazar el dominio por el real. Caddy necesita los puertos 80 y 443 abiertos y el dominio apuntando al host.
+extractos.ejemplo.com {
+	encode zstd gzip
+
+	# el limite diario por cliente se calcula con esta cabecera (TRUST_PROXY=1 en el proceso)
+	reverse_proxy 127.0.0.1:8080 {
+		header_up X-Forwarded-For {remote_host}
+	}
+
+	# un PDF de 10 MB tarda como mucho ~90 s con OCR: no cortar antes
+	timeouts {
+		read_body 60s
+		write 120s
+	}
+
+	log {
+		output discard
+	}
+}

@@ -31,6 +31,10 @@ RESULT_TTL = 300
 # Un pedido de la web no puede quedar colgado: el OCR de un escaneo tarda ~20 s por pagina, asi que con el tope
 # de 10 paginas podria pasar de los tres minutos. Se corta a los 120 s y se dice que hacer. El CLI no tiene tope.
 OCR_TIMEOUT = float(os.environ.get("OCR_TIMEOUT", "120"))
+# Tope de reloj por pedido: si la conversion no termino en este tiempo se contesta 504 en vez de dejar la conexion
+# colgada. El OCR ya tiene su propio tope; esto cubre el resto (un PDF enorme, una tabla patologica).
+REQUEST_TIMEOUT = float(os.environ.get("REQUEST_TIMEOUT", "90"))
+TRUST_PROXY = os.environ.get("TRUST_PROXY", "").strip().lower() in ("1", "true", "yes", "si")
 
 CSS = """
 :root{--ok:#0f7b3f;--ok-bg:#e9f6ee;--warn:#8a5300;--warn-bg:#fdf1de;--bad:#a1281d;--bad-bg:#fdecea;
@@ -148,6 +152,16 @@ def extract_upload(headers, body: bytes):
     return pdf, (fmt if fmt in ("xlsx", "csvsplit", "ofx", "qif") else "csv"), ver
 
 
+def _cliente(handler):
+    """IP del cliente para el limite diario. Detras de un proxy todos los pedidos vienen de la misma IP, asi que
+    con TRUST_PROXY se usa el primero de X-Forwarded-For (lo agrega el proxy, no el cliente)."""
+    if TRUST_PROXY:
+        xff = handler.headers.get("X-Forwarded-For") or ""
+        if xff.strip():
+            return xff.split(",")[0].strip()
+    return handler.client_address[0]
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):          # never log uploads
         pass
@@ -172,10 +186,14 @@ class Handler(BaseHTTPRequestHandler):
         self._send(code, "text/html; charset=utf-8", page.encode())
 
     def do_GET(self):
+        if self.path.startswith("/healthz"):
+            # lo usan el proxy y la plataforma para saber si el proceso esta vivo: no toca el parser ni el disco
+            return self._send(200, "text/plain; charset=utf-8", b"ok")
         if self.path.startswith("/d/"):
             return self._download(self.path[3:])
-        self._send(200, "text/html; charset=utf-8",
-                   (FORM % {"css": CSS, "mb": MAX_BYTES // 1048576, "pages": MAX_PAGES}).encode())
+        return self._send(200, "text/html; charset=utf-8",
+                          (FORM % {"css": CSS.replace("%%", "%"), "mb": MAX_BYTES // 1048576,
+                                   "pages": MAX_PAGES}).encode())
 
     def _download(self, token):
         item = _results.pop(token, None)          # un solo uso: el archivo no queda guardado
@@ -204,7 +222,7 @@ class Handler(BaseHTTPRequestHandler):
         if not _slots.acquire(blocking=False):
             return self._err(503, "Hay muchas conversiones en curso. Probá de nuevo en un minuto.")
         try:
-            if not allowed(self.client_address[0], pages):
+            if not allowed(_cliente(self), pages):
                 return self._err(429, "Llegaste al límite diario de páginas.")
             return self._convert(pdf, fmt, ver)
         finally:
@@ -427,10 +445,22 @@ def _summary_page(st, token, filename, note):
             f"<style>{CSS}</style><div class=wrap><div class=card>" + "".join(partes) + "</div></div>")
 
 
-def main(port=8080):
-    ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+def main(port=None):
+    """Arranca el servidor. HOST y PORT salen del entorno para poder desplegarlo detras de un proxy.
+
+    Por defecto escucha en 127.0.0.1: nadie puede alcanzarlo desde afuera. En un despliegue publico se pone
+    HOST=0.0.0.0 y el proxy (Caddy, nginx) termina el TLS y pasa el pedido; con TRUST_PROXY=1 el limite diario
+    por cliente usa X-Forwarded-For en vez de la IP del proxy, que si no seria la misma para todos.
+    """
+    host = os.environ.get("HOST", "127.0.0.1")
+    port = int(port if port is not None else os.environ.get("PORT", "8080"))
+    srv = ThreadingHTTPServer((host, port), Handler)
+    srv.daemon_threads = True
+    print(f"extractos: escuchando en http://{host}:{port} (MAX_MB={MAX_BYTES // 1048576}, "
+          f"MAX_PAGES={MAX_PAGES}, DAILY_PAGES={DAILY_PAGES}, TRUST_PROXY={TRUST_PROXY})", flush=True)
+    srv.serve_forever()
 
 
 if __name__ == "__main__":
     import sys
-    main(int(sys.argv[1]) if len(sys.argv) > 1 else 8080)
+    main(int(sys.argv[1]) if len(sys.argv) > 1 else None)

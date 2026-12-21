@@ -1,0 +1,30 @@
+# Alternativa sin Docker: systemd + el repo en /opt/extractos.
+[Unit]
+Description=Conversor de extractos bancarios
+After=network.target
+
+[Service]
+Type=simple
+User=extractos
+WorkingDirectory=/opt/extractos
+Environment=HOST=127.0.0.1
+Environment=PORT=8080
+Environment=MAX_MB=10
+Environment=MAX_PAGES=10
+Environment=DAILY_PAGES=30
+Environment=MAX_CONCURRENT=2
+Environment=REQUEST_TIMEOUT=90
+Environment=TRUST_PROXY=1
+ExecStart=/opt/extractos/.venv/bin/python -m extractos.web
+Restart=on-failure
+RestartSec=3
+
+# el proceso no necesita escribir en ningun lado: los PDFs van a un temporal que se borra
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/tmp
+
+[Install]
+WantedBy=multi-user.target

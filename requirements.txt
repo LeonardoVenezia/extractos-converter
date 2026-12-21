@@ -1,0 +1,4 @@
+# Dependencias del motor y de la web. El OCR es opcional: si falta el binario, el conversor lee los PDFs con
+# capa de texto y avisa cuando el archivo es un escaneo.
+pdfplumber==0.11.10
+openpyxl==3.1.5

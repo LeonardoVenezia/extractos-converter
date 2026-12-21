@@ -198,3 +198,10 @@ De ahí salieron dos cambios al perfil de Santander (AR): el cierre ahora tambi�
 Se activan solos cuando el PDF menciona el banco (`--no-profile` los apaga, `--profile <banco>` fuerza uno). El CSV marca cada fila con `perfil_no_validado` y el XLSX lo anota en la hoja Resumen, para que nadie confunda "leí este archivo" con "este banco está soportado".
 
 Un perfil pasa a la tabla de bancos verificados solo cuando aparece un PDF emitido por ese banco y cierra contra su saldo impreso. Los datos de layout se tomaron de ese repo (licencia MIT, archivo `formats/<banco>.json`); el código de este repo es propio.
+
+## Desplegar
+
+El paquete para ponerlo en internet (Dockerfile, Caddy, systemd, variables de entorno y lo que hay que tener en
+cuenta) está en [`deploy/`](deploy/README.md). Resumen: un solo proceso, una sola instancia, sin base de datos ni
+almacenamiento; hace falta un servidor de US$4-6/mes o una plataforma tipo Fly.io, un dominio, y nada más. Los
+tests corren en GitHub Actions en cada push (`.github/workflows/tests.yml`).
