@@ -415,6 +415,13 @@ def _header_kinds(words):
                     break
     if saldos:
         kinds["balance"] = max(saldos, key=lambda p: p[0])[1]     # empate: el primero impreso
+    if not any(k in kinds for k in ("amount", "debit", "credit", "balance")):
+        # Tabla de consumos de tarjeta: 'Fecha Comprobante Descripcion Cuota Pesos Dolares'. No dice 'importe' en
+        # ningun lado; se reconoce por el conjunto de columnas, no por una palabra suelta. La columna de la moneda
+        # de la cuenta es el importe del consumo y Cuota dice en cuantas cuotas se pago.
+        ccy = [w for w in words if norm(w["text"]).strip(":.") in ("pesos", "dolares", "usd")]
+        if len(ccy) >= 2 and "date" in kinds:
+            kinds["amount"] = ccy[0]
     return kinds
 
 
@@ -758,6 +765,8 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
     # la SECCION: los totales y las cuotas no son movimientos dentro de la seccion de tarjeta, y si lo son en
     # una cuenta (un movimiento que dice 'cuotas' es un movimiento).
     en_tarjeta = False
+    cols_tarjeta = False           # las columnas vigentes son las de la tabla de consumos (sin saldo)
+    tarjeta_total = None           # total de consumos que imprime el resumen: contra eso se prueba la suma
     sec_titulo = ""                # el titulo que imprime la seccion ('Movimientos en pesos', 'Tarjetas')
     resumen_tarjeta = 0
     # Un extracto que imprime el saldo de cierre una vez por dia (y no por fila) repite esa linea: si aparece mas
@@ -811,6 +820,14 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
             en_tarjeta = "tarjeta" in norm(text)
             cur = None
             continue
+        if en_tarjeta and re.search(r"consumos?\s+totales", norm(text)) and amounts:
+            # 'Consumos totales $ 1.379.747,27': no es un movimiento, es el numero contra el que se prueba la suma
+            try:
+                tarjeta_total = abs(parse_amount(amounts[0]["text"], dec))
+            except ValueError:
+                tarjeta_total = None
+            cur = None
+            continue
         if en_tarjeta and d is not None and _renglon_de_resumen_tarjeta(text):
             # totales de consumo, cuotas con la tasa, pago mínimo: son del resumen, no movimientos
             resumen_tarjeta += 1
@@ -859,7 +876,14 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
         # una linea con dos o tres palabras de encabezado es prosa; un encabezado de verdad nombra fecha, debito y
         # credito juntos aunque la tabla nueva tenga menos columnas que la anterior (Credicoop cambia de tabla en
         # cada seccion y el documento se leia con las columnas de la tabla de arriba)
-        encabezado_completo = {"debit", "credit"} <= set(kinds) and len(kinds) >= 3
+        # una tabla de consumos de tarjeta nombra fecha y dos monedas y nada mas: es un encabezado completo aunque
+        # no tenga debito ni credito, y no puede perder contra la tabla de arriba (la de pagos del resumen)
+        monedas = sum(1 for w in ws if norm(w["text"]).strip(":.") in ("pesos", "dolares", "usd"))
+        cuotas = any(norm(w["text"]).strip(":.") == "cuota" for w in ws)
+        # las seis columnas de la tabla de consumos: fecha, comprobante, descripcion, cuota y las dos monedas. La
+        # tabla de pagos del resumen tiene fecha, descripcion y las dos monedas pero no cuota, y no es esta.
+        tabla_tarjeta = not amounts and d is None and "date" in kinds and monedas >= 2 and cuotas
+        encabezado_completo = ({"debit", "credit"} <= set(kinds) and len(kinds) >= 3) or tabla_tarjeta
         if choque and len(kinds) <= cols_kinds and not encabezado_completo:
             # Una frase con palabras de encabezado ('Depósito de intereses por saldo Periodo') movia las columnas a
             # donde estaban esas palabras y descolocaba los importes de las filas siguientes. Cuando dos lineas se
@@ -878,6 +902,12 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
                     if k not in new and not any(abs(v[0] - n[0]) < 6 for n in new.values()):
                         new[k] = v
             cols = new
+            cols_tarjeta = tabla_tarjeta   # solo la tabla de consumos: la de pagos y la de impuestos no lo son
+            # Un encabezado que abre OTRA tabla reabre el extracto: lo que cerraba era la tabla anterior ('Total',
+            # 'Legales') y despues el documento puede imprimir otra tabla de movimientos (los consumos de la
+            # tarjeta). Un encabezado repetido de la misma tabla no reabre nada: son los pies de pagina.
+            if choque or tabla_tarjeta:
+                closed = False
             cols_kinds = len(kinds)
             head_mov = "date" in new and any(k in new for k in ("amount", "debit", "credit", "balance"))
             tgroup += 1
@@ -1017,7 +1047,13 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
                 row_at[li] = cur
                 raw.append(cur)
                 continue
+            if en_tarjeta and cols_tarjeta and "amount" in cols:
+                # en la tabla de consumos el importe esta en su columna: un numero que cae en la descripcion
+                # ('Db.rg 5617 30% ( 2034,56 )') es parte del texto, no el importe del consumo
+                am = [w for w in am if cols["amount"][0] - 30 <= w["x0"] <= cols["amount"][1] + 40]
             cells = _assign(am, cols, dec)
+            if en_tarjeta and cols_tarjeta:
+                cells.pop("balance", None)   # la tabla de consumos no imprime saldo: la columna de dolares no lo es
             balance_only = "balance" in cells and not any(k in cells for k in ("amount", "debit", "credit"))
             if marker and "balance" in cells:
                 v = parse_amount(cells["balance"], dec)
@@ -1027,6 +1063,12 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
             # candidato a importe, y tomarlo como tal hacia "cerrar" cualquier fila contra si misma
             cur = {"date": d, "desc": desc, "cells": cells,
                    "alt": [w["text"] for w in am if w["text"] != cells.get("balance")], "page": pno, "raw": text, "noyear": noyear, "sec_sign": sec_sign, "grp": grp, "tgroup": tgroup}
+            if en_tarjeta and cols_tarjeta:
+                # fila de la tabla de consumos: se prueba contra el total impreso. La tabla de impuestos tiene las
+                # mismas columnas y no es la de consumos: su titulo la delata.
+                titulo = norm(nombre_tabla.get(tgroup, ""))
+                if "impuesto" not in titulo:
+                    cur["consumo_tarjeta"] = True
             if balance_only:                     # amount printed on the next line: keep the row open
                 cur["pending"] = True
             if prev_desc:
@@ -1077,6 +1119,22 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
         n_antes = len(warnings)
         part, warns, desc = _reconcile(sec["raw"], sec["opening"], dec)
         warnings += [pre + w for w in warns]
+        # Los consumos de la tarjeta no tienen saldo por fila: lo que se prueba es que sumen el total impreso.
+        consumos = [t for t in part if "consumo_tarjeta" in t.flags]
+        if tarjeta_total is not None and consumos:
+            suma = sum((abs(t.amount) for t in consumos), Decimal(0))
+            if suma == tarjeta_total:
+                for t in consumos:
+                    t.flags = [f for f in t.flags if f != "sin_prueba"] + ["cubierto_por_total_seccion"]
+                warnings.append(f"los {len(consumos)} consumos de la tarjeta suman {_money(tarjeta_total, dec)}, "
+                                f"el total que imprime el resumen: se prueban por el total de la tabla")
+            else:
+                # No cierran contra el total impreso: no se entrega un archivo con consumos que no cuadran con el
+                # resumen. Se dicen los dos numeros y la diferencia, y las filas no salen.
+                warnings.append(f"los {len(consumos)} consumos de la tarjeta suman {_money(suma, dec)} y el resumen "
+                                f"imprime un total de {_money(tarjeta_total, dec)}: la diferencia es "
+                                f"{_money(suma - tarjeta_total, dec)}. No se incluyen hasta que cuadren")
+                part = [t for t in part if "consumo_tarjeta" not in t.flags]
         for t in part:
             t.section, t.currency = n, sec["ccy"]
             t.section_name = sec.get("title") or f"seccion {n + 1}"
@@ -2138,6 +2196,8 @@ def _reconcile_dir(raw, opening, dec):
             amt = Decimal(0)
         if amt is None:
             continue
+        if r.get("consumo_tarjeta"):
+            flags = flags + ["consumo_tarjeta"]
         txns.append(Txn(r["date"], re.sub(r"\s+", " ", CUT_RE.sub("", r["desc"])).strip(), amt, bal, r["page"], flags,
                         raw=r.get("raw", ""), group=r.get("grp", 0), tgroup=r.get("tgroup", 0)))
         prev = bal if bal is not None else (prev + amt if prev is not None else None)
