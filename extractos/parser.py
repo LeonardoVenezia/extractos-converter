@@ -618,7 +618,7 @@ def statement_from_rows(raw, opening=None, dec=",", bank="Desconocido", nota=Non
     txns, warns, desc = _reconcile(list(raw), opening, dec)
     st = Statement(bank=bank, decimal_sep=dec, opening=opening, closing=None, txns=txns)
     st.warnings.extend(warns)
-    st.proof = _prove_by_totals(txns, [], st.warnings)
+    st.proof = _prove_by_totals_o_parcial(txns, [], st.warnings)
     if nota:
         st.notes.append(nota)
     return st
@@ -1419,7 +1419,7 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
     con_filas = [s for s in summaries if s["rows"]] or summaries
     opening, closing = con_filas[0]["opening"], con_filas[-1]["closing"]
     rotas = _chain_sections(txns)
-    proof = _prove_by_totals(txns, summaries, warnings)
+    proof = _prove_by_totals_o_parcial(txns, summaries, warnings)
     por_bloque = _prove_by_blocks(txns, cierres_seq, opening, dec, warnings)
     if por_bloque:
         proof = por_bloque
@@ -1681,6 +1681,25 @@ def _prove_by_blocks(txns, cierres_seq, opening, dec, warnings):
             "rows_sin_prueba": 0, "bloques_probados": len(probados), "bloques": len(bloques)}
 
 
+def _marcar_parcial(d, txns):
+    """Nivel propio para el extracto que prueba casi todas sus filas y deja una o dos afuera.
+
+    Antes, un extracto con 400 de 401 filas cerradas decia 'sin prueba', que se lee como que no se probo nada y es
+    falso. El nivel 'parcial' dice lo que paso: hay filas probadas contra el saldo impreso y hay filas que no, y el
+    numero va siempre con el nivel. Sigue sin ser 'verificado': el verde es la promesa de que cada fila cerro.
+    Cuando la unica que queda afuera es la mas vieja, el motivo se anota: el documento no imprime el saldo
+    anterior a esa fila, asi que no hay contra que probarla."""
+    probadas = [t for t in txns if row_level(t.flags) == "verificada"]
+    if not probadas:
+        return d                                  # nada probado: 'sin prueba' es la verdad
+    d["level"] = "parcial"
+    d["rows_parcial"] = len(probadas)
+    afuera = [t for t in txns if row_level(t.flags) != "verificada"]
+    if afuera and all("sin_prueba_saldo_inicial" in t.flags for t in afuera):
+        d["motivo_parcial"] = "sin_saldo_anterior"
+    return d
+
+
 def _prove_by_totals(txns, summaries, warnings):
     """Prueba a nivel extracto: inicial impreso + suma de los montos = final impreso.
 
@@ -1752,6 +1771,14 @@ def _prove_by_totals(txns, summaries, warnings):
     warnings.append(f"{cant(len(unproven), 'movimiento')} sin saldo propio: el extracto cuadra por total "
                     f"(saldo inicial impreso {opening} + suma {total} = saldo final impreso {closing}); "
                     f"prueba global del conjunto, no fila por fila")
+    return d
+
+
+def _prove_by_totals_o_parcial(txns, summaries, warnings):
+    """`_prove_by_totals`, y si no alcanzo ningun nivel pero hay filas probadas, el extracto queda en 'parcial'."""
+    d = _prove_by_totals(txns, summaries, warnings)
+    if d.get("level") == "sin_prueba":
+        _marcar_parcial(d, txns)
     return d
 
 

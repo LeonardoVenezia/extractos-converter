@@ -4,6 +4,7 @@ import sys
 
 from . import compat, profiles
 from .export import to_csv, to_csv_split, to_ofx, to_qif, to_xlsx
+from .model import row_level
 from .parser import parse_pdf, parse_pdf_auto
 
 
@@ -93,8 +94,10 @@ def main(argv=None):
     perfil = ""
     if st.profile:
         perfil = f" perfil={st.profile}({'validado' if st.profile_validated else 'NO validado'})"
-    print(f"banco={st.bank} movimientos={len(st.txns)} verificado={st.verified} prueba={st.proof_level} "
-          f"inicial={st.opening} final={st.closing}{perfil}{motivo_sin_verificar(st)}", file=sys.stderr)
+    probadas = "" if st.proof_level != "parcial" else \
+        f" filas_probadas={sum(1 for t in st.txns if row_level(t.flags) == 'verificada')}/{len(st.txns)}"
+    print(f"banco={st.bank} movimientos={len(st.txns)} verificado={st.verified} prueba={st.proof_level}"
+          f"{probadas} inicial={st.opening} final={st.closing}{perfil}{motivo_sin_verificar(st)}", file=sys.stderr)
     for n in st.notes:
         print("NOTA:", n, file=sys.stderr)
     for w in st.warnings:

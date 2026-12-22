@@ -146,7 +146,7 @@ class ProofByStatementTotals(unittest.TestCase):
         lines = self._lines()
         lines[3] = (1, _l(("06/06/25", 40), ("RETIRO POR FIDUCIARIO", 120), ("1,600,000.00", 380)))
         st = parse_lines(lines, "Estado de Cuenta BBVA BANCOMER")
-        self.assertEqual(st.proof_level, "sin_prueba")
+        self.assertEqual(st.proof_level, "parcial")        # una fila cierra y otra no: parcial, nunca verde
         self.assertFalse(st.verified)
 
 
@@ -460,8 +460,9 @@ class ProseWithHeaderWordsDoesNotMoveTheColumns(unittest.TestCase):
 
 
 class AStatementWithRowsThatDoNotReconcileHasNoLevel(unittest.TestCase):
-    """El nivel es del extracto. Antes se miraba solo si había filas 'sin_prueba', así que un extracto con filas
-    que no cierran contra su saldo impreso salía como 'fila_por_fila' (Bankinter 2/2024: 48 de 51)."""
+    """El nivel es del extracto: si una fila no cierra, el extracto no es 'fila_por_fila' (antes un extracto con 48
+    de 51 filas descuadradas salía verde). Tampoco dice 'sin prueba', que sería falso cuando las demás cerraron:
+    dice 'parcial', con el número, y nunca se da por verificado."""
 
     def test_mismatching_row_drops_the_level(self):
         lines = [
@@ -471,7 +472,7 @@ class AStatementWithRowsThatDoNotReconcileHasNoLevel(unittest.TestCase):
             (1, _l(("02/12/2025", 40), ("ABONO", 120), ("250,00", 400), ("1.300,00", 520))),
         ]
         st = parse_lines(lines, "Estado de cuenta")
-        self.assertEqual(st.proof_level, "sin_prueba")
+        self.assertEqual(st.proof_level, "parcial")
         self.assertEqual(st.proof.get("rows_descuadran"), 1)
         self.assertFalse(st.verified)
 

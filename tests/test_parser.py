@@ -1306,6 +1306,49 @@ class ConjuntoDeDocumentosDesconocidos(unittest.TestCase):
             self.assertEqual(desconocidos.main(["--manifest", man, "--sin-ocr"]), codigo, esperado)
 
 
+class NivelParcial(unittest.TestCase):
+    """Un extracto con casi todas las filas cerradas no puede decir 'sin prueba': eso se lee como que no se probó
+    nada. Dice 'parcial' con el número, y sigue sin ser 'verificado'."""
+
+    def _st(self, flags_ultima):
+        from datetime import date
+        from decimal import Decimal as D
+        from extractos.model import Statement, Txn
+        from extractos.parser import _prove_by_totals_o_parcial
+        txns = [Txn(date(2026, 10, 2), "PAGO", D("-10.00"), D("90.00")),
+                Txn(date(2026, 10, 1), "SALDO", D("100.00"), D("100.00"), flags=flags_ultima)]
+        warns = []
+        st = Statement("X", ",", D("0.00"), D("90.00"), txns)
+        st.proof = _prove_by_totals_o_parcial(txns, [], warns)
+        return st
+
+    def test_casi_todas_probadas_da_parcial_con_el_numero(self):
+        st = self._st(["sin_prueba_saldo_inicial"])
+        self.assertEqual(st.proof_level, "parcial")
+        self.assertEqual(st.proof["rows_parcial"], 1)
+        self.assertFalse(st.verified)                      # el verde sigue siendo para el extracto perfecto
+        self.assertEqual(st.proof.get("motivo_parcial"), "sin_saldo_anterior")
+
+    def test_sin_ninguna_fila_probada_sigue_siendo_sin_prueba(self):
+        from datetime import date
+        from decimal import Decimal as D
+        from extractos.model import Statement, Txn
+        from extractos.parser import _prove_by_totals_o_parcial
+        txns = [Txn(date(2026, 10, 1), "SALDO", D("100.00"), D("100.00"), flags=["sin_prueba"])]
+        st = Statement("X", ",", None, None, txns)
+        st.proof = _prove_by_totals_o_parcial(txns, [], [])
+        self.assertEqual(st.proof_level, "sin_prueba")
+
+    def test_la_pantalla_dice_parcial_con_el_numero_y_el_motivo(self):
+        from extractos import web
+        st = self._st(["sin_prueba_saldo_inicial"])
+        page = web._summary_page(st, "tok", "a.csv", {})
+        self.assertIn("Parcialmente verificado", page)
+        self.assertIn("parcial, 1 de 2 filas probadas", page)     # 'parcial' nunca solo
+        self.assertIn("la más vieja queda afuera porque el documento no imprime el saldo anterior", page)
+        self.assertNotIn("Verificado fila por fila", page)       # una fila marcada no es verde
+
+
 class LosTextosConcuerdanConLaCantidad(unittest.TestCase):
     """Una pantalla que dice '1 movimientos' se lee como un producto a medio hacer: el plural sale de la cantidad."""
 

@@ -335,6 +335,7 @@ PRUEBA_TEXTO = {
     "por_total_seccion": "por total de su tabla",
     "por_bloque": "por bloque (saldo impreso por jornada)",
     "cadena_cortada": "falta contenido en el medio",
+    "parcial": "parcial",
     "sin_prueba": "sin prueba",
 }
 
@@ -405,6 +406,12 @@ def _summary_page(st, token, filename, note, via="texto"):
                    "contra la suma de sus movimientos, no cada renglón")
     elif nivel == "por_total_extracto":
         detalle = "cuadra el total del extracto, pero hay filas sin saldo propio"
+    elif nivel == "parcial":
+        # el nivel nuevo dice lo que paso, con el numero siempre: casi todas las filas cerradas y una o dos afuera
+        # el numero va en el renglon 'Nivel' (que se lee con el veredicto): aca va solo el porque, sin repetirlo
+        detalle = ("la más vieja queda afuera porque el documento no imprime el saldo anterior contra el que probarse"
+                   if st.proof.get("motivo_parcial") == "sin_saldo_anterior"
+                   else "las filas que quedan afuera están marcadas")
     elif nivel == "fila_por_fila" and probadas and not marcadas:
         # todas las filas cerraron, pero el extracto dejo una advertencia (por ejemplo, imprime un saldo final que
         # no es el del detalle): decir "no todas las filas cerraron" seria mentir sobre lo que si se probo
@@ -455,7 +462,10 @@ def _summary_page(st, token, filename, note, via="texto"):
     # 'Nivel: sin prueba' debajo de una pildora ambar se contradice: si hay filas probadas, el nivel del extracto
     # no es lo que el usuario tiene que leer, y el renglon 'Filas' ya dice cuantas cerraron y cuantas no
     if st.txns and nivel != "fila_por_fila" and not (nivel == "sin_prueba" and probadas):
-        partes.append(f"<dt>Nivel</dt><dd>{PRUEBA_TEXTO.get(nivel, nivel)}</dd>")
+        texto_nivel = PRUEBA_TEXTO.get(nivel, nivel)
+        if nivel == "parcial":
+            texto_nivel = f"parcial, {probadas} de {len(st.txns)} filas probadas"   # 'parcial' solo se lee como fallo
+        partes.append(f"<dt>Nivel</dt><dd>{texto_nivel}</dd>")
     if c["signo_del_saldo"] or c["sin_prueba"] or c["otras"] or c["por_total_seccion"] or c["por_bloque"]:
         # numero adelante y el sustantivo solo en el primer tramo: "1 probada · 1 con problemas". Los demas tramos
         # arrancan con preposicion, asi que no hay adjetivo que concordar.

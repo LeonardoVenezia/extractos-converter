@@ -99,7 +99,7 @@
    "path": "/tmp/real/1o-SEMESTRE-BBVA-2026.pdf",
    "fuente": "https://www.teruel.es/wp-content/uploads/documentos/1o-SEMESTRE-BBVA-2026.pdf",
    "movimientos": 401,
-   "prueba": "sin_prueba",
+   "prueba": "parcial",
    "nota": "Impreso del mas nuevo al mas viejo: la cadena se reconcilia leyendo al reves. No verifica porque la fila mas vieja no tiene saldo previo impreso con el que probar su signo"
   },
   {
@@ -172,7 +172,7 @@
    "path": "/tmp/real/Bankinter_semestre2_2024.pdf",
    "fuente": "https://www.teruel.es/wp-content/uploads/2025/04/Bankinter-Semestre-2-2024.pdf",
    "movimientos": 51,
-   "prueba": "sin_prueba",
+   "prueba": "parcial",
    "nota": "Impreso del mas nuevo al mas viejo y sin signos: se lee al reves. No verifica por dos filas: la mas vieja no tiene saldo anterior impreso y en la del 12/08/2024 el saldo se mueve 32,58 mientras el importe impreso dice 10,86 (el banco no cierra su propia cadena ahi)"
   },
   {
@@ -180,7 +180,7 @@
    "path": "/tmp/real/Bankinter_semestre2_2025.pdf",
    "fuente": "https://www.teruel.es/wp-content/uploads/documentos/Bankinter-Semestre-2-2025.pdf",
    "movimientos": 52,
-   "prueba": "sin_prueba",
+   "prueba": "parcial",
    "nota": "51 de 52 filas probadas contra su saldo; la mas vieja no tiene saldo anterior impreso"
   },
   {
@@ -188,7 +188,7 @@
    "path": "/tmp/real/Ibercaja_2779-Semestre-2-2024.pdf",
    "fuente": "https://www.teruel.es/wp-content/uploads/2025/04/Ibercaja_2779-Semestre-2-2024.pdf",
    "movimientos": 781,
-   "prueba": "sin_prueba",
+   "prueba": "parcial",
    "nota": "778 filas probadas contra su saldo; impreso al reves y sin saldo anterior impreso, quedan la mas vieja y una fila de tasas cuyo importe no se lee"
   },
   {
@@ -196,7 +196,7 @@
    "path": "/tmp/real/Ibercaja_8879-Semestre-2-2025.pdf",
    "fuente": "https://www.teruel.es/wp-content/uploads/documentos/Ibercaja_8879-Semestre-2-2025.pdf",
    "movimientos": 674,
-   "prueba": "sin_prueba",
+   "prueba": "parcial",
    "nota": "673 filas probadas; el PDF no imprime el nombre del banco, asi que sale como Desconocido"
   },
   {
@@ -212,7 +212,7 @@
    "path": "/tmp/real/Cajamar-Semestre-2-2025.pdf",
    "fuente": "https://www.teruel.es/wp-content/uploads/documentos/Cajamar-Semestre-2-2025.pdf",
    "movimientos": 11,
-   "prueba": "sin_prueba",
+   "prueba": "parcial",
    "nota": "10 de 11 filas probadas; la mas vieja no tiene saldo anterior impreso"
   },
   {
