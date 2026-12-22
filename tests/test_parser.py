@@ -1225,6 +1225,35 @@ class ImporteArribaDeSuPropioRenglon(unittest.TestCase):
                          [(date(2024, 12, 24), -10), (date(2024, 12, 23), 20)])
 
 
+class CuantasReglasPideCadaBanco(unittest.TestCase):
+    """La medicion de reuso de reglas: una regla que usan cinco bancos se paga sola, una que usa un solo banco no."""
+
+    def test_las_dos_clases_de_regla_no_se_pisan(self):
+        from bench import reglas
+        self.assertFalse(reglas.CONVENCION & reglas.LAYOUT)
+        # las marcas que el lector deja hoy tienen que caer en una de las dos clases, o la tabla miente
+        from extractos.model import MARCAS_QUE_PRUEBAN, SIN_PRUEBA_FUERTE
+        conocidas = reglas.CONVENCION | reglas.LAYOUT
+        for m in ("sign_por_dbcr", "cadena_descendente", "desc_linea_previa", "sign_inferred"):
+            self.assertIn(m, conocidas)
+        self.assertTrue(set(SIN_PRUEBA_FUERTE) & conocidas)
+
+    def test_corre_sobre_un_documento_y_cuenta_las_marcas(self):
+        import json, os, tempfile
+        from tests import fixtures as F
+        from bench import reglas
+        d = tempfile.mkdtemp(); pdf = os.path.join(d, "a.pdf"); F.es_statement(pdf)
+        man = os.path.join(d, "m.json")
+        json.dump({"archivos": [{"archivo": "sintetico", "path": pdf, "fuente": "https://ejemplo.invalid/a.pdf",
+                                 "movimientos": 12, "prueba": "fila_por_fila"}]},
+                  open(man, "w", encoding="utf-8"))
+        salida = os.path.join(d, "r.json")
+        self.assertEqual(reglas.main(["--manifest", man, "--json-out", salida]), 0)
+        docs = json.load(open(salida, encoding="utf-8"))
+        self.assertEqual(len(docs), 1)
+        self.assertEqual(docs[0]["prueba"], "fila_por_fila")
+
+
 class ConjuntoDeDocumentosDesconocidos(unittest.TestCase):
     """La tabla que se mira para decidir si el conversor sirve con un documento que nunca vio. El manifest dice que
     espera hoy de cada archivo, asi una mejora o una rotura se ven de una linea a la otra."""
