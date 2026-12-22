@@ -1238,6 +1238,27 @@ class CuantasReglasPideCadaBanco(unittest.TestCase):
             self.assertIn(m, conocidas)
         self.assertTrue(set(SIN_PRUEBA_FUERTE) & conocidas)
 
+    def test_el_cache_evita_volver_a_parsear(self):
+        """La pasada determinista tarda minutos: con --vision hay que poder reusarla sin repetirla."""
+        import json, os, tempfile
+        from tests import fixtures as F
+        from bench import reglas
+        d = tempfile.mkdtemp(); pdf = os.path.join(d, "a.pdf"); F.es_statement(pdf)
+        man = os.path.join(d, "m.json"); cache = os.path.join(d, "c.json")
+        json.dump({"archivos": [{"archivo": "sintetico", "path": pdf, "fuente": "https://ejemplo.invalid/a.pdf",
+                                 "movimientos": 12, "prueba": "fila_por_fila"}]},
+                  open(man, "w", encoding="utf-8"))
+        self.assertEqual(reglas.main(["--manifest", man, "--cache", cache]), 0)
+        self.assertTrue(os.path.exists(cache))
+        original = reglas.parse_pdf
+        def no_llamar(*a, **k):
+            raise AssertionError("volvio a parsear aunque habia cache")
+        reglas.parse_pdf = no_llamar
+        try:
+            self.assertEqual(reglas.main(["--manifest", man, "--cache", cache]), 0)
+        finally:
+            reglas.parse_pdf = original
+
     def test_corre_sobre_un_documento_y_cuenta_las_marcas(self):
         import json, os, tempfile
         from tests import fixtures as F

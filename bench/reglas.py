@@ -50,11 +50,24 @@ def main(argv=None):
     ap.add_argument("--desde", type=int, default=1)
     ap.add_argument("--hasta", type=int)
     ap.add_argument("--json-out", help="guardar el resultado por documento y no imprimir la tabla (para correr por tandas)")
+    ap.add_argument("--cache", help="leer (o dejar) el resultado del lector de texto en este archivo: la pasada "
+                                    "determinista tarda minutos y con --vision conviene no repetirla")
     a = ap.parse_args(argv)
 
     man = json.load(open(a.manifest, encoding="utf-8"))
     docs, sin_prueba = [], []
+    cache = {}
+    if a.cache and os.path.exists(a.cache):
+        cache = {d["archivo"]: d for d in json.load(open(a.cache, encoding="utf-8"))}
     for e in man["archivos"][a.desde - 1: a.hasta]:
+        if e["archivo"] in cache:                      # ya medido: no se vuelve a parsear
+            d = cache[e["archivo"]]
+            docs.append((d["archivo"], d["banco"], d["prueba"], d["verificado"], collections.Counter(d["marcas"])))
+            if not d["verificado"]:
+                path = os.path.join(a.dir, os.path.basename(e["path"])) if a.dir else e["path"]
+                if os.path.exists(path):
+                    sin_prueba.append((e, path, None))
+            continue
         if e.get("tipo") == "escaneado":
             continue                                   # el OCR depende de la maquina: no entra en esta cuenta
         path = os.path.join(a.dir, os.path.basename(e["path"])) if a.dir else e["path"]
@@ -69,6 +82,9 @@ def main(argv=None):
         if not st.verified:
             sin_prueba.append((e, path, st))
 
+    if a.cache:
+        json.dump([{"archivo": n, "banco": b, "prueba": p_, "verificado": v, "marcas": dict(m)}
+                   for n, b, p_, v, m in docs], open(a.cache, "w", encoding="utf-8"), ensure_ascii=False)
     if a.json_out:
         json.dump([{"archivo": n, "banco": b, "prueba": p_, "verificado": v, "marcas": dict(m)}
                    for n, b, p_, v, m in docs], open(a.json_out, "w", encoding="utf-8"), ensure_ascii=False)
@@ -89,7 +105,10 @@ def main(argv=None):
 
     print(f"\n== documentos que el lector de texto no puede probar: {len(sin_prueba)}")
     for e, _p, st in sin_prueba:
-        print(f"  {e['archivo'][:70]:<70} {len(st.txns):>4} mov  {st.proof_level}")
+        if st is None:
+            print(f"  {e['archivo'][:70]:<70} (ya medido en el cache)")
+        else:
+            print(f"  {e['archivo'][:70]:<70} {len(st.txns):>4} mov  {st.proof_level}")
     if not a.vision:
         return 0
 
@@ -97,6 +116,8 @@ def main(argv=None):
     from extractos.llm import gemini_ask_partes
     arreglados = 0
     for e, path, st in sin_prueba[: a.limite]:
+        if st is None:
+            st = parse_pdf(path, ocr=False)             # el cache no guarda el extracto: se relee para comparar
         try:
             st2, via = parse_pdf_auto(path, vision_ask=gemini_ask_partes, ocr=False)
         except Exception as err:
