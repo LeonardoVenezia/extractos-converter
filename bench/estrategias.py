@@ -11,6 +11,9 @@ cuando el saldo anterior mas su importe da el saldo que imprime.
     python -m bench.estrategias --pdf archivo.pdf [--paginas 2] [--estrategias texto,imagen]
     python -m bench.estrategias --pdf variante.pdf --contra original.pdf   # y ademas, campo por campo
 
+`--cache-filas` guarda las filas crudas de cada lector en una carpeta: si el archivo ya esta, se recompara sin
+volver a pagar la llamada.
+
 `--contra` compara las filas devueltas contra las del lector de texto del documento original: cuantas existen de
 verdad, cuantas estan repetidas, y cuantos errores de importe, de saldo y de fecha hay. Sin eso, un lector que
 devuelve filas repetidas parece mejor de lo que es.
@@ -90,7 +93,7 @@ def juez(rows):
     return {"filas": len(rows), "con_saldo": con_saldo, "probadas": probadas}
 
 
-def comparar(rows, ref_txns):
+def comparar(rows, ref_txns, anio=None):
     """Cuantas filas de las que devolvio el lector existen en el original, y que campo esta mal.
 
     La referencia son las filas del lector de texto sobre el documento original (que en el digital cierra fila por
@@ -107,7 +110,7 @@ def comparar(rows, ref_txns):
     exactas = imp_mal = saldo_mal = fecha_mal = sobrantes = repetidas = 0
     usadas = set()
     for r in rows:
-        d = _fecha(r.get("date"))
+        d = _fecha(r.get("date"), anio)
         amt, bal = _num(r.get("amount")), _num(r.get("balance"))
         if d is not None and (d, amt) in usadas:
             repetidas += 1                     # la misma fila devuelta dos veces (bandas que se solapan)
@@ -130,17 +133,32 @@ def comparar(rows, ref_txns):
             "fecha_mal": fecha_mal, "sobrantes": sobrantes, "faltantes": len(ref) - len(usadas)}
 
 
-def _fecha(txt):
+def _fecha(txt, anio=None):
+    """Lee la fecha que devolvio el lector. Si el documento solo imprime dia y mes, el anio sale del original."""
     from datetime import datetime
-    for fmt in ("%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d", "%d/%m/%y"):
+    for fmt in ("%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d", "%d/%m/%y", "%d-%m-%y", "%d.%m.%Y", "%d.%m.%y"):
         try:
             return datetime.strptime(str(txt).strip(), fmt).date()
         except Exception:
             continue
+    if anio:
+        for fmt in ("%d/%m", "%d-%m", "%d.%m"):
+            try:
+                return datetime.strptime(f"{str(txt).strip()}/{anio}", f"{fmt}/%Y").date()
+            except Exception:
+                continue
     return None
 
 
+def _anio_de(ref_txns):
+    """El anio que imprime el documento, para completar una fecha que solo trae dia y mes."""
+    from collections import Counter
+    c = Counter(t.date.year for t in ref_txns if getattr(t, "date", None) is not None)
+    return c.most_common(1)[0][0] if c else None
+
+
 def _gemini(parts):
+    import urllib.error
     import urllib.request
     key = open(os.environ["GEMINI_API_KEY_FILE"]).read().strip()
     body = json.dumps({"contents": [{"parts": parts}],
@@ -149,8 +167,16 @@ def _gemini(parts):
         f"https://generativelanguage.googleapis.com/v1beta/models/{MODELO}:generateContent", body,
         {"Content-Type": "application/json", "x-goog-api-key": key})
     t0 = time.time()
-    with urllib.request.urlopen(req, timeout=120) as r:
-        d = json.load(r)
+    # el proveedor devuelve 503 a rachas: tres intentos cortos, y si no responde que falle el lector y no la corrida
+    for intento in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                d = json.load(r)
+            break
+        except urllib.error.HTTPError as e:
+            if e.code not in (429, 500, 502, 503, 504) or intento == 2:
+                raise
+            time.sleep(4 * (intento + 1))
     seg = time.time() - t0
     u = d.get("usageMetadata") or {}
     txt = d["candidates"][0]["content"]["parts"][0]["text"]
@@ -213,6 +239,16 @@ def imagenes_del_pdf(path, paginas):
     return sorted(os.path.join(d, f) for f in os.listdir(d) if f.endswith(".png"))
 
 
+def _guardado(cache, carpeta, nombre, fn):
+    """Devuelve las filas de un lector desde el cache si ya se pagaron, o llama y las guarda."""
+    if nombre in cache:
+        return cache[nombre], 0.0, {"in": 0, "out": 0, "costo": 0.0}
+    rows, seg, uso = fn()
+    if carpeta:
+        json.dump(rows, open(os.path.join(carpeta, nombre + ".json"), "w"), ensure_ascii=False)
+    return rows, seg, uso
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--pdf", required=True)
@@ -223,10 +259,19 @@ def main():
                          "(los modelos chicos invierten signos con mas de ~15 filas)")
     ap.add_argument("--ejemplos", help="PDF del mismo banco de otro mes: sus primeras filas van al prompt como "
                                        "ejemplos resueltos (few-shot)")
+    ap.add_argument("--cache-filas", help="carpeta donde guardar las filas crudas de cada lector: si el archivo ya "
+                                           "esta, se usa ese y no se vuelve a pagar la llamada (util para recomparar "
+                                           "contra el original sin gastar de nuevo)")
     ap.add_argument("--contra", help="PDF de referencia (el original): con esto la tabla dice tambien cuantas filas "
                                      "existen de verdad y que campo esta mal")
     a = ap.parse_args()
     cual = a.estrategias.split(",")
+    cache = {}
+    if a.cache_filas:
+        os.makedirs(a.cache_filas, exist_ok=True)
+        for f in os.listdir(a.cache_filas):
+            if f.endswith(".json"):
+                cache[f[:-5]] = json.load(open(os.path.join(a.cache_filas, f)))
     res = {"archivo": os.path.basename(a.pdf)}
     filas_por_lector = {}          # las filas crudas de cada lector, para poder compararlas contra el original
     if "determinista" in cual:
@@ -238,7 +283,8 @@ def main():
     if "texto" in cual:
         txt = texto_del_pdf(a.pdf, a.paginas)
         try:
-            rows, seg, uso = _gemini([{"text": PROMPT.replace("{contenido}", txt[:20000])}])
+            rows, seg, uso = _guardado(cache, a.cache_filas, "texto",
+                                       lambda: _gemini([{"text": PROMPT.replace("{contenido}", txt[:20000])}]))
             res["texto"] = {**juez(rows), "seg": round(seg, 2), **uso}
             filas_por_lector["texto"] = rows
         except Exception as e:
@@ -253,7 +299,9 @@ def main():
                                   for t in est.txns[:3]], ensure_ascii=False) + "\n\n")
     if "subq" in cual:
         try:
-            rows, seg, uso = _subq(a.pdf, ejemplos + PROMPT.replace("{contenido}", "(el documento es el PDF adjunto)"))
+            rows, seg, uso = _guardado(cache, a.cache_filas, "subq_pdf",
+                                       lambda: _subq(a.pdf, ejemplos + PROMPT.replace(
+                                           "{contenido}", "(el documento es el PDF adjunto)")))
             res["subq_pdf"] = {**juez(rows), "seg": round(seg, 2), **uso}
             filas_por_lector["subq_pdf"] = rows
         except Exception as e:
@@ -262,46 +310,56 @@ def main():
         imagenes = imagenes_del_pdf(a.pdf, a.paginas)
         base = PROMPT.replace("{contenido}", "(las paginas del documento son las imagenes que siguen)")
         if a.bandas:
-            rows, seg, uso, vistos = [], 0.0, {"in": 0, "out": 0, "costo": 0.0}, set()
-            for img in imagenes:
-                for trozo in _bandas(img, a.bandas):
-                    partes = [{"text": ejemplos + base},
-                              {"inline_data": {"mime_type": "image/png",
-                                               "data": base64.b64encode(open(trozo, "rb").read()).decode()}}]
-                    r2, s2, u2 = _gemini(partes)
-                    # las bandas se solapan: la fila que cae en el borde vuelve en las dos. Se descarta la que ya
-                    # entro, comparando fecha, importe y saldo contra TODAS las anteriores (no solo la ultima): si no,
-                    # el conteo de filas queda inflado y el juez camina una cadena con repetidos.
-                    for fila in r2:
-                        # la clave compara numeros, no texto: la misma fila leida en dos bandas puede volver con
-                        # "1,234.56" en una y "1234.56" en la otra, y con texto no se reconoce como repetida
-                        clave = (_fecha(fila.get("date")), _num(fila.get("amount")), _num(fila.get("balance")))
-                        if clave in vistos:
-                            continue
-                        vistos.add(clave)
-                        rows.append(fila)
-                    seg += s2
-                    for k in ("in", "out", "costo"):
-                        uso[k] = round(uso[k] + u2[k], 6)
-            res[f"imagen_bandas{a.bandas}"] = {**juez(rows), "seg": round(seg, 2), **uso}
-            filas_por_lector[f"imagen_bandas{a.bandas}"] = rows
+            clave_bandas = f"imagen_bandas{a.bandas}"
+            if clave_bandas in cache:                 # ya se pago: se recompara sin volver a llamar
+                rows = cache[clave_bandas]
+                res[clave_bandas] = {**juez(rows), "seg": 0.0, "in": 0, "out": 0, "costo": 0.0}
+                filas_por_lector[clave_bandas] = rows
+            else:
+                rows, seg, uso, vistos = [], 0.0, {"in": 0, "out": 0, "costo": 0.0}, set()
+                for img in imagenes:
+                    for trozo in _bandas(img, a.bandas):
+                        partes = [{"text": ejemplos + base},
+                                  {"inline_data": {"mime_type": "image/png",
+                                                   "data": base64.b64encode(open(trozo, "rb").read()).decode()}}]
+                        r2, s2, u2 = _gemini(partes)
+                        # las bandas se solapan: la fila que cae en el borde vuelve en las dos. Se descarta la que ya
+                        # entro, comparando fecha, importe y saldo contra TODAS las anteriores (no solo la ultima): si no,
+                        # el conteo de filas queda inflado y el juez camina una cadena con repetidos.
+                        for fila in r2:
+                            # la clave compara numeros, no texto: la misma fila leida en dos bandas puede volver con
+                            # "1,234.56" en una y "1234.56" en la otra, y con texto no se reconoce como repetida
+                            clave = (_fecha(fila.get("date")), _num(fila.get("amount")), _num(fila.get("balance")))
+                            if clave in vistos:
+                                continue
+                            vistos.add(clave)
+                            rows.append(fila)
+                        seg += s2
+                        for k in ("in", "out", "costo"):
+                            uso[k] = round(uso[k] + u2[k], 6)
+                res[clave_bandas] = {**juez(rows), "seg": round(seg, 2), **uso}
+                filas_por_lector[clave_bandas] = rows
+                if a.cache_filas:
+                    json.dump(rows, open(os.path.join(a.cache_filas, clave_bandas + ".json"), "w"),
+                              ensure_ascii=False)
         else:
             partes = [{"text": ejemplos + base}]
             for p in imagenes:
                 partes.append({"inline_data": {"mime_type": "image/png",
                                                "data": base64.b64encode(open(p, "rb").read()).decode()}})
             try:
-                rows, seg, uso = _gemini(partes)
                 nombre = "imagen" + ("_fewshot" if ejemplos else "")
+                rows, seg, uso = _guardado(cache, a.cache_filas, nombre, lambda: _gemini(partes))
                 res[nombre] = {**juez(rows), "seg": round(seg, 2), **uso}
                 filas_por_lector[nombre] = rows
             except Exception as e:
                 res["imagen"] = {"error": f"{type(e).__name__}: {e}"}
     if a.contra:
         ref = parse_pdf(a.contra, ocr=False).txns
+        anio = _anio_de(ref)
         for k, v in list(res.items()):
             if isinstance(v, dict) and "filas" in v:
-                v["contra_el_original"] = comparar(filas_por_lector.get(k, []), ref)
+                v["contra_el_original"] = comparar(filas_por_lector.get(k, []), ref, anio)
     print(json.dumps(res, ensure_ascii=False))
 
 
