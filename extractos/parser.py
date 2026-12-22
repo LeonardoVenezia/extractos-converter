@@ -610,15 +610,22 @@ def statement_from_rows(raw, opening=None, dec=",", bank="Desconocido", nota=Non
     """Arma un extracto con renglones propuestos desde afuera (por ejemplo por vision) y la MISMA reconciliacion
     del lector de texto: el saldo impreso decide que fila entra y con que nivel de prueba queda. Asi una fila
     leida por un modelo no vale mas ni menos que una leida del texto."""
+    derivado = None
     if opening is None and raw:
         r0 = raw[0]
         a, b = _amt_or_none([{"text": r0["cells"].get("amount", "")}], dec), _amt_or_none([{"text": r0["cells"].get("balance", "")}], dec)
         if a is not None and b is not None:
-            opening = b - a          # el saldo inicial no impreso se deduce del primer renglon, y queda dicho
+            derivado = b - a         # el saldo inicial no impreso se deduce del primer renglon, y queda dicho
+    # El saldo deducido NO se usa para probar: probar la primera fila contra b - a es probarla contra si misma y
+    # daria por verificado un extracto cuyo saldo anterior no esta impreso. Se muestra, no prueba: la primera
+    # fila queda sin saldo anterior igual que en la lectura de texto, y el extracto queda en parcial con su numero.
     txns, warns, desc = _reconcile(list(raw), opening, dec)
-    st = Statement(bank=bank, decimal_sep=dec, opening=opening, closing=None, txns=txns)
+    st = Statement(bank=bank, decimal_sep=dec, opening=opening if opening is not None else derivado, closing=None,
+                   txns=txns)
     st.warnings.extend(warns)
     st.proof = _prove_by_totals_o_parcial(txns, [], st.warnings)
+    if derivado is not None and opening is None:
+        st.proof["opening_derived"] = True
     if nota:
         st.notes.append(nota)
     return st
