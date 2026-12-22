@@ -4,7 +4,7 @@ import sys
 
 from . import compat, profiles
 from .export import to_csv, to_csv_split, to_ofx, to_qif, to_xlsx
-from .parser import parse_pdf
+from .parser import parse_pdf, parse_pdf_auto
 
 
 def main(argv=None):
@@ -20,6 +20,8 @@ def main(argv=None):
     ap.add_argument("--compat", action="store_true",
                     help="qué está probado de cada banco y con qué archivo (no lee ningún PDF)")
     ap.add_argument("--json", action="store_true", help="con --compat, salida JSON")
+    ap.add_argument("--vision", action="store_true", help="si el lector de texto no prueba el extracto, leer las páginas como imagen")
+    ap.add_argument("--sin-ocr", action="store_true")
     ap.add_argument("--repair", choices=["gemini"], help="reparar filas que no cuadran con Gemini (GEMINI_API_KEY o GEMINI_API_KEY_FILE)")
     a = ap.parse_args(argv)
     if a.compat:
@@ -49,6 +51,11 @@ def main(argv=None):
         hint = " (¿protegido con clave? usá --password)" if "assword" in type(e).__name__ + str(e) else ""
         print(f"ERROR: no pude leer el PDF: {type(e).__name__}{hint}", file=sys.stderr)
         return 1
+    if a.vision and not st.verified:
+        from .llm import gemini_ask_partes
+        st, via = parse_pdf_auto(a.pdf, vision_ask=gemini_ask_partes, ocr=not a.sin_ocr,
+                                 password=a.password, profile=prof)
+        print(f"leido por: {via}", file=sys.stderr)
     if a.repair and not st.verified:
         from .llm import gemini_ask
         from .repair import repair
@@ -69,6 +76,8 @@ def main(argv=None):
         perfil = f" perfil={st.profile}({'validado' if st.profile_validated else 'NO validado'})"
     print(f"banco={st.bank} movimientos={len(st.txns)} verificado={st.verified} prueba={st.proof_level} "
           f"inicial={st.opening} final={st.closing}{perfil}", file=sys.stderr)
+    for n in st.notes:
+        print("NOTA:", n, file=sys.stderr)
     for w in st.warnings:
         print("ADVERTENCIA:", w, file=sys.stderr)
     return 0 if st.verified else 2

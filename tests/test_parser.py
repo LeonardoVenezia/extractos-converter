@@ -289,6 +289,52 @@ class NoEsUnExtracto(unittest.TestCase):
         self.assertEqual(len(st.txns), 2)
 
 
+class RespaldoPorVision(unittest.TestCase):
+    """Determinista primero; si no prueba el documento, respaldo por imagen juzgado con el mismo saldo."""
+
+    def test_cuando_el_texto_no_prueba_entra_la_vision_y_cierra(self):
+        import json, tempfile, os
+        from extractos.parser import parse_pdf_auto
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "cc.pdf"); F.card_statement(p)
+            def ask(partes):
+                return json.dumps({"rows": [
+                    {"date": "03/11/2026", "description": "SUPERMERCADO", "amount": "-12500.40", "balance": "87500.00"},
+                    {"date": "10/11/2026", "description": "SU PAGO", "amount": "30000.00", "balance": "117500.00"},
+                ]})
+            st, via = parse_pdf_auto(p, vision_ask=ask)
+            self.assertEqual(via, "vision")
+            self.assertEqual(len(st.txns), 2)
+            self.assertTrue(st.verified, st.warnings)
+            self.assertTrue(any("visión" in n for n in st.notes))
+
+    def test_si_la_vision_no_mejora_se_queda_la_lectura_de_texto(self):
+        import json, tempfile, os
+        from extractos.parser import parse_pdf_auto
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "cc.pdf"); F.card_statement(p)
+            def ask(partes):
+                return json.dumps({"rows": []})       # no propone nada
+            st, via = parse_pdf_auto(p, vision_ask=ask)
+            self.assertEqual(via, "texto")
+            self.assertEqual(len(st.txns), 3)
+            self.assertTrue(any("no propuso" in n for n in st.notes))
+
+    def test_una_fila_de_vision_sin_saldo_no_se_inventa(self):
+        import json, tempfile, os
+        from extractos.parser import parse_pdf_auto
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "cc.pdf"); F.card_statement(p)
+            def ask(partes):
+                return json.dumps({"rows": [
+                    {"date": "03/11/2026", "description": "SUPERMERCADO", "amount": "-12500.40", "balance": "87500.00"},
+                    {"date": "10/11/2026", "description": "SIN SALDO", "amount": "30000.00", "balance": None},
+                ]})
+            st, via = parse_pdf_auto(p, vision_ask=ask)
+            self.assertEqual(via, "vision")
+            self.assertFalse(st.verified)          # la segunda fila no tiene saldo contra que probarla
+
+
 class Garbled(unittest.TestCase):
     def _lines(self, fn, ):
         import pdfplumber

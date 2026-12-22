@@ -601,6 +601,67 @@ def _first_date(words, year, mdy=False, period=None):
     return None, 0
 
 
+def statement_from_rows(raw, opening=None, dec=",", bank="Desconocido", nota=None):
+    """Arma un extracto con renglones propuestos desde afuera (por ejemplo por vision) y la MISMA reconciliacion
+    del lector de texto: el saldo impreso decide que fila entra y con que nivel de prueba queda. Asi una fila
+    leida por un modelo no vale mas ni menos que una leida del texto."""
+    if opening is None and raw:
+        r0 = raw[0]
+        a, b = _amt_or_none([{"text": r0["cells"].get("amount", "")}], dec), _amt_or_none([{"text": r0["cells"].get("balance", "")}], dec)
+        if a is not None and b is not None:
+            opening = b - a          # el saldo inicial no impreso se deduce del primer renglon, y queda dicho
+    txns, warns, desc = _reconcile(list(raw), opening, dec)
+    st = Statement(bank=bank, decimal_sep=dec, opening=opening, closing=None, txns=txns)
+    st.warnings.extend(warns)
+    st.proof = _prove_by_totals(txns, [], st.warnings)
+    if nota:
+        st.notes.append(nota)
+    return st
+
+
+def parse_pdf_auto(path, vision_ask=None, max_pages=8, **kw):
+    """Determinista primero; si no prueba el documento, respaldo por vision juzgado con el mismo saldo.
+
+    Devuelve (extracto, via). El extracto que se entrega es el que prueba mas filas: si la vision no mejora lo
+    que ya habia, se queda el del lector de texto. `via` es 'texto' o 'vision', para que la pantalla lo diga y
+    para poder anotar que documentos caen al respaldo y por que."""
+    st = parse_pdf(path, **kw)
+    if st.verified or vision_ask is None:
+        return st, "texto"
+    try:
+        import time as _t
+        from .vision import filas
+        for intento in range(3):
+            try:
+                raw = filas(path, vision_ask, max_pages)
+                break
+            except Exception:
+                if intento == 2:
+                    raise
+                _t.sleep(3)          # el proveedor limita por minuto: un reintento corto evita perder el respaldo
+    except Exception as e:
+        det = ""
+        try:
+            det = (getattr(e, "read", lambda: b"")() or b"")[:160].decode("utf-8", "replace")
+        except Exception:
+            pass
+        st.notes.append(f"el respaldo por visión no respondió ({type(e).__name__} {getattr(e, 'code', '')} {det}): "
+                        f"se entrega la lectura de texto")
+        return st, "texto"
+    if not raw:
+        st.notes.append("el respaldo por visión no propuso ninguna fila: se entrega la lectura de texto")
+        return st, "texto"
+    st2 = statement_from_rows(raw, opening=None, dec=st.decimal_sep, bank=st.bank,
+                              nota="las filas se leyeron por visión de las páginas y se probaron contra el saldo impreso")
+    probadas = lambda x: sum(1 for t in x.txns if row_level(t.flags) == "verificada")
+    if probadas(st2) > probadas(st) or (st2.verified and not st.verified):
+        st2.proof["via"] = "vision"
+        st2.proof["motivo_respaldo"] = st.proof.get("estado") or st.proof_level or "sin_prueba"
+        return st2, "vision"
+    st.notes.append("el respaldo por visión no mejoró la lectura de texto: se entrega la de texto")
+    return st, "texto"
+
+
 def parse_pdf(path: str, password: str = None, ocr: bool = True, profile=None, ocr_timeout: float = None,
               ai_kinds=None) -> Statement:
     tmp = None

@@ -18,7 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .export import to_csv, to_csv_split, to_ofx, to_qif, to_xlsx
 from .ocr import OcrTimeout
-from .parser import parse_pdf
+from .parser import parse_pdf, parse_pdf_auto
 
 MAX_BYTES = int(float(os.environ.get("MAX_MB", "10")) * 1024 * 1024)
 MAX_PAGES = int(os.environ.get("MAX_PAGES", "10"))
@@ -30,6 +30,7 @@ _results = {}                        # token -> (bytes, ctype, filename, ts): un
 RESULT_TTL = 300
 # Un pedido de la web no puede quedar colgado: el OCR de un escaneo tarda ~20 s por pagina, asi que con el tope
 # de 10 paginas podria pasar de los tres minutos. Se corta a los 120 s y se dice que hacer. El CLI no tiene tope.
+MAX_VISION_PAGES = int(os.environ.get("MAX_VISION_PAGES", "6"))
 OCR_TIMEOUT = float(os.environ.get("OCR_TIMEOUT", "120"))
 # Tope de reloj por pedido: si la conversion no termino en este tiempo se contesta 504 en vez de dejar la conexion
 # colgada. El OCR ya tiene su propio tope; esto cubre el resto (un PDF enorme, una tabla patologica).
@@ -236,7 +237,18 @@ class Handler(BaseHTTPRequestHandler):
             with open(src, "wb") as f:
                 f.write(pdf)
             try:
-                st = parse_pdf(src, ocr_timeout=OCR_TIMEOUT)
+                # Respaldo por vision: si el lector de texto no prueba el extracto y hay clave de modelo
+                # configurada, se leen las paginas como imagen y se juzgan con el mismo saldo. El usuario no
+                # tiene que saber que clase de PDF tiene.
+                ask = None
+                if os.environ.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY_FILE"):
+                    from .llm import gemini_ask_partes
+                    ask = gemini_ask_partes
+                if ask is None:
+                    st, via = parse_pdf(src, ocr_timeout=OCR_TIMEOUT), "texto"
+                else:
+                    st, via = parse_pdf_auto(src, vision_ask=ask, max_pages=MAX_VISION_PAGES,
+                                             ocr_timeout=OCR_TIMEOUT)
             except OcrTimeout:
                 return self._err(504, "El PDF es un escaneo o tiene la capa de texto rota y el OCR pasó el límite "
                                       "de tiempo de la web. Probá con menos páginas o usá el programa desde la "

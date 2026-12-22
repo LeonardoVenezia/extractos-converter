@@ -19,6 +19,31 @@ def _key():
     return k
 
 
+def gemini_ask_partes(partes) -> str:
+    """Igual que gemini_ask pero con partes mixtas (texto + imagenes en base64), para el respaldo por vision."""
+    import urllib.request
+    global _calls
+    if _calls >= MAX_CALLS:
+        raise RuntimeError("tope de llamadas al LLM alcanzado")
+    _calls += 1
+    parts = []
+    for p in partes:
+        if isinstance(p, dict) and "image" in p:
+            parts.append({"inline_data": {"mime_type": "image/png", "data": p["image"]}})
+        elif isinstance(p, dict) and "text" in p:
+            parts.append({"text": p["text"]})
+        else:
+            parts.append({"text": str(p)})
+    body = json.dumps({"contents": [{"parts": parts}],
+                       "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}}).encode()
+    req = urllib.request.Request(
+        f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent", body,
+        {"Content-Type": "application/json", "x-goog-api-key": _key()})
+    with urllib.request.urlopen(req, timeout=180) as r:
+        d = json.load(r)
+    return d["candidates"][0]["content"]["parts"][0]["text"]
+
+
 def gemini_ask(prompt: str) -> str:
     return gemini_ask_meta(prompt)[0]
 
