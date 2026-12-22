@@ -75,10 +75,36 @@ TOL = 3.0
 PUA_RE = re.compile("[\ue000-\uf8ff]")      # glyphos de fuente sin mapear ('\ue024' = '$' en Santander Mexico)
 
 
+def _enderezar(page, words):
+    """Una pagina girada trae las palabras en el eje equivocado: el PDF dice su rotacion y pdfplumber devuelve las
+    coordenadas sin girarlas, asi que la fecha y su renglon caen en 'lineas' distintas y el extracto se lee mal.
+    Se llevan las coordenadas a la posicion en que se ve la pagina. No cuesta nada: la rotacion esta en el PDF."""
+    r = getattr(page, "rotation", 0) or 0
+    if r % 360 == 0:
+        return words
+    # pdfplumber ya devuelve las coordenadas en la posicion en que se ve la pagina cuando los glifos estan
+    # derechos: solo hay que enderezar cuando el texto viene girado de verdad (glifos no upright)
+    upright = [c.get("upright") for c in getattr(page, "chars", [])[:200]]
+    if upright and sum(1 for u in upright if u) > len(upright) / 2:
+        return words
+    W, H = page.width, page.height
+    out = []
+    for w in words:
+        x0, x1, top, bottom = w["x0"], w["x1"], w["top"], w["bottom"]
+        if r % 360 == 90:
+            nx0, nx1, ntop, nbot = top, bottom, W - x1, W - x0
+        elif r % 360 == 270:
+            nx0, nx1, ntop, nbot = H - bottom, H - top, x0, x1
+        else:                                     # 180
+            nx0, nx1, ntop, nbot = W - x1, W - x0, H - bottom, H - top
+        out.append({**w, "x0": nx0, "x1": nx1, "top": ntop, "bottom": nbot})
+    return out
+
+
 def _lines(pdf):
     out = []
     for pno, page in enumerate(pdf.pages, 1):
-        words = page.extract_words(keep_blank_chars=False, use_text_flow=False)
+        words = _enderezar(page, page.extract_words(keep_blank_chars=False, use_text_flow=False))
         words.sort(key=lambda w: (round(w["top"]), w["x0"]))
         cur, top = [], None
         for w in words:
@@ -1333,6 +1359,28 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
         if proof.get("level") in (None, "fila_por_fila", "por_total_extracto"):
             proof["level"] = "cadena_cortada"
             proof["rows_cadena_cortada"] = len(rotas)
+    # Un documento que no es un extracto no se convierte en movimientos. Si ninguna fila trae saldo propio,
+    # ninguna seccion imprime saldo inicial ni final, el documento no imprime un total de movimientos y ninguna
+    # fila tiene su signo tomado de una columna de debito/credito, lo que hay adentro no es una cuenta: es un
+    # reporte. Inventar filas ahi es peor que decir que no se reconoce, porque el usuario no tiene como notarlo.
+    # Un documento que no es un extracto no se convierte en movimientos: si ninguna fila trae saldo propio,
+    # ninguna seccion imprime saldo inicial ni final, no hay total impreso de ninguna tabla y el documento no se
+    # nombra a si mismo como extracto (no dice 'extracto', 'estado de cuenta', 'resumen de cuenta', 'cartola' ni
+    # 'movimientos'), lo que hay adentro no es una cuenta: es un reporte. Inventar filas ahi es peor que decir que
+    # no se reconoce, porque el usuario no tiene como notarlo.
+    # el documento tiene que nombrarse a si mismo como extracto, en cualquiera de los idiomas que se leen
+    _se_nombra = re.search(r"extracto|estado\s+de\s+cuenta|resumen|cartola|movimientos|"
+                           r"relev[eé]|statement|extrato|kontoauszug|movimenti|conta\s+corrente|"
+                           r"iban|n[.º°]?\s*de\s+cuenta|n[uú]mero\s+de\s+cuenta",
+                           # en la cabecera, no en cualquier lado: el documento dice lo que es arriba, y una
+                           # planilla de productos puede nombrar 'numero de cuenta' en una fila cualquiera
+                           norm(first_text or all_text))
+    if txns and all(t.balance is None for t in txns) and tarjeta_total is None and not tot_tabla \
+            and not any(s.get("opening") is not None or s.get("closing") is not None for s in summaries) \
+            and not _se_nombra:
+        warnings.append("el documento no imprime saldos ni totales de movimientos: no se reconoce como extracto")
+        txns = []
+        proof = {"level": "sin_prueba", "estado": "formato_no_reconocido"}
     if proof["level"] == "sin_prueba" and txns and all(t.balance is None for t in txns):
         # sin saldo en ninguna fila no hay contra que probar ningun importe: se lee, no se prueba. Decirlo con
         # todas las letras es la diferencia entre "no pude" y "el extracto no lo trae".
@@ -1342,7 +1390,9 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
         # cuya tabla existe pero no se pudo leer, y un documento cuyo formato no se reconoce. Decir "no hubo
         # movimientos" cuando la tabla no se pudo leer es una afirmación falsa sobre el archivo del usuario.
         posibles = _renglones_de_datos(lines)   # filas de la tabla que no se pudieron convertir en movimientos
-        if posibles:
+        if proof.get("estado") == "formato_no_reconocido":
+            proof["sin_tabla"] = True        # ya se decidio que el documento no es un extracto: eso manda
+        elif posibles:
             proof["estado"] = "tabla_no_leida"
             warnings.append(f"no se pudo leer la tabla del extracto: hay {posibles} renglón(es) con fecha y ninguno "
                             f"se pudo convertir en un movimiento")
