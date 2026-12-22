@@ -102,7 +102,7 @@ class Web(unittest.TestCase):
         self.assertIn("Parcialmente verificado", page)           # hay prueba: no es "sin verificar"
         self.assertNotIn("Sin verificar", page)
         self.assertIn("por total de su tabla", page)
-        self.assertIn("por el total de su tabla: 2", page)       # el conteo va en la fila Filas, una sola vez
+        self.assertIn("2 por el total de su tabla", page)        # el conteo va en la fila Filas, una sola vez
         self.assertIn("Revisá el detalle antes de usarlo.", page)
         self.assertNotIn("revisá las filas marcadas", page)      # en este nivel no hay filas marcadas que revisar
         self.assertNotIn("Verificado fila por fila", page)
@@ -381,8 +381,7 @@ class LosTextosDeLaPantallaConcuerdanConLaCantidad(unittest.TestCase):
         st = self._st([Txn(date(2026, 10, 3), "PAGO", D("-100.00"), D("900.00"), flags=["balance_mismatch:-50.00"])],
                       warnings=["1 de 1 movimiento no cuadra con el saldo impreso"], opening=D("1000.00"))
         page = web._summary_page(st, "tok", "a.csv", {})
-        self.assertIn("fila por fila: 0", page)
-        self.assertIn("con problemas: 1", page)
+        self.assertIn("0 probadas · 1 con problemas", page)
         self.assertNotIn("0 filas por fila", page)
 
     def test_una_advertencia_va_en_singular(self):

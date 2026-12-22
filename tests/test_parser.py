@@ -1176,7 +1176,7 @@ class LosTextosConcuerdanConLaCantidad(unittest.TestCase):
         ]
         st = parse_lines(lines)
         texto = " ".join(st.warnings)
-        self.assertIn("1 de 2 movimientos no cuadran con el saldo impreso", texto)
+        self.assertIn("1 de 2 movimientos no cuadra con el saldo impreso", texto)   # el sujeto es "1", no "2"
         self.assertIn("1 fila cierra contra su saldo", texto)
 
 

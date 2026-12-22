@@ -2214,7 +2214,7 @@ def _tras_derivar_ilegibles(txns, desc, warns, dec):
     if bad:
         det = "; ".join(f"{t.date:%d/%m/%Y} {t.description[:40]}: leido {t.amount}, el saldo implica {d}"
                         for t, d in bad[:5])
-        warns.append(f"{len(bad)} de {cant(len(txns), 'movimiento')} {verbo(len(txns), 'no cuadra', 'no cuadran')} "
+        warns.append(f"{len(bad)} de {cant(len(txns), 'movimiento')} {verbo(len(bad), 'no cuadra', 'no cuadran')} "
                      f"con el saldo impreso ({cant(len(txns) - len(bad), 'fila')} "
                      f"{verbo(len(txns) - len(bad), 'cierra', 'cierran')} contra su saldo): {det}"
                      + ("" if len(bad) <= 5 else f" (y {len(bad) - 5} mas)"))
@@ -2363,7 +2363,7 @@ def _reconcile_dir(raw, opening, dec):
                         for t, d in bad[:5])
         # cuantas filas cierran y cuantas no: con 781 filas, "algo no cierra" no le sirve a nadie; con la fila
         # señalada y el resto contado, el usuario va y la mira
-        warnings.append(f"{len(bad)} de {cant(len(txns), 'movimiento')} {verbo(len(txns), 'no cuadra', 'no cuadran')} "
+        warnings.append(f"{len(bad)} de {cant(len(txns), 'movimiento')} {verbo(len(bad), 'no cuadra', 'no cuadran')} "
                         f"con el saldo impreso ({cant(len(txns) - len(bad), 'fila')} "
                         f"{verbo(len(txns) - len(bad), 'cierra', 'cierran')} contra su saldo): {det}"
                         + ("" if len(bad) <= 5 else f" (y {len(bad) - 5} mas)"))

@@ -17,7 +17,7 @@ from email.policy import default as _policy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .export import to_csv, to_csv_split, to_ofx, to_qif, to_xlsx
-from .model import cant
+from .model import cant, verbo
 from .ocr import OcrTimeout
 from .parser import parse_pdf, parse_pdf_auto
 
@@ -457,14 +457,14 @@ def _summary_page(st, token, filename, note, via="texto"):
     if st.txns and nivel != "fila_por_fila" and not (nivel == "sin_prueba" and probadas):
         partes.append(f"<dt>Nivel</dt><dd>{PRUEBA_TEXTO.get(nivel, nivel)}</dd>")
     if c["signo_del_saldo"] or c["sin_prueba"] or c["otras"] or c["por_total_seccion"] or c["por_bloque"]:
-        # etiqueta y numero, no numero y sustantivo: '0 filas por fila' se lee mal y el singular del sustantivo
-        # obliga a concordar adjetivos. Con la etiqueta adelante, la cantidad puede ser cualquiera.
-        partes.append(f"<dt>Filas</dt><dd>fila por fila: {c['verificadas']}"
-                      + (f" · por el total de su tabla: {c['por_total_seccion']}" if c["por_total_seccion"] else "")
-                      + (f" · por bloque: {c['por_bloque']}" if c["por_bloque"] else "")
-                      + (f" · con el signo del saldo: {c['signo_del_saldo']}" if c["signo_del_saldo"] else "")
-                      + (f" · sin prueba: {c['sin_prueba']}" if c["sin_prueba"] else "")
-                      + (f" · con problemas: {c['otras']}" if c["otras"] else "") + "</dd>")
+        # numero adelante y el sustantivo solo en el primer tramo: "1 probada · 1 con problemas". Los demas tramos
+        # arrancan con preposicion, asi que no hay adjetivo que concordar.
+        partes.append(f"<dt>Filas</dt><dd>{c['verificadas']} {verbo(c['verificadas'], 'probada', 'probadas')}"
+                      + (f" · {c['por_total_seccion']} por el total de su tabla" if c["por_total_seccion"] else "")
+                      + (f" · {c['por_bloque']} por bloque" if c["por_bloque"] else "")
+                      + (f" · {c['signo_del_saldo']} con el signo del saldo" if c["signo_del_saldo"] else "")
+                      + (f" · {c['sin_prueba']} sin prueba" if c["sin_prueba"] else "")
+                      + (f" · {c['otras']} con problemas" if c["otras"] else "") + "</dd>")
     if not st.txns:
         # sin movimientos no hay recorrido de saldo: se muestra el saldo impreso, y si el documento no imprime
         # ninguno, no se muestra nada (un '0.00' seria un numero que el extracto no dijo)
