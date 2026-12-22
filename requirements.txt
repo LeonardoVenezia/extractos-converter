@@ -1,4 +1,5 @@
 # Dependencias del motor y de la web. El OCR es opcional: si falta el binario, el conversor lee los PDFs con
-# capa de texto y avisa cuando el archivo es un escaneo.
+# capa de texto y avisa cuando el archivo es un escaneo. PyMuPDF tambien es opcional: lo usan el OCR para
+# rasterizar y el respaldo por imagen para mandar las paginas al modelo (pip install pymupdf).
 pdfplumber==0.11.10
 openpyxl==3.1.5

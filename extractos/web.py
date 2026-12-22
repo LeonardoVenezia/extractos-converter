@@ -60,6 +60,8 @@ h1 small{display:block;font-size:1rem;font-weight:500;color:var(--muted);letter-
 .dot{width:9px;height:9px;border-radius:50%%;background:currentColor;flex:0 0 auto}
 .meta{color:var(--muted);margin:10px 0 0;font-size:.95rem}
 .nota{color:var(--muted);margin:8px 0 0;font-size:.85rem;border-left:3px solid var(--line);padding-left:10px}
+.origen{background:#eef2fb;color:#1f4e8c;margin:14px 0 0;padding:10px 12px;border-radius:10px;font-size:.9rem}
+.origen b{font-weight:600}
 .fila{color:var(--bad);background:var(--bad-bg);margin:10px 0 0;font-size:.9rem;border-radius:10px;padding:10px 12px}
 dl.facts{display:grid;grid-template-columns:auto 1fr;gap:8px 20px;margin:24px 0 0;font-size:.95rem}
 dt{color:var(--muted)}dd{margin:0;font-variant-numeric:tabular-nums}
@@ -257,7 +259,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._err(422, f"No pude leer el extracto: {e}")
             ctype, filename, data = self._render(st, fmt, d)
             note = {"X-Verificado": str(st.verified).lower(), "X-Prueba": st.proof_level,
-                    "X-Advertencias": str(len(st.warnings))}
+                    "X-Advertencias": str(len(st.warnings)), "X-Leido-Por": via}
             if not ver:
                 return self._send(200, ctype, data, {"Content-Disposition": f'attachment; filename="{filename}"',
                                                      **note})
@@ -266,7 +268,7 @@ class Handler(BaseHTTPRequestHandler):
                 _results.pop(t, None)
             token = secrets.token_urlsafe(16)
             _results[token] = (data, ctype, filename, time.time())
-            return self._send(200, "text/html; charset=utf-8", _summary_page(st, token, filename, note).encode())
+            return self._send(200, "text/html; charset=utf-8", _summary_page(st, token, filename, note, via=via).encode())
 
     def _render(self, st, fmt, d):
         """(ctype, nombre de archivo, bytes) para el formato pedido."""
@@ -346,9 +348,10 @@ def _importe(v, dec=","):
     return f"{'-' if v < 0 else ''}{entero}{coma}{frac}"
 
 
-def _summary_page(st, token, filename, note):
+def _summary_page(st, token, filename, note, via="texto"):
     """Página de resultado: el veredicto grande arriba, el detalle en dos líneas y el botón de descarga
-    (un solo uso)."""
+    (un solo uso). `via` es 'texto' o 'vision': cuando el documento salió por imagen hay que decirlo, porque el
+    usuario no puede ver de dónde salieron las filas y la prueba no es la misma cosa que la lectura."""
     import html as _html
     ok = st.verified
     nivel = st.proof_level
@@ -422,12 +425,24 @@ def _summary_page(st, token, filename, note):
         f"<p class='verdict {clase}'><span class=dot></span>{verdict}</p>",
         f"<p class=meta>{detalle}</p>",
     ]
+    if via == "vision":
+        # debajo del veredicto y su detalle, no al pie: si el documento salio por imagen el usuario tiene que verlo
+        # antes de bajar el archivo. Dice las dos cosas juntas: de donde salieron las filas y contra que se probaron.
+        # el renglon no puede decir "cada fila se probo" cuando el veredicto es ambar: la frase cambia con lo que
+        # de verdad paso, y las dos versiones dicen contra que se probo
+        prueba = ("cada fila se probó contra el saldo impreso, igual que en el camino de texto" if ok else
+                  "las que cierran contra el saldo impreso quedan probadas y las que no, marcadas, igual que en "
+                  "el camino de texto")
+        partes.insert(4, f"<p class=origen><b>Leído por visión.</b> El texto del PDF no alcanzaba para probar las "
+                         f"filas: las páginas se leyeron como imagen y {prueba}.</p>")
     if banco == "Banco no identificado":
         partes.append("<p class=nota>el documento no imprime el nombre del banco ni una cuenta que lo identifique "
                       "(puede venir tapada, como ES******0480): el extracto se lee igual, pero no se puede decir "
                       "de qué banco es</p>")
     for n in getattr(st, "notes", []) or []:
         # el banco salio del codigo de cuenta y no de un nombre impreso: se dice, no se presenta como escrito
+        if via == "vision" and n.startswith("las filas se leyeron por visión"):
+            continue          # ya se dijo arriba, al lado del veredicto: repetirlo al pie lo vuelve letra chica
         partes.append(f"<p class=nota>{_html.escape(n)}</p>")
     # La fila que no cierra va en la tarjeta, no escondida en el desplegable: con 781 filas, "algo no cierra" no
     # le sirve a nadie. Se muestra la fila con su fecha, el importe leido y el que implica el saldo, y cuantas

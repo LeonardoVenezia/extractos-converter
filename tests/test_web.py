@@ -313,3 +313,79 @@ class NotaEnLaDescarga(unittest.TestCase):
         t = Txn(date(2026, 7, 7), "Consumo", Decimal("-1000.00"), Decimal("5000.00"), flags=[])
         st = Statement("Santander (AR)", ",", Decimal(0), Decimal(0), [t])
         self.assertTrue(to_csv(st).strip().endswith(",ok,,,seccion 1"))
+
+
+class LaPantallaDiceDeDondeSalieronLasFilas(unittest.TestCase):
+    """Cuando el documento salio por imagen, la pantalla lo dice junto al veredicto: las filas se leyeron por
+    vision y se probaron contra el saldo. Cuando salio por texto, no lo dice."""
+
+    def _st(self):
+        from datetime import date
+        from decimal import Decimal as D
+        from extractos.model import Statement, Txn
+        st = Statement("Banco X", ",", D("1000.00"), D("900.00"),
+                       [Txn(date(2026, 10, 3), "PAGO", D("-100.00"), D("900.00"))],
+                       proof={"level": "fila_por_fila", "via": "vision", "motivo_respaldo": "sin_prueba"})
+        st.notes.append("las filas se leyeron por visión de las páginas y se probaron contra el saldo impreso")
+        return st
+
+    def test_salio_por_vision_lo_dice_una_sola_vez(self):
+        page = web._summary_page(self._st(), "tok", "extracto.csv", {}, via="vision")
+        self.assertIn("Leído por visión", page)
+        self.assertEqual(page.count("Leído por visión"), 1)
+        self.assertNotIn("las filas se leyeron por visión", page)        # esa nota queda para el CLI y el archivo
+        self.assertIn("Verificado fila por fila", page)
+
+    def test_si_no_todas_cerraron_no_dice_que_cada_fila_se_probo(self):
+        """El renglon del origen no puede prometer mas que el veredicto que tiene al lado."""
+        from datetime import date
+        from decimal import Decimal as D
+        from extractos.model import Statement, Txn
+        st = Statement("Banco X", ",", D("1000.00"), D("950.00"),
+                       [Txn(date(2026, 10, 3), "PAGO", D("-100.00"), D("900.00"), flags=["balance_mismatch:-50.00"])],
+                       warnings=["1 movimientos no cuadran con el saldo impreso"], proof={"via": "vision"})
+        page = web._summary_page(st, "tok", "extracto.csv", {}, via="vision")
+        self.assertIn("Leído por visión", page)
+        self.assertIn("las que cierran contra el saldo impreso quedan probadas y las que no, marcadas", page)
+        self.assertNotIn("cada fila se probó", page)
+        self.assertIn("Sin verificar", page)
+
+    def test_salio_por_texto_no_lo_dice(self):
+        page = web._summary_page(self._st(), "tok", "extracto.csv", {})
+        self.assertNotIn("Leído por visión", page)
+
+
+class ElEncabezadoDicePorDondeSeLeyo(unittest.TestCase):
+    """El archivo que baja el usuario lleva su origen en el encabezado: el nombre no puede cargar con todo."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.srv = ThreadingHTTPServer(("127.0.0.1", 0), web.Handler)
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+        cls.url = f"http://127.0.0.1:{cls.srv.server_address[1]}/"
+        d = tempfile.mkdtemp(); p = os.path.join(d, "a.pdf"); F.es_statement(p)
+        with open(p, "rb") as f:
+            cls.pdf = f.read()
+        from extractos.parser import parse_pdf
+        cls.st = parse_pdf(p)
+
+    @classmethod
+    def tearDownClass(cls): cls.srv.shutdown()
+    def setUp(self): web._usage.clear()
+
+    def test_vision_en_el_encabezado_y_en_la_pantalla(self):
+        viejo = web.parse_pdf_auto
+        web.parse_pdf_auto = lambda *a, **k: (self.st, "vision")
+        os.environ["GEMINI_API_KEY"] = "x"          # alcanza para que la web arme el respaldo; no se llama
+        try:
+            r = post(self.url, self.pdf)
+            page = post(self.url, self.pdf, ver=True).read().decode()
+        finally:
+            web.parse_pdf_auto = viejo
+            os.environ.pop("GEMINI_API_KEY", None)
+        self.assertEqual(r.headers["X-Leido-Por"], "vision")
+        self.assertEqual(r.headers["X-Verificado"], "true")
+        self.assertIn("Leído por visión", page)
+
+    def test_texto_en_el_encabezado(self):
+        self.assertEqual(post(self.url, self.pdf).headers["X-Leido-Por"], "texto")
