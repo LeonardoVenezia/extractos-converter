@@ -228,6 +228,67 @@ class ConsumosDeTarjeta(unittest.TestCase):
         self.assertTrue(any("no suman" in w or "No se incluyen" in w for w in st.warnings))
 
 
+class NoEsUnExtracto(unittest.TestCase):
+    """Un documento con fechas e importes que no es un extracto no se convierte en movimientos. Inventar filas es
+    peor que decir que no se reconoce: el usuario no tiene como darse cuenta de que le devolvieron otra cosa."""
+
+    def _pdf(self, titulo, filas, encabezado):
+        import tempfile, os
+        from reportlab.pdfgen import canvas
+        from reportlab.lib.pagesizes import A4
+        W, H = A4
+        d = tempfile.mkdtemp(); path = os.path.join(d, "doc.pdf")
+        c = canvas.Canvas(path, pagesize=A4)
+        c.setFont("Helvetica-Bold", 11); c.drawString(40, H - 40, titulo)
+        c.setFont("Helvetica-Bold", 9); y = H - 70
+        for t, x in encabezado:
+            c.drawString(x, y, t)
+        c.setFont("Helvetica", 9); y -= 16
+        for fila in filas:
+            for (t, x), valor in zip(encabezado, fila):
+                if isinstance(valor, str) and any(ch.isdigit() for ch in valor) and "," in valor:
+                    c.drawRightString(x + 80, y, valor)
+                else:
+                    c.drawString(x, y, valor)
+            y -= 14
+        c.save()
+        return path
+
+    def test_una_constancia_de_retenciones_no_es_un_extracto(self):
+        from extractos.parser import parse_pdf
+        path = self._pdf("CONSTANCIA DE RETENCIONES PRACTICADAS",
+                         [("01/03/2025", "Retencion IVA", "12.500,00"),
+                          ("15/04/2025", "Retencion Ganancias", "8.300,00")],
+                         [("Fecha", 40), ("Concepto", 120), ("Importe", 460)])
+        st = parse_pdf(path, ocr=False)
+        self.assertEqual(len(st.txns), 0)
+        self.assertEqual(st.proof.get("estado"), "formato_no_reconocido")
+
+    def test_una_planilla_de_facturas_no_es_un_extracto(self):
+        from extractos.parser import parse_pdf
+        path = self._pdf("LISTADO DE FACTURAS - EJERCICIO 2025",
+                         [("12/01/2025", "A-0001-00001234", "Proveedor Uno SA", "100.000,00", "21.000,00"),
+                          ("18/01/2025", "A-0001-00001235", "Proveedor Dos SRL", "55.000,00", "11.550,00")],
+                         [("Fecha", 40), ("Comprobante", 110), ("Proveedor", 200), ("Neto", 400), ("IVA", 480)])
+        st = parse_pdf(path, ocr=False)
+        self.assertEqual(len(st.txns), 0)
+        self.assertEqual(st.proof.get("estado"), "formato_no_reconocido")
+
+    def test_un_extracto_sin_saldo_por_fila_sigue_leyendose(self):
+        # el limite: una cuenta que no imprime saldo por fila pero se nombra como extracto no se rechaza
+        from extractos.parser import parse_lines
+        def w(text, x0):
+            return {"text": text, "x0": x0, "x1": x0 + 6.0 * len(text), "top": 100.0}
+        L = [
+            (1, [w(t, x) for t, x in [("Extracto", 40), ("de", 90), ("cuenta", 110)]]),
+            (1, [w(t, x) for t, x in [("Fecha", 40), ("Concepto", 120), ("Importe", 460)]]),
+            (1, [w(t, x) for t, x in [("01/03/2025", 40), ("Pago", 120), ("-100.00", 460)]]),
+            (1, [w(t, x) for t, x in [("02/03/2025", 40), ("Pago", 120), ("-200.00", 460)]]),
+        ]
+        st = parse_lines(L, "Extracto de cuenta")
+        self.assertEqual(len(st.txns), 2)
+
+
 class Garbled(unittest.TestCase):
     def _lines(self, fn, ):
         import pdfplumber

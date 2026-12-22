@@ -1369,14 +1369,15 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
     # 'movimientos'), lo que hay adentro no es una cuenta: es un reporte. Inventar filas ahi es peor que decir que
     # no se reconoce, porque el usuario no tiene como notarlo.
     # el documento tiene que nombrarse a si mismo como extracto, en cualquiera de los idiomas que se leen
-    _se_nombra = re.search(r"extracto|estado\s+de\s+cuenta|resumen|cartola|movimientos|"
+    _se_nombra = re.search(r"extracto|estado\s+de\s+cuenta|resumen|cartola|movimientos|movements|"
                            r"relev[eé]|statement|extrato|kontoauszug|movimenti|conta\s+corrente|"
                            r"iban|n[.º°]?\s*de\s+cuenta|n[uú]mero\s+de\s+cuenta",
                            # en la cabecera, no en cualquier lado: el documento dice lo que es arriba, y una
                            # planilla de productos puede nombrar 'numero de cuenta' en una fila cualquiera
-                           norm(first_text or all_text))
-    if txns and all(t.balance is None for t in txns) and tarjeta_total is None and not tot_tabla \
-            and not any(s.get("opening") is not None or s.get("closing") is not None for s in summaries) \
+                           norm(first_text or all_text)) \
+        or re.search(r"\bsaldos?\b|\bbalance\b", norm(all_text))   # columna de saldo en cualquier tabla
+    if txns and tarjeta_total is None and not tot_tabla \
+            and not any(s.get("opening") is not None and not s.get("opening_derived") for s in summaries) \
             and not _se_nombra:
         warnings.append("el documento no imprime saldos ni totales de movimientos: no se reconoce como extracto")
         txns = []
