@@ -106,6 +106,46 @@ def _gemini(parts):
     return rows, seg, uso
 
 
+def _bandas(img, n, solape=0.15):
+    """Parte la imagen en n bandas horizontales con solape: cada fila cae entera en al menos una banda."""
+    from PIL import Image
+    im = Image.open(img)
+    w, h = im.size
+    alto = int(h / (n - (n - 1) * solape))
+    paso = int(alto * (1 - solape))
+    out = []
+    for i in range(n):
+        top = min(i * paso, h - alto)
+        trozo = im.crop((0, max(0, top), w, min(h, top + alto)))
+        dst = f"{img}.banda{i}.png"
+        trozo.save(dst)
+        out.append(dst)
+    return out
+
+
+def _subq(pdf, prompt):
+    """SubQ Savant: recibe el PDF entero (no las imagenes) y devuelve las filas con el mismo formato JSON."""
+    import urllib.request
+    key = open(os.environ["SUBQ_API_KEY_FILE"]).read().strip()
+    b64 = base64.b64encode(open(pdf, "rb").read()).decode()
+    body = json.dumps({"model": "subq-savant-1.4", "messages": [{"role": "user", "content": [
+        {"type": "text", "text": prompt},
+        {"type": "file", "filename": os.path.basename(pdf), "file_data": b64}]}]}).encode()
+    req = urllib.request.Request("https://api.subq.ai/v1/chat/completions", body,
+                                 {"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
+    t0 = time.time()
+    with urllib.request.urlopen(req, timeout=180) as r:
+        d = json.load(r)
+    seg = time.time() - t0
+    txt = d["choices"][0]["message"]["content"]
+    u = d.get("usage") or {}
+    uso = {"in": u.get("prompt_tokens", 0), "out": u.get("completion_tokens", 0)}
+    uso["costo"] = round(uso["in"] * 0.05 / 1_000_000 + uso["out"] * 0.20 / 1_000_000, 6)
+    m = re.search(r"\{.*\}", txt, re.S)
+    rows = json.loads(m.group(0)).get("rows", []) if m else []
+    return rows, seg, uso
+
+
 def texto_del_pdf(path, paginas):
     out = subprocess.run(["pdftotext", "-l", str(paginas), path, "-"], capture_output=True, text=True)
     return out.stdout
@@ -123,6 +163,11 @@ def main():
     ap.add_argument("--pdf", required=True)
     ap.add_argument("--paginas", type=int, default=2)
     ap.add_argument("--estrategias", default="determinista,texto,imagen")
+    ap.add_argument("--bandas", type=int, default=0,
+                    help="partir cada pagina en N bandas horizontales superpuestas y preguntar por banda "
+                         "(los modelos chicos invierten signos con mas de ~15 filas)")
+    ap.add_argument("--ejemplos", help="PDF del mismo banco de otro mes: sus primeras filas van al prompt como "
+                                       "ejemplos resueltos (few-shot)")
     a = ap.parse_args()
     cual = a.estrategias.split(",")
     res = {"archivo": os.path.basename(a.pdf)}
@@ -139,16 +184,53 @@ def main():
             res["texto"] = {**juez(rows), "seg": round(seg, 2), **uso}
         except Exception as e:
             res["texto"] = {"error": f"{type(e).__name__}: {e}"}
-    if "imagen" in cual:
-        partes = [{"text": PROMPT.replace("{contenido}", "(las paginas del documento son las imagenes que siguen)")}]
-        for p in imagenes_del_pdf(a.pdf, a.paginas):
-            partes.append({"inline_data": {"mime_type": "image/png",
-                                           "data": base64.b64encode(open(p, "rb").read()).decode()}})
+    ejemplos = ""
+    if a.ejemplos:
+        est = parse_pdf(a.ejemplos, ocr=False)
+        ejemplos = ("EJEMPLOS DEL MISMO BANCO (otro mes del mismo formato, ya resueltos):\n"
+                    + json.dumps([{"date": t.date.strftime("%d/%m/%Y"), "description": t.description[:40],
+                                   "amount": f"{t.amount:.2f}",
+                                   "balance": f"{t.balance:.2f}" if getattr(t, "balance", None) is not None else None}
+                                  for t in est.txns[:3]], ensure_ascii=False) + "\n\n")
+    if "subq" in cual:
         try:
-            rows, seg, uso = _gemini(partes)
-            res["imagen"] = {**juez(rows), "seg": round(seg, 2), **uso}
+            rows, seg, uso = _subq(a.pdf, ejemplos + PROMPT.replace("{contenido}", "(el documento es el PDF adjunto)"))
+            res["subq_pdf"] = {**juez(rows), "seg": round(seg, 2), **uso}
         except Exception as e:
-            res["imagen"] = {"error": f"{type(e).__name__}: {e}"}
+            res["subq_pdf"] = {"error": f"{type(e).__name__}: {e}"}
+    if "imagen" in cual:
+        imagenes = imagenes_del_pdf(a.pdf, a.paginas)
+        base = PROMPT.replace("{contenido}", "(las paginas del documento son las imagenes que siguen)")
+        if a.bandas:
+            rows, seg, uso = [], 0.0, {"in": 0, "out": 0, "costo": 0.0}
+            for img in imagenes:
+                for trozo in _bandas(img, a.bandas):
+                    partes = [{"text": ejemplos + base},
+                              {"inline_data": {"mime_type": "image/png",
+                                               "data": base64.b64encode(open(trozo, "rb").read()).decode()}}]
+                    r2, s2, u2 = _gemini(partes)
+                    # las bandas se solapan: la fila que cae en el borde vuelve en las dos. Se descarta la repetida
+                    # consecutiva (misma fecha, importe y saldo), que es la que ya entro con la banda anterior.
+                    for fila in r2:
+                        clave = (str(fila.get("date")), str(fila.get("amount")), str(fila.get("balance")))
+                        if rows and clave == (str(rows[-1].get("date")), str(rows[-1].get("amount")),
+                                              str(rows[-1].get("balance"))):
+                            continue
+                        rows.append(fila)
+                    seg += s2
+                    for k in ("in", "out", "costo"):
+                        uso[k] = round(uso[k] + u2[k], 6)
+            res[f"imagen_bandas{a.bandas}"] = {**juez(rows), "seg": round(seg, 2), **uso}
+        else:
+            partes = [{"text": ejemplos + base}]
+            for p in imagenes:
+                partes.append({"inline_data": {"mime_type": "image/png",
+                                               "data": base64.b64encode(open(p, "rb").read()).decode()}})
+            try:
+                rows, seg, uso = _gemini(partes)
+                res["imagen" + ("_fewshot" if ejemplos else "")] = {**juez(rows), "seg": round(seg, 2), **uso}
+            except Exception as e:
+                res["imagen"] = {"error": f"{type(e).__name__}: {e}"}
     print(json.dumps(res, ensure_ascii=False))
 
 

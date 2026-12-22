@@ -205,6 +205,18 @@ Se reproduce con `python -m bench.estrategias --pdf archivo.pdf --paginas 2 --es
 
 El caso que justifica el respaldo no es el escaneo, que ya lo cubre el OCR: es el PDF digital que el lector de texto lee mal **sin caerse**. En el rediseñado el lector de texto no falla, entrega 30 filas y solo 1 cierra, y el extracto queda en `sin_prueba`; por el respaldo salen 29 de 30 probadas fila por fila. Ahí el conversor no elige por banco ni por confianza: elige por lo único que se puede medir, cuántas filas cierran contra el saldo impreso.
 
+**Medido: los modelos leen lo que el lector de texto no entiende, y no le ganan en lo que sí.** El mismo extracto real (BBVA Argentina 01/2024, 54 movimientos, 4 páginas) y dos variantes armadas sobre él (`python -m bench.variantes`): una rediseñada (columnas en otro orden, otros encabezados, una columna nueva en el medio) y una escaneada (las páginas como imagen, sin capa de texto). Todas las lecturas pasan por el mismo juez: la cadena de saldos impresa.
+
+| lector | digital, como lo emite el banco | rediseñado | escaneado (2 páginas) |
+| --- | --- | --- | --- |
+| lector de texto del conversor | 54 filas, **54 probadas**, fila por fila, 0,6 s, 0 USD | 54 filas, **1 probada**, sin prueba | 0 filas |
+| Gemini (páginas como imagen, todas) | 54 filas, 52 probadas, 6,6 s, 0,0018 USD | 54 filas, 52 probadas, 9,8 s, 0,0020 USD | 30 filas, 29 probadas, 5,9 s, 0,0011 USD |
+| Gemini con 3 bandas superpuestas | — | 50 filas, 46 probadas (2 páginas), 40 s, 0,0023 USD | 33 filas, 31 probadas, 45 s, 0,0018 USD |
+| Gemini con 3 ejemplos del mismo banco | — | 44 filas, 42 probadas (2 páginas): igual que sin ejemplos | — |
+| SubQ Savant (el PDF entero) | 54 filas, 52 probadas, 86 s, 0,0025 USD | 54 filas, 52 probadas, 56 s, 0,0016 USD | 30 filas, 29 probadas, 57 s, 0,0012 USD |
+
+Lo que dice la tabla: en el documento digital el lector de texto es perfecto y los dos modelos dejan dos filas sin probar; en el rediseñado el lector de texto se cae (lee las 54 filas y no prueba más que una) y los dos modelos prueban 52. O sea que la intuición de "la IA lo entiende" es cierta justo donde el conversor no llega, y falsa donde el conversor llega. Partir la página en bandas superpuestas suma cuatro filas probadas en el rediseñado y dos en el escaneado, a cuatro veces el costo y el tiempo. Los ejemplos del mismo banco no cambiaron nada en este documento. Y dos familias de modelos distintas empatan en los tres casos, así que el límite no es el modelo: es cuánto imprime el documento.
+
 **Medido: el respaldo no reemplaza a las reglas.** Sobre los 9 documentos del bench que el lector de texto no puede probar, el respaldo por imagen los prueba en **1** (Cajamar 2/2025: 11 filas leídas y probadas las 11). Los otros 8 no fallan por lectura: fallan porque el documento no imprime contra qué probar (no hay saldo por fila, o no hay saldo anterior a la fila más vieja), y ningún lector, humano o modelo, puede probar una fila contra un saldo que no está impreso. De ahí la frase que explica el producto: **no prometemos leer cualquier cosa, prometemos decir qué está probado y qué no**. El respaldo sirve para los layouts que el lector de texto no entendió, no para los documentos sin datos de prueba. Se reproduce con `python -m bench.reglas --cache archivo --vision`.
 
 **Qué queda anotado de cada documento que cae al respaldo.** No es transparencia sola: con el registro se ve qué bancos caen siempre y se arregla el camino barato, en vez de dejar que la imagen tape un error del lector de texto.
