@@ -871,6 +871,7 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
         if close_re.search(norm(" ".join(w["text"] for w in ws)))
         and re.match(r"^\d{1,2}[/\-.]\d{1,2}(?:[/\-.]\d{2,4})?$", ws[0]["text"].strip())
         and any(looks_like_amount(w["text"]) for w in ws)) >= 2
+    importe_arriba = None        # (linea, importes, letra de signo) del renglon que precede a su propia fila
     for li, (pno, ws) in enumerate(lines):
         if pno != last_page:
             last_page, in_head = pno, True      # page header: skip until the column header or a dated row
@@ -1117,6 +1118,13 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
         if d is None and not amounts and len(kinds) < 2 and SEC_OUT_RE.search(norm(text)) and len(ws) <= 6:
             sec_sign, grp, cur = -1, grp + (0 if sec_sign == -1 and 'continu' in norm(text) else 1), None
             continue
+        if d is None and amounts and not noise:
+            # Banco Pichincha imprime cada movimiento en dos renglones: el de arriba trae concepto, tipo y monto, y
+            # el de abajo la fecha y el saldo. Se guarda el importe de arriba con su linea y solo se usa si la linea
+            # siguiente trae fecha y saldo y ningun importe propio, que es exactamente esa forma. Va antes del salto
+            # de encabezado de pagina: el primer renglon de cada pagina puede ser justamente ese importe, y
+            # saltearlo dejaba el primer movimiento de la pagina emparejado con el de la siguiente.
+            importe_arriba = (li, _row_amounts(ws, cols, dec), _letra_signo(ws, cols))
         if in_head and d is None:
             continue
         in_head = False
@@ -1159,6 +1167,17 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
                     dolar = True
                 am = en_pesos
             cells = _assign(am, cols, dec)
+            if ("balance" in cells and not any(k in cells for k in ("amount", "debit", "credit"))
+                    and importe_arriba and importe_arriba[0] == li - 1):
+                # el importe de esta fila esta impreso en el renglon de arriba: se toma ese, con su letra de signo,
+                # y la fila se queda con la fecha y el saldo que imprime en el suyo
+                arriba = _assign(importe_arriba[1], cols, dec)
+                arriba.pop("balance", None)
+                if any(k in arriba for k in ("amount", "debit", "credit")):
+                    arriba["balance"] = cells["balance"]
+                    if importe_arriba[2]:
+                        arriba["dbcr"] = importe_arriba[2]
+                    cells = arriba
             letra = _letra_signo(ws, cols)
             if letra:
                 cells.setdefault("dbcr", letra)
@@ -2201,7 +2220,12 @@ def _reconcile(raw, opening, dec):
         # cierra una fila no cierra de ninguna de las dos formas: quedarse con la normal marcaria las 50 filas
         # restantes con el importe y el signo corridos, y eso es peor que marcar la que no cierra. La fila que no
         # cierre queda marcada igual, y con una sola fila marcada el extracto no tiene nivel.
-        limpio = mal_rev < mal and not any("amount_from_balance" in t.flags for t in rev)
+        # Un monto o un signo deducido del saldo queda MARCADO en la fila (amount_from_balance, sign_inferred,
+        # signo_del_saldo) y una fila marcada nunca deja el extracto verificado, asi que no es motivo para descartar
+        # la lectura al reves: lo que importa es que deje menos filas sin cerrar que la normal. Antes se exigia que
+        # no hubiera ningun monto deducido, y un solo renglon ilegible tumbaba la lectura entera de un documento
+        # impreso al reves (Pichincha: 164 de 169 filas cerraban al reves y se entregaba la normal con 117 rotas).
+        limpio = mal_rev < mal
         if limpio:
             for t in rev:
                 t.flags.append("cadena_descendente")

@@ -1175,6 +1175,39 @@ class SignoEnSuPropiaColumna(unittest.TestCase):
         self.assertNotIn("sign_por_dbcr", st.txns[0].flags)
 
 
+class ImporteArribaDeSuPropioRenglon(unittest.TestCase):
+    """Banco Pichincha imprime cada movimiento en dos renglones: concepto, tipo y monto arriba; fecha y saldo abajo.
+    El importe de arriba es el de esa fila, no el de la siguiente."""
+
+    def _lineas(self, primera_pagina=1):
+        from tests.test_realworld import _l
+        return [
+            (1, _l(("FECHA", 40), ("CONCEPTO", 150), ("TIPO", 420), ("MONTO", 690), ("SALDO", 750))),
+            (1, _l(("SALDO", 150), ("100.00", 750))),                       # saldo inicial impreso
+            (1, _l(("TRANSFERENCIA", 150), ("D", 420), ("10.00", 690))),
+            (primera_pagina, _l(("24/12/2024", 40), ("SALDO", 150), ("90.00", 750))),
+            (primera_pagina, _l(("DEPOSITO", 150), ("C", 420), ("20.00", 690))),
+            (primera_pagina, _l(("23/12/2024", 40), ("SALDO", 150), ("110.00", 750))),
+        ]
+
+    def test_el_monto_de_arriba_va_con_la_fecha_de_abajo(self):
+        from datetime import date
+        from extractos.parser import parse_lines
+        st = parse_lines(self._lineas())
+        self.assertEqual([(t.date, t.amount) for t in st.txns],
+                         [(date(2024, 12, 24), -10), (date(2024, 12, 23), 20)])
+        self.assertTrue(all("sign_por_dbcr" in t.flags for t in st.txns), [t.flags for t in st.txns])
+        self.assertTrue(st.verified, st.warnings)
+
+    def test_el_primer_renglon_de_una_pagina_tambien_se_empareja(self):
+        """El salto de encabezado de pagina se comia el importe: la primera fila de la pagina quedaba corrida."""
+        from datetime import date
+        from extractos.parser import parse_lines
+        st = parse_lines(self._lineas(primera_pagina=2))
+        self.assertEqual([(t.date, t.amount) for t in st.txns],
+                         [(date(2024, 12, 24), -10), (date(2024, 12, 23), 20)])
+
+
 class LosTextosConcuerdanConLaCantidad(unittest.TestCase):
     """Una pantalla que dice '1 movimientos' se lee como un producto a medio hacer: el plural sale de la cantidad."""
 
