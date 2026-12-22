@@ -202,20 +202,21 @@ def main():
         imagenes = imagenes_del_pdf(a.pdf, a.paginas)
         base = PROMPT.replace("{contenido}", "(las paginas del documento son las imagenes que siguen)")
         if a.bandas:
-            rows, seg, uso = [], 0.0, {"in": 0, "out": 0, "costo": 0.0}
+            rows, seg, uso, vistos = [], 0.0, {"in": 0, "out": 0, "costo": 0.0}, set()
             for img in imagenes:
                 for trozo in _bandas(img, a.bandas):
                     partes = [{"text": ejemplos + base},
                               {"inline_data": {"mime_type": "image/png",
                                                "data": base64.b64encode(open(trozo, "rb").read()).decode()}}]
                     r2, s2, u2 = _gemini(partes)
-                    # las bandas se solapan: la fila que cae en el borde vuelve en las dos. Se descarta la repetida
-                    # consecutiva (misma fecha, importe y saldo), que es la que ya entro con la banda anterior.
+                    # las bandas se solapan: la fila que cae en el borde vuelve en las dos. Se descarta la que ya
+                    # entro, comparando fecha, importe y saldo contra TODAS las anteriores (no solo la ultima): si no,
+                    # el conteo de filas queda inflado y el juez camina una cadena con repetidos.
                     for fila in r2:
                         clave = (str(fila.get("date")), str(fila.get("amount")), str(fila.get("balance")))
-                        if rows and clave == (str(rows[-1].get("date")), str(rows[-1].get("amount")),
-                                              str(rows[-1].get("balance"))):
+                        if clave in vistos:
                             continue
+                        vistos.add(clave)
                         rows.append(fila)
                     seg += s2
                     for k in ("in", "out", "costo"):
