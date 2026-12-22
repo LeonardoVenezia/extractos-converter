@@ -102,7 +102,7 @@ class Web(unittest.TestCase):
         self.assertIn("Parcialmente verificado", page)           # hay prueba: no es "sin verificar"
         self.assertNotIn("Sin verificar", page)
         self.assertIn("por total de su tabla", page)
-        self.assertIn("2 por el total de su tabla", page)        # el conteo va en la fila Filas, una sola vez
+        self.assertIn("2 filas por el total de su tabla", page)  # el conteo va en la fila Filas, una sola vez
         self.assertIn("Revisá el detalle antes de usarlo.", page)
         self.assertNotIn("revisá las filas marcadas", page)      # en este nivel no hay filas marcadas que revisar
         self.assertNotIn("Verificado fila por fila", page)
@@ -333,6 +333,8 @@ class LaPantallaDiceDeDondeSalieronLasFilas(unittest.TestCase):
         page = web._summary_page(self._st(), "tok", "extracto.csv", {}, via="vision")
         self.assertIn("Leído por visión", page)
         self.assertEqual(page.count("Leído por visión"), 1)
+        self.assertNotIn("cada fila se probó", page)                      # el verde ya lo dice arriba
+        self.assertIn("las páginas se leyeron como imagen.", page)
         self.assertNotIn("las filas se leyeron por visión", page)        # esa nota queda para el CLI y el archivo
         self.assertIn("Verificado fila por fila", page)
 
@@ -346,13 +348,64 @@ class LaPantallaDiceDeDondeSalieronLasFilas(unittest.TestCase):
                        warnings=["1 movimientos no cuadran con el saldo impreso"], proof={"via": "vision"})
         page = web._summary_page(st, "tok", "extracto.csv", {}, via="vision")
         self.assertIn("Leído por visión", page)
-        self.assertIn("las que cierran contra el saldo impreso quedan probadas y las que no, marcadas", page)
+        self.assertIn("Las que cierran contra el saldo impreso quedan probadas y las que no, marcadas", page)
         self.assertNotIn("cada fila se probó", page)
         self.assertIn("Sin verificar", page)
 
     def test_salio_por_texto_no_lo_dice(self):
         page = web._summary_page(self._st(), "tok", "extracto.csv", {})
         self.assertNotIn("Leído por visión", page)
+
+
+class LosTextosDeLaPantallaConcuerdanConLaCantidad(unittest.TestCase):
+    """Leo ve la pantalla antes que cualquier numero: '1 movimientos' o '0 fila por fila' la descalifican."""
+
+    def _st(self, txns, warnings=None, **kw):
+        from extractos.model import Statement
+        return Statement("Banco X", ",", kw.pop("opening", None), kw.pop("closing", None), txns,
+                         warnings=warnings or [], **kw)
+
+    def test_un_solo_movimiento_va_en_singular(self):
+        from datetime import date
+        from decimal import Decimal as D
+        from extractos.model import Txn
+        st = self._st([Txn(date(2026, 10, 3), "PAGO", D("-100.00"), D("900.00"))], opening=D("1000.00"))
+        page = web._summary_page(st, "tok", "a.csv", {})
+        self.assertIn("1 movimiento<small>", page)
+        self.assertNotIn("1 movimientos", page)
+
+    def test_la_fila_de_filas_dice_fila_o_filas(self):
+        from datetime import date
+        from decimal import Decimal as D
+        from extractos.model import Txn
+        st = self._st([Txn(date(2026, 10, 3), "PAGO", D("-100.00"), D("900.00"), flags=["balance_mismatch:-50.00"])],
+                      warnings=["1 de 1 movimiento no cuadra con el saldo impreso"], opening=D("1000.00"))
+        page = web._summary_page(st, "tok", "a.csv", {})
+        self.assertIn("0 filas por fila", page)
+        self.assertIn("1 fila con problemas", page)
+        self.assertNotIn("0 fila por fila", page)
+
+    def test_una_advertencia_va_en_singular(self):
+        from datetime import date
+        from decimal import Decimal as D
+        from extractos.model import Txn
+        st = self._st([Txn(date(2026, 10, 3), "PAGO", D("-100.00"), D("900.00"))],
+                      warnings=["una sola advertencia"], opening=D("1000.00"))
+        page = web._summary_page(st, "tok", "a.csv", {})
+        self.assertIn("1 advertencia</summary>", page)
+
+    def test_la_tarjeta_muestra_la_fila_que_no_cuadra_en_singular(self):
+        """La fila señalada sale del desplegable también cuando la advertencia está en singular."""
+        from datetime import date
+        from decimal import Decimal as D
+        from extractos.model import Txn
+        aviso = ("1 de 1 movimiento no cuadra con el saldo impreso (0 filas cierran contra su saldo): "
+                 "03/10/2026 PAGO: leido -100.00, el saldo implica -150.00")
+        st = self._st([Txn(date(2026, 10, 3), "PAGO", D("-100.00"), D("900.00"), flags=["balance_mismatch:-50.00"])],
+                      warnings=[aviso], opening=D("1000.00"))
+        page = web._summary_page(st, "tok", "a.csv", {})
+        self.assertIn("class=fila", page)
+        self.assertIn("el saldo implica -150.00", page)
 
 
 class ElEncabezadoDicePorDondeSeLeyo(unittest.TestCase):

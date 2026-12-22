@@ -14,7 +14,7 @@ import pdfplumber
 
 from .banks import detect_bank, detect_bank_detalle, norm
 from . import profiles as _profiles
-from .model import Statement, Txn, row_level
+from .model import Statement, Txn, cant, row_level, verbo
 from .numbers import (INT_AMOUNT_RE, MESES, as_decimal_amount, guess_decimal_sep, looks_like_amount,
                       parse_amount, parse_date)
 
@@ -1367,8 +1367,8 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
         else:
             vistos[clave] = t
     if repetidos:
-        warnings.append(f"{repetidos} movimientos aparecen dos veces iguales (misma fecha, importe y saldo): "
-                        f"el archivo puede tener una página repetida")
+        warnings.append(f"{cant(repetidos, 'movimiento')} {verbo(repetidos, 'aparece', 'aparecen')} dos veces "
+                        f"iguales (misma fecha, importe y saldo): el archivo puede tener una página repetida")
     # Una tabla cuyos renglones ya estan en otra tabla del mismo extracto (misma fecha y mismo importe, y sin saldo
     # propio) es el detalle de esos movimientos, no movimientos nuevos: Credicoop imprime 'TRANSFERENCIAS PESOS' con
     # los originantes de transferencias que ya figuran en la tabla de movimientos, y contarlas otra vez duplicaba
@@ -1383,8 +1383,9 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
         de = _titulo_legible(nombre_tabla.get(g))
         impreso = tot_tabla.get(g)
         hoja = quitados[0].page if quitados else 0
-        nota_anexo = (f"{len(quitados)} movimientos ({_money(abs(suma), dec)}) eran el detalle de otros que ya "
-                      f"están en la tabla de movimientos (misma fecha y mismo importe): no se cuentan dos veces. "
+        nota_anexo = (f"{cant(len(quitados), 'movimiento')} ({_money(abs(suma), dec)}) "
+                      f"{verbo(len(quitados), 'era', 'eran')} el detalle de otros que ya están en la tabla de "
+                      f"movimientos (misma fecha y mismo importe): no se cuentan dos veces. "
                       + (f"Son de la tabla que encabeza «{de}»" if de else f"Son de la tabla de la hoja {hoja}")
                       + (f", que imprime un total de {_money(abs(impreso), dec)}" if impreso is not None else ""))
     _card_signs(txns, all_text, cols, warnings)
@@ -1608,7 +1609,7 @@ def _prove_by_blocks(txns, cierres_seq, opening, dec, warnings):
             for t in filas:
                 if "dia_con_importe_ilegible" not in t.flags:
                     t.flags.append("dia_con_importe_ilegible")
-            fallados.append((fecha, suma, cierre, f"{len(ilegible)} movimiento(s) del bloque sin importe legible"))
+            fallados.append((fecha, suma, cierre, f"{cant(len(ilegible), 'movimiento')} del bloque sin importe legible"))
             prev = cierre
             continue
         if prev is None:
@@ -1642,11 +1643,13 @@ def _prove_by_blocks(txns, cierres_seq, opening, dec, warnings):
                 implicado = (cierre - (suma or Decimal(0)))
                 detalle.append(f"{fecha.strftime('%d/%m/%Y')}: lo leído suma {_money(suma, dec)} y el saldo impreso "
                                f"al cierre implica {_money(implicado, dec)}")
-        warnings.append(f"{len(fallados)} de {len(bloques)} bloques no se pueden probar contra su saldo impreso: "
+        warnings.append(f"{len(fallados)} de {cant(len(bloques), 'bloque')} "
+                        f"{verbo(len(bloques), 'no se puede', 'no se pueden')} probar contra su saldo impreso: "
                         + "; ".join(detalle))
         return None
-    warnings.append(f"el extracto imprime el saldo una vez por bloque, no por fila: los {len(probados)} bloques se "
-                    f"prueban contra el saldo impreso al cierre de cada uno ({len(txns)} movimientos), no fila por fila")
+    warnings.append(f"el extracto imprime el saldo una vez por bloque, no por fila: "
+                    f"{cant(len(probados), 'bloque')} {verbo(len(probados), 'se prueba', 'se prueban')} contra el "
+                    f"saldo impreso al cierre de cada uno ({cant(len(txns), 'movimiento')}), no fila por fila")
     return {"level": "por_bloque", "opening": opening, "sum": None, "closing": prev, "difference": None,
             "rows_sin_prueba": 0, "bloques_probados": len(probados), "bloques": len(bloques)}
 
@@ -1680,8 +1683,9 @@ def _prove_by_totals(txns, summaries, warnings):
             # que cada fila sea la que el banco imprimio. Es un nivel propio y nunca se presenta como verificado.
             d["level"] = "por_total_seccion"
             d["rows_por_total_seccion"] = len(por_seccion)
-            warnings.append(f"{len(por_seccion)} de {len(txns)} movimientos se prueban por el total impreso de su "
-                            f"tabla, no por un saldo propio: el extracto no queda verificado fila por fila")
+            warnings.append(f"{len(por_seccion)} de {cant(len(txns), 'movimiento')} "
+                            f"{verbo(len(txns), 'se prueba', 'se prueban')} por el total impreso de su tabla, no por "
+                            f"un saldo propio: el extracto no queda verificado fila por fila")
             return d
         if signo and not sin_probar:
             # El importe de esas filas se probo contra el saldo impreso (|saldo - saldo anterior| = importe), pero
@@ -1689,8 +1693,9 @@ def _prove_by_totals(txns, summaries, warnings):
             # presenta como verificado: la prueba es de magnitud, no del renglon tal como lo imprime el banco.
             d["level"] = "signo_del_saldo"
             d["rows_signo_del_saldo"] = len(signo)
-            warnings.append(f"{len(signo)} de {len(txns)} movimientos se imprimen sin signo: el importe se probó "
-                            f"contra el saldo impreso y el signo sale de la dirección en que se movió el saldo")
+            warnings.append(f"{len(signo)} de {cant(len(txns), 'movimiento')} "
+                            f"{verbo(len(txns), 'se imprime', 'se imprimen')} sin signo: el importe se probó contra "
+                            f"el saldo impreso y el signo sale de la dirección en que se movió el saldo")
             return d
         if signo:
             # hay filas con el signo tomado del saldo y ademas alguna que no se pudo probar: el extracto entero
@@ -1717,7 +1722,7 @@ def _prove_by_totals(txns, summaries, warnings):
     for t in unproven:
         t.flags = ["cubierto_por_total_extracto" if f == "sin_prueba" else f for f in t.flags]
     d["level"] = "por_total_extracto"
-    warnings.append(f"{len(unproven)} movimientos sin saldo propio: el extracto cuadra por total "
+    warnings.append(f"{cant(len(unproven), 'movimiento')} sin saldo propio: el extracto cuadra por total "
                     f"(saldo inicial impreso {opening} + suma {total} = saldo final impreso {closing}); "
                     f"prueba global del conjunto, no fila por fila")
     return d
@@ -2209,8 +2214,9 @@ def _tras_derivar_ilegibles(txns, desc, warns, dec):
     if bad:
         det = "; ".join(f"{t.date:%d/%m/%Y} {t.description[:40]}: leido {t.amount}, el saldo implica {d}"
                         for t, d in bad[:5])
-        warns.append(f"{len(bad)} de {len(txns)} movimientos no cuadran con el saldo impreso "
-                     f"({len(txns) - len(bad)} sí cierran contra su saldo): {det}"
+        warns.append(f"{len(bad)} de {cant(len(txns), 'movimiento')} {verbo(len(txns), 'no cuadra', 'no cuadran')} "
+                     f"con el saldo impreso ({cant(len(txns) - len(bad), 'fila')} "
+                     f"{verbo(len(txns) - len(bad), 'cierra', 'cierran')} contra su saldo): {det}"
                      + ("" if len(bad) <= 5 else f" (y {len(bad) - 5} mas)"))
 
 
@@ -2348,7 +2354,8 @@ def _reconcile_dir(raw, opening, dec):
     for q in pending:
         q.flags.append("sin_prueba")
     if unsigned_unverified:
-        warnings.append(f"{unsigned_unverified} movimientos sin saldo ni signo explícito: signo no verificable")
+        warnings.append(f"{cant(unsigned_unverified, 'movimiento')} sin saldo ni signo explícito: "
+                        f"signo no verificable")
     bad = [(t, f.split(":", 1)[1]) for t in txns for f in t.flags if f.startswith("balance_mismatch")]
     if bad:
         # decir cual es la fila y que monto implica el saldo: con eso el usuario la encuentra y decide
@@ -2356,13 +2363,14 @@ def _reconcile_dir(raw, opening, dec):
                         for t, d in bad[:5])
         # cuantas filas cierran y cuantas no: con 781 filas, "algo no cierra" no le sirve a nadie; con la fila
         # señalada y el resto contado, el usuario va y la mira
-        warnings.append(f"{len(bad)} de {len(txns)} movimientos no cuadran con el saldo impreso "
-                        f"({len(txns) - len(bad)} sí cierran contra su saldo): {det}"
+        warnings.append(f"{len(bad)} de {cant(len(txns), 'movimiento')} {verbo(len(txns), 'no cuadra', 'no cuadran')} "
+                        f"con el saldo impreso ({cant(len(txns) - len(bad), 'fila')} "
+                        f"{verbo(len(txns) - len(bad), 'cierra', 'cierran')} contra su saldo): {det}"
                         + ("" if len(bad) <= 5 else f" (y {len(bad) - 5} mas)"))
     rebuilt = sum(1 for t in txns if "amount_from_balance" in t.flags)
     if rebuilt:
         # El monto se dedujo del saldo, no se leyó del renglón: si además faltara una fila, ese salto se come
         # los dos movimientos y el extracto cerraría igual. Por eso no se da por verificado.
-        warnings.append(f"{rebuilt} movimientos con monto deducido del saldo (no leído del renglón): "
+        warnings.append(f"{cant(rebuilt, 'movimiento')} con monto deducido del saldo (no leído del renglón): "
                         f"revisar esas filas, el extracto no se da por verificado")
     return txns, warnings

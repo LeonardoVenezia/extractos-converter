@@ -20,6 +20,17 @@ SIN_PRUEBA_FUERTE = ("amount_from_balance", "repaired_by_model", "sin_saldo", "c
                      "importe_elegido_por_saldo")
 
 
+def cant(n, singular: str, plural: str = None) -> str:
+    """'1 movimiento', '3 movimientos'. El plural se arma con la cantidad: no se escribe a mano en cada texto, que
+    es como aparecen los '1 movimientos' en una pantalla que el usuario lee antes de bajar el archivo."""
+    return f"{n} {singular if n == 1 else (plural or singular + 's')}"
+
+
+def verbo(n, singular: str, plural: str) -> str:
+    """'1 movimiento no cuadra' / '3 movimientos no cuadran': el verbo concuerda con la misma cantidad."""
+    return singular if n == 1 else plural
+
+
 def row_level(flags) -> str:
     """En que quedo una fila: 'verificada', 'signo_del_saldo', 'sin_prueba' u 'otra'.
 

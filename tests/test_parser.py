@@ -1139,6 +1139,47 @@ class MovimientoRepetido(unittest.TestCase):
         self.assertTrue(any("aparecen dos veces iguales" in w for w in st.warnings), st.warnings)
 
 
+class LosTextosConcuerdanConLaCantidad(unittest.TestCase):
+    """Una pantalla que dice '1 movimientos' se lee como un producto a medio hacer: el plural sale de la cantidad."""
+
+    def test_el_plural_y_el_verbo_salen_de_la_cantidad(self):
+        from extractos.model import cant, verbo
+        self.assertEqual(cant(1, "movimiento"), "1 movimiento")
+        self.assertEqual(cant(0, "fila"), "0 filas")
+        self.assertEqual(cant(3, "advertencia"), "3 advertencias")
+        self.assertEqual(cant(1, "página"), "1 página")
+        self.assertEqual(verbo(1, "no cuadra", "no cuadran"), "no cuadra")
+        self.assertEqual(verbo(2, "no cuadra", "no cuadran"), "no cuadran")
+
+    def test_un_movimiento_repetido_lo_dice_en_singular(self):
+        from tests.test_realworld import _l
+        from extractos.parser import parse_lines
+        fila = lambda d, desc, imp, saldo: (1, _l((d, 40), (desc, 120), (imp, 300), (saldo, 400)))
+        lines = [
+            (1, _l(("FECHA", 40), ("DESCRIPCIÓN", 120), ("IMPORTE", 300), ("SALDO", 400))),
+            fila("05/03/2025", "SPEI RECIBIDO", "1.000,00", "11.000,00"),
+            fila("05/03/2025", "SPEI RECIBIDO", "1.000,00", "11.000,00"),      # el mismo, repetido una vez
+        ]
+        st = parse_lines(lines)
+        repetido = [w for w in st.warnings if "dos veces iguales" in w]
+        self.assertTrue(repetido, st.warnings)
+        self.assertTrue(repetido[0].startswith("1 movimiento aparece"), repetido[0])
+
+    def test_una_fila_que_no_cuadra_cuenta_las_que_si(self):
+        """'1 de 2 movimientos no cuadran (1 fila cierra contra su saldo)': la cuenta del paréntesis concuerda."""
+        from tests.test_realworld import _l
+        from extractos.parser import parse_lines
+        lines = [
+            (1, _l(("FECHA", 40), ("DESCRIPCIÓN", 120), ("IMPORTE", 300), ("SALDO", 400))),
+            (1, _l(("05/03/2025", 40), ("SPEI RECIBIDO", 120), ("1.000,00", 300), ("11.000,00", 400))),
+            (1, _l(("18/03/2025", 40), ("SPEI RECIBIDO", 120), ("500,00", 300), ("12.000,00", 400))),
+        ]
+        st = parse_lines(lines)
+        texto = " ".join(st.warnings)
+        self.assertIn("1 de 2 movimientos no cuadran con el saldo impreso", texto)
+        self.assertIn("1 fila cierra contra su saldo", texto)
+
+
 class DosEstadosDeCuentaEnUnArchivo(unittest.TestCase):
     """Un segundo encabezado de estado de cuenta: otra cuenta o otro periodo se separa; el mismo, se avisa."""
 

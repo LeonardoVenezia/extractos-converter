@@ -17,6 +17,7 @@ from email.policy import default as _policy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .export import to_csv, to_csv_split, to_ofx, to_qif, to_xlsx
+from .model import cant
 from .ocr import OcrTimeout
 from .parser import parse_pdf, parse_pdf_auto
 
@@ -222,7 +223,7 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             return self._err(400, "No pude abrir el PDF (¿está protegido con clave?).")
         if pages > MAX_PAGES:
-            return self._err(413, f"El archivo tiene {pages} páginas y el máximo por archivo es {MAX_PAGES}: "
+            return self._err(413, f"El archivo tiene {cant(pages, 'página')} y el máximo por archivo es {MAX_PAGES}: "
                                   f"partilo por meses (un PDF por mes) y convertí cada uno.")
         if not _slots.acquire(blocking=False):
             return self._err(503, "Hay muchas conversiones en curso. Probá de nuevo en un minuto.")
@@ -420,7 +421,7 @@ def _summary_page(st, token, filename, note, via="texto"):
         banco = "Banco no identificado"
     partes = [
         f"<p class=brand>Extractos bancarios</p>",
-        f"<h1>{len(st.txns)} movimientos<small>{_html.escape(banco)}"
+        f"<h1>{cant(len(st.txns), 'movimiento')}<small>{_html.escape(banco)}"
         + (f" · {_html.escape(st.periodo)}" if st.periodo else "") + "</small></h1>",
         f"<p class='verdict {clase}'><span class=dot></span>{verdict}</p>",
         f"<p class=meta>{detalle}</p>",
@@ -430,11 +431,10 @@ def _summary_page(st, token, filename, note, via="texto"):
         # antes de bajar el archivo. Dice las dos cosas juntas: de donde salieron las filas y contra que se probaron.
         # el renglon no puede decir "cada fila se probo" cuando el veredicto es ambar: la frase cambia con lo que
         # de verdad paso, y las dos versiones dicen contra que se probo
-        prueba = ("cada fila se probó contra el saldo impreso, igual que en el camino de texto" if ok else
-                  "las que cierran contra el saldo impreso quedan probadas y las que no, marcadas, igual que en "
-                  "el camino de texto")
+        # solo lo que agrega: que las filas salieron de una imagen. El veredicto y su detalle ya dicen si cerraron
+        prueba = "" if ok else " Las que cierran contra el saldo impreso quedan probadas y las que no, marcadas."
         partes.insert(4, f"<p class=origen><b>Leído por visión.</b> El texto del PDF no alcanzaba para probar las "
-                         f"filas: las páginas se leyeron como imagen y {prueba}.</p>")
+                         f"filas: las páginas se leyeron como imagen.{prueba}</p>")
     if banco == "Banco no identificado":
         partes.append("<p class=nota>el documento no imprime el nombre del banco ni una cuenta que lo identifique "
                       "(puede venir tapada, como ES******0480): el extracto se lee igual, pero no se puede decir "
@@ -447,7 +447,7 @@ def _summary_page(st, token, filename, note, via="texto"):
     # La fila que no cierra va en la tarjeta, no escondida en el desplegable: con 781 filas, "algo no cierra" no
     # le sirve a nadie. Se muestra la fila con su fecha, el importe leido y el que implica el saldo, y cuantas
     # filas cierran, para que el usuario vaya y la mire.
-    filas_raras = [w for w in st.warnings if re.match(r"\d+ de \d+ movimientos no cuadran", w)]
+    filas_raras = [w for w in st.warnings if re.match(r"\d+ de \d+ movimientos? no cuadra[n]?", w)]
     for w in filas_raras[:2]:
         partes.append(f"<p class=fila>{_html.escape(w)}</p>")
     partes.append("<dl class=facts>")
@@ -457,12 +457,14 @@ def _summary_page(st, token, filename, note, via="texto"):
     if st.txns and nivel != "fila_por_fila" and not (nivel == "sin_prueba" and probadas):
         partes.append(f"<dt>Nivel</dt><dd>{PRUEBA_TEXTO.get(nivel, nivel)}</dd>")
     if c["signo_del_saldo"] or c["sin_prueba"] or c["otras"] or c["por_total_seccion"] or c["por_bloque"]:
-        partes.append(f"<dt>Filas</dt><dd>{c['verificadas']} fila por fila"
-                      + (f" · {c['por_total_seccion']} por el total de su tabla" if c["por_total_seccion"] else "")
-                      + (f" · {c['por_bloque']} probadas por bloque" if c["por_bloque"] else "")
-                      + (f" · {c['signo_del_saldo']} con el signo del saldo" if c["signo_del_saldo"] else "")
-                      + (f" · {c['sin_prueba']} sin prueba" if c["sin_prueba"] else "")
-                      + (f" · {c['otras']} con problemas" if c["otras"] else "") + "</dd>")
+        partes.append(f"<dt>Filas</dt><dd>{cant(c['verificadas'], 'fila')} por fila"
+                      + (f" · {cant(c['por_total_seccion'], 'fila')} por el total de su tabla"
+                         if c["por_total_seccion"] else "")
+                      + (f" · {cant(c['por_bloque'], 'fila')} por bloque" if c["por_bloque"] else "")
+                      + (f" · {cant(c['signo_del_saldo'], 'fila')} con el signo del saldo"
+                         if c["signo_del_saldo"] else "")
+                      + (f" · {cant(c['sin_prueba'], 'fila')} sin prueba" if c["sin_prueba"] else "")
+                      + (f" · {cant(c['otras'], 'fila')} con problemas" if c["otras"] else "") + "</dd>")
     if not st.txns:
         # sin movimientos no hay recorrido de saldo: se muestra el saldo impreso, y si el documento no imprime
         # ninguno, no se muestra nada (un '0.00' seria un numero que el extracto no dijo)
@@ -499,7 +501,7 @@ def _summary_page(st, token, filename, note, via="texto"):
         partes.append(f"<p class=hint>{pie}</p>")
     if st.warnings:
         n = len(st.warnings)
-        partes.append(f"<details><summary>{n} advertencia{'s' if n != 1 else ''}</summary><ul>"
+        partes.append(f"<details><summary>{cant(n, 'advertencia')}</summary><ul>"
                       + "".join(f"<li>{_html.escape(w)}</li>" for w in st.warnings) + "</ul></details>")
     partes.append("<a class=back href=/>Convertir otro archivo</a>")
     return ("<!doctype html><html lang=es><meta charset=utf-8>"
