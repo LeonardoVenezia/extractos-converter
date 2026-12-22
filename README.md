@@ -231,6 +231,24 @@ Lo que dice la tabla: en el documento digital el lector de texto es perfecto y l
 
 El proveedor limita llamadas por minuto: el respaldo reintenta tres veces con una espera corta y, si aun así no responde, entrega la lectura de texto con la nota de que el respaldo no respondió. Un proveedor que falla no puede costar el archivo.
 
+**Medido: cuántas reglas pide un banco nuevo, y cuánto tapa el respaldo.** La cuenta sale de las marcas que el lector deja en cada fila de los 201 documentos reales del bench, que son 26 bancos (`python -m bench.reglas`). El banco es el que el documento imprime; los archivos sin nombre de banco cuentan como uno solo, "Desconocido".
+
+| regla (marca) | clase | filas | documentos | bancos |
+| --- | --- | --- | --- | --- |
+| `cadena_descendente` (leer al revés porque imprime lo nuevo primero) | convención | 2.210 | 8 | 5 |
+| `cubierto_por_saldo_posterior` (fila sin saldo propio, probada por el saldo de la de abajo) | layout | 762 | 32 | 4 |
+| `desc_linea_previa` (la descripción viene en el renglón de arriba) | convención | 187 | 23 | 5 |
+| `sign_por_dbcr` (el signo como letra en su columna) | convención | 169 | 1 | 1 |
+| `probado_por_bloque` (el saldo se imprime por día, no por fila) | layout | 157 | 1 | 1 |
+| `sign_inferred` (el signo sale de la dirección del saldo) | convención | 70 | 9 | 6 |
+| `sin_prueba_saldo_inicial` (la fila más vieja no tiene saldo anterior) | layout | 7 | 7 | 4 |
+| `cubierto_por_total_seccion` / `_extracto` | layout | 8 | 3 | 3 |
+| `signo_del_saldo`, `amount_from_balance` | convención / layout | 3 | 2 | 2 |
+
+Trece de los 26 bancos no necesitan ninguna marca: 104 documentos se leen con las reglas generales y cierran igual. De las reglas que pesan, cuatro sirven a entre 4 y 6 bancos, y las que sirven a un solo banco son cinco, de las cuales solo dos tienen volumen (`sign_por_dbcr` con 169 filas y `probado_por_bloque` con 157); las otras tres mueven 8 filas entre todas. El último banco nuevo que entró, Banco Pichincha de Ecuador, pidió tres: dos de layout (el movimiento impreso en dos renglones y el primer renglón de cada página) y una de convención (el signo como letra en su columna), y la relajación de la cadena descendente que hizo falta para leerlo sirve a los 5 bancos de esa fila.
+
+La otra mitad de la pregunta es cuánto de eso lo tapa el respaldo. De los 15 documentos que no cierran fila por fila (6 en parcial, 5 sin prueba, 2 por total del extracto, 1 por total de sección y 1 por bloque), el respaldo por imagen mejora **3** sin ninguna regla nueva: Cajamar 2/2025 y Banco Monex 12/2024 pasan a fila por fila, y Unicaja 2/2024 pasa de sin prueba a parcial (8 de 9 filas). Los otros 12 no se mueven: 6 fallan por una sola fila que no cierra contra el saldo, 3 no tienen filas que leer (columna de fecha rota, mes sin movimientos) y 3 ya se probaban por total o por bloque. O sea que el respaldo tapa uno de cada cinco, no reemplaza la cobertura, y sirve justo para el documento que aparece una vez; el parche de layout se paga solo cuando la familia se repite.
+
 ## Perfiles por banco (NO VALIDADOS)
 
 Cuatro bancos tienen un perfil de layout escrito **sin un PDF emitido por el banco**. Sale de la descripción de formato que publica el repo MIT [javiergradiche/extractos-ar-claude-plugin](https://github.com/javiergradiche/extractos-ar-claude-plugin): un JSON por banco con el orden de las columnas, el patrón de saldo inicial y de cierre, dónde termina la tabla y qué filas se saltean. Es una **hipótesis de layout**, no una prueba de soporte.

@@ -63,7 +63,7 @@ def main(argv=None):
         if e["archivo"] in cache:                      # ya medido: no se vuelve a parsear
             d = cache[e["archivo"]]
             docs.append((d["archivo"], d["banco"], d["prueba"], d["verificado"], collections.Counter(d["marcas"])))
-            if not d["verificado"]:
+            if d["prueba"] != "fila_por_fila":       # el nivel dice si las filas cerraron; una advertencia sola no
                 path = os.path.join(a.dir, os.path.basename(e["path"])) if a.dir else e["path"]
                 if os.path.exists(path):
                     sin_prueba.append((e, path, None))
@@ -79,7 +79,7 @@ def main(argv=None):
             continue
         marcas = collections.Counter(_marca(f) for t in st.txns for f in t.flags)
         docs.append((e["archivo"], st.bank, st.proof_level, st.verified, marcas))
-        if not st.verified:
+        if st.proof_level != "fila_por_fila":
             sin_prueba.append((e, path, st))
 
     if a.cache:
