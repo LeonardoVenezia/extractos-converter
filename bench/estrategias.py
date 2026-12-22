@@ -9,6 +9,11 @@ las tres pasan por el mismo juez, que es la cadena de saldos que imprime el docu
 cuando el saldo anterior mas su importe da el saldo que imprime.
 
     python -m bench.estrategias --pdf archivo.pdf [--paginas 2] [--estrategias texto,imagen]
+    python -m bench.estrategias --pdf variante.pdf --contra original.pdf   # y ademas, campo por campo
+
+`--contra` compara las filas devueltas contra las del lector de texto del documento original: cuantas existen de
+verdad, cuantas estan repetidas, y cuantos errores de importe, de saldo y de fecha hay. Sin eso, un lector que
+devuelve filas repetidas parece mejor de lo que es.
 """
 import argparse
 import base64
@@ -83,6 +88,56 @@ def juez(rows):
         prev = bal
     con_saldo = sum(1 for r in rows if _num(r.get("balance")) is not None)
     return {"filas": len(rows), "con_saldo": con_saldo, "probadas": probadas}
+
+
+def comparar(rows, ref_txns):
+    """Cuantas filas de las que devolvio el lector existen en el original, y que campo esta mal.
+
+    La referencia son las filas del lector de texto sobre el documento original (que en el digital cierra fila por
+    fila): no es la verdad absoluta del banco, es la verdad de un lector que probo cada fila contra el saldo. Una
+    fila del modelo cuenta como exacta si coinciden fecha, importe y saldo; si la fecha y el importe estan pero el
+    saldo no, es error de saldo; si la fecha esta y el importe no, error de importe; si no esta, sobrante. Y lo que
+    la referencia tiene y el modelo no devolvio son faltantes."""
+    ref = {}
+    for t in ref_txns:
+        ref[(t.date, t.amount)] = t
+    fechas = {}
+    for t in ref_txns:
+        fechas.setdefault(t.date, []).append(t)
+    exactas = imp_mal = saldo_mal = fecha_mal = sobrantes = repetidas = 0
+    usadas = set()
+    for r in rows:
+        d = _fecha(r.get("date"))
+        amt, bal = _num(r.get("amount")), _num(r.get("balance"))
+        if d is not None and (d, amt) in usadas:
+            repetidas += 1                     # la misma fila devuelta dos veces (bandas que se solapan)
+            continue
+        if d is not None and (d, amt) in ref:
+            t = ref[(d, amt)]
+            usadas.add((d, amt))
+            if bal is not None and getattr(t, "balance", None) is not None and bal != t.balance:
+                saldo_mal += 1
+            else:
+                exactas += 1
+        elif d is not None and d in fechas and any(t.amount == amt for t in fechas[d]) is False and amt is not None:
+            # la fecha existe en el original pero ningun importe de esa fecha coincide: el importe esta mal leido
+            imp_mal += 1
+        elif d is None:
+            fecha_mal += 1
+        else:
+            sobrantes += 1
+    return {"exactas": exactas, "repetidas": repetidas, "importe_mal": imp_mal, "saldo_mal": saldo_mal,
+            "fecha_mal": fecha_mal, "sobrantes": sobrantes, "faltantes": len(ref) - len(usadas)}
+
+
+def _fecha(txt):
+    from datetime import datetime
+    for fmt in ("%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d", "%d/%m/%y"):
+        try:
+            return datetime.strptime(str(txt).strip(), fmt).date()
+        except Exception:
+            continue
+    return None
 
 
 def _gemini(parts):
@@ -168,9 +223,12 @@ def main():
                          "(los modelos chicos invierten signos con mas de ~15 filas)")
     ap.add_argument("--ejemplos", help="PDF del mismo banco de otro mes: sus primeras filas van al prompt como "
                                        "ejemplos resueltos (few-shot)")
+    ap.add_argument("--contra", help="PDF de referencia (el original): con esto la tabla dice tambien cuantas filas "
+                                     "existen de verdad y que campo esta mal")
     a = ap.parse_args()
     cual = a.estrategias.split(",")
     res = {"archivo": os.path.basename(a.pdf)}
+    filas_por_lector = {}          # las filas crudas de cada lector, para poder compararlas contra el original
     if "determinista" in cual:
         t0 = time.time()
         st = parse_pdf(a.pdf, ocr=False)
@@ -182,6 +240,7 @@ def main():
         try:
             rows, seg, uso = _gemini([{"text": PROMPT.replace("{contenido}", txt[:20000])}])
             res["texto"] = {**juez(rows), "seg": round(seg, 2), **uso}
+            filas_por_lector["texto"] = rows
         except Exception as e:
             res["texto"] = {"error": f"{type(e).__name__}: {e}"}
     ejemplos = ""
@@ -196,6 +255,7 @@ def main():
         try:
             rows, seg, uso = _subq(a.pdf, ejemplos + PROMPT.replace("{contenido}", "(el documento es el PDF adjunto)"))
             res["subq_pdf"] = {**juez(rows), "seg": round(seg, 2), **uso}
+            filas_por_lector["subq_pdf"] = rows
         except Exception as e:
             res["subq_pdf"] = {"error": f"{type(e).__name__}: {e}"}
     if "imagen" in cual:
@@ -213,7 +273,9 @@ def main():
                     # entro, comparando fecha, importe y saldo contra TODAS las anteriores (no solo la ultima): si no,
                     # el conteo de filas queda inflado y el juez camina una cadena con repetidos.
                     for fila in r2:
-                        clave = (str(fila.get("date")), str(fila.get("amount")), str(fila.get("balance")))
+                        # la clave compara numeros, no texto: la misma fila leida en dos bandas puede volver con
+                        # "1,234.56" en una y "1234.56" en la otra, y con texto no se reconoce como repetida
+                        clave = (_fecha(fila.get("date")), _num(fila.get("amount")), _num(fila.get("balance")))
                         if clave in vistos:
                             continue
                         vistos.add(clave)
@@ -222,6 +284,7 @@ def main():
                     for k in ("in", "out", "costo"):
                         uso[k] = round(uso[k] + u2[k], 6)
             res[f"imagen_bandas{a.bandas}"] = {**juez(rows), "seg": round(seg, 2), **uso}
+            filas_por_lector[f"imagen_bandas{a.bandas}"] = rows
         else:
             partes = [{"text": ejemplos + base}]
             for p in imagenes:
@@ -229,9 +292,16 @@ def main():
                                                "data": base64.b64encode(open(p, "rb").read()).decode()}})
             try:
                 rows, seg, uso = _gemini(partes)
-                res["imagen" + ("_fewshot" if ejemplos else "")] = {**juez(rows), "seg": round(seg, 2), **uso}
+                nombre = "imagen" + ("_fewshot" if ejemplos else "")
+                res[nombre] = {**juez(rows), "seg": round(seg, 2), **uso}
+                filas_por_lector[nombre] = rows
             except Exception as e:
                 res["imagen"] = {"error": f"{type(e).__name__}: {e}"}
+    if a.contra:
+        ref = parse_pdf(a.contra, ocr=False).txns
+        for k, v in list(res.items()):
+            if isinstance(v, dict) and "filas" in v:
+                v["contra_el_original"] = comparar(filas_por_lector.get(k, []), ref)
     print(json.dumps(res, ensure_ascii=False))
 
 
