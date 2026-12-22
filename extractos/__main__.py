@@ -7,6 +7,25 @@ from .export import to_csv, to_csv_split, to_ofx, to_qif, to_xlsx
 from .parser import parse_pdf, parse_pdf_auto
 
 
+def motivo_sin_verificar(st) -> str:
+    """Por que un extracto no quedo verificado, en la misma linea del veredicto.
+
+    Sin esto la linea del CLI se contradice sola: 'prueba=fila_por_fila verificado=False' se lee como que el
+    programa no se decide. El nivel dice COMO se probaron las filas y el veredicto dice si el extracto se puede dar
+    por bueno; cuando el nivel es fila por fila y el veredicto no, lo que falta es el motivo (una advertencia, una
+    fila marcada, o un extracto sin movimientos), y va escrito al lado."""
+    if st.verified:
+        return ""
+    from .model import row_level
+    if st.warnings:
+        return " motivo=advertencia"
+    if not st.txns:
+        return " motivo=sin_movimientos"
+    if any(row_level(t.flags) != "verificada" for t in st.txns):
+        return " motivo=fila_marcada"
+    return " motivo=desconocido"
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="extractos", description="PDF de extracto bancario -> CSV/XLSX (local, sin red)")
     ap.add_argument("pdf", nargs="?", help="extracto en PDF")
@@ -75,7 +94,7 @@ def main(argv=None):
     if st.profile:
         perfil = f" perfil={st.profile}({'validado' if st.profile_validated else 'NO validado'})"
     print(f"banco={st.bank} movimientos={len(st.txns)} verificado={st.verified} prueba={st.proof_level} "
-          f"inicial={st.opening} final={st.closing}{perfil}", file=sys.stderr)
+          f"inicial={st.opening} final={st.closing}{perfil}{motivo_sin_verificar(st)}", file=sys.stderr)
     for n in st.notes:
         print("NOTA:", n, file=sys.stderr)
     for w in st.warnings:

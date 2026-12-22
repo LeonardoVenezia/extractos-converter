@@ -735,6 +735,23 @@ class FailSafe(unittest.TestCase):
 
 
 class Cli(unittest.TestCase):
+    def test_la_linea_dice_por_que_no_quedo_verificado(self):
+        """'prueba=fila_por_fila verificado=False' sin motivo se lee como que el programa no se decide."""
+        from datetime import date
+        from decimal import Decimal as D
+        from extractos.__main__ import motivo_sin_verificar
+        from extractos.model import Statement, Txn
+        fila = Txn(date(2026, 10, 3), "PAGO", D("-10.00"), D("90.00"))
+        ok = Statement("X", ",", D("100.00"), D("90.00"), [fila])
+        self.assertEqual(motivo_sin_verificar(ok), "")                      # verificado: no hay motivo que decir
+        con_aviso = Statement("X", ",", D("100.00"), D("90.00"), [fila], warnings=["una advertencia"])
+        self.assertEqual(motivo_sin_verificar(con_aviso), " motivo=advertencia")
+        vacio = Statement("X", ",", None, None, [])
+        self.assertEqual(motivo_sin_verificar(vacio), " motivo=sin_movimientos")
+        marcada = Statement("X", ",", D("100.00"), D("90.00"),
+                            [Txn(date(2026, 10, 3), "PAGO", D("-10.00"), D("90.00"), flags=["sin_prueba"])])
+        self.assertEqual(motivo_sin_verificar(marcada), " motivo=fila_marcada")
+
     def test_not_a_pdf_is_a_clean_error(self):
         from extractos.__main__ import main
         d = tempfile.mkdtemp(); p = os.path.join(d, "x.pdf"); open(p, "w").write("<html>no</html>")
