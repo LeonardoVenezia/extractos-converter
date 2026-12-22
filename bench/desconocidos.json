@@ -1,0 +1,15 @@
+{
+ "nota": "Conjunto de documentos desconocidos: extractos reales de bancos que el conversor no tenia en el registro cuando se sumaron. Los archivos no estan en el repo: se descargan de 'fuente' y se corren con `python -m bench.desconocidos --dir <carpeta>`. Cada entrada dice que espera hoy el conversor de ese archivo, para que una mejora o una rotura se vean en la tabla. 'titular' dice quien figura como cliente en el documento: solo entran entidades publicas o campos vacios, nunca una persona.",
+ "archivos": [
+  {
+   "archivo": "Banco Pichincha (EC) corte de cuenta del GAD de Quininde, 12/2024",
+   "path": "/tmp/real/Pichincha-EC-quininde-2024-12.pdf",
+   "fuente": "https://rpquininde.gob.ec/wp-content/uploads/2025/09/14.-ESTADO-DE-CUENTA-BANCO-PICHINCHA-2024.pdf",
+   "titular": "GAD municipal de Quininde (entidad publica)",
+   "banco_impreso": false,
+   "movimientos": 169,
+   "prueba": "fila_por_fila",
+   "que_trajo": "El signo en una columna Tipo con una letra (D/C), cada movimiento en dos renglones (concepto y monto arriba, fecha y saldo abajo) y el documento impreso al reves. El PDF no nombra al banco en ninguna pagina."
+  }
+ ]
+}

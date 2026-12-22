@@ -1208,6 +1208,37 @@ class ImporteArribaDeSuPropioRenglon(unittest.TestCase):
                          [(date(2024, 12, 24), -10), (date(2024, 12, 23), 20)])
 
 
+class ConjuntoDeDocumentosDesconocidos(unittest.TestCase):
+    """La tabla que se mira para decidir si el conversor sirve con un documento que nunca vio. El manifest dice que
+    espera hoy de cada archivo, asi una mejora o una rotura se ven de una linea a la otra."""
+
+    def test_el_manifest_dice_lo_que_hace_falta(self):
+        import json, os
+        p = os.path.join(os.path.dirname(__file__), "..", "bench", "desconocidos.json")
+        man = json.load(open(p, encoding="utf-8"))
+        self.assertTrue(man["archivos"], "el conjunto no puede estar vacio")
+        for e in man["archivos"]:
+            for campo in ("archivo", "path", "fuente", "titular", "movimientos", "prueba"):
+                self.assertIn(campo, e, e)
+            self.assertTrue(e["path"].endswith(".pdf"), e)
+            self.assertTrue(e["fuente"].startswith("http"), e)
+            # quien figura como cliente: si no es una entidad publica, no entra al conjunto
+            self.assertTrue(e["titular"].strip(), e)
+
+    def test_la_corrida_avisa_cuando_el_documento_cambio(self):
+        import json, os, tempfile
+        from tests import fixtures as F
+        from bench import desconocidos
+        d = tempfile.mkdtemp(); pdf = os.path.join(d, "a.pdf"); F.es_statement(pdf)
+        base = {"archivo": "sintetico", "path": pdf, "fuente": "https://ejemplo.invalid/a.pdf",
+                "titular": "entidad publica de prueba"}
+        for esperado, codigo in (((12, "fila_por_fila"), 0), ((99, "fila_por_fila"), 1)):
+            man = os.path.join(d, f"m{esperado[0]}.json")
+            json.dump({"archivos": [{**base, "movimientos": esperado[0], "prueba": esperado[1]}]},
+                      open(man, "w", encoding="utf-8"))
+            self.assertEqual(desconocidos.main(["--manifest", man, "--sin-ocr"]), codigo, esperado)
+
+
 class LosTextosConcuerdanConLaCantidad(unittest.TestCase):
     """Una pantalla que dice '1 movimientos' se lee como un producto a medio hacer: el plural sale de la cantidad."""
 
