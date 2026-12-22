@@ -28,6 +28,11 @@ KIND_WORDS = {
     "balance": {"saldo", "saldos"},
     "amount": {"importe", "monto", "importes"},
     "balance_op": {"operacion"},            # BBVA-style: saldo operacion (ignored) vs liquidacion
+    # El signo impreso como letra suelta en su propia columna, no pegado al importe: Banco Pichincha (Ecuador)
+    # imprime 'Tipo: D / C'. Solo cuenta si la celda es exactamente esa letra, asi una columna 'Tipo' con palabras
+    # ('TRANSFERENCIA') no da signo: la fila queda sin signo y lo dice.
+    "dbcr": {"tipo", "tipo movimiento", "tipo de movimiento", "tipo operacion", "tipo de operacion",
+             "d/c", "db/cr", "deb/cred", "debito/credito"},
 }
 KIND_WORDS["balance"] |= {"liquidacion"}
 KIND_WORDS["date"] |= {"date", "datum", "日付", "取引日"}              # English/Dutch headings (bilingual statements)
@@ -1154,6 +1159,9 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
                     dolar = True
                 am = en_pesos
             cells = _assign(am, cols, dec)
+            letra = _letra_signo(ws, cols)
+            if letra:
+                cells.setdefault("dbcr", letra)
             if en_tarjeta and "balance" not in cols:
                 # la tabla de consumos no tiene columna de saldo: la de dolares no es un saldo
                 cells.pop("balance", None)
@@ -2230,6 +2238,20 @@ def _dbcr_sign(r):
     return 0
 
 
+def _letra_signo(ws, cols):
+    """La letra del signo en su propia columna ('Tipo: D / C'), si la tabla tiene una: 'D'/'C'/'DB'/'CR'/'DR'.
+    Cadena vacia cuando no hay columna de tipo o la celda no es una letra de signo, asi una columna 'Tipo' con
+    palabras no inventa un signo."""
+    if not cols or "dbcr" not in cols:
+        return ""
+    h = _col_boxes(cols)["dbcr"]
+    for w in ws:
+        t = w["text"].strip().upper()
+        if t in ("D", "C", "DB", "CR", "DR") and h[0] <= (w["x0"] + w["x1"]) / 2 <= h[1]:
+            return t
+    return ""
+
+
 def _prints_negatives(raw) -> bool:
     """True cuando el extracto imprime el signo de los cargos ('-45,90', '(45,90)'). En ese caso un importe sin
     signo es un credito por convencion del banco, no una adivinanza. Si no imprime ninguno, el signo de todos los
@@ -2291,7 +2313,13 @@ def _reconcile_dir(raw, opening, dec):
             amt = parse_amount(c["amount"], dec)
             explicit_sign = bool(re.search(r"[-()]|\b(DB|CR)\b|[DC]$", c["amount"], re.I))
             marca = _dbcr_sign(r)
-            if marca and not explicit_sign:
+            tipo = str(c.get("dbcr", "")).strip().upper()
+            signo_tipo = -1 if tipo in ("D", "DB", "DR") else (1 if tipo in ("C", "CR") else 0)
+            if signo_tipo and not explicit_sign:
+                # el signo lo imprime el banco en la columna del tipo: se lee, no se adivina ni se deduce del saldo
+                amt = signo_tipo * abs(amt)
+                flags.append("sign_por_dbcr")
+            elif marca and not explicit_sign:
                 # el banco imprime el signo como DB/CR al lado del importe: se lee, no se adivina
                 amt = marca * abs(amt)
                 flags.append("sign_por_dbcr")

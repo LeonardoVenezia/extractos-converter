@@ -1139,6 +1139,42 @@ class MovimientoRepetido(unittest.TestCase):
         self.assertTrue(any("aparecen dos veces iguales" in w for w in st.warnings), st.warnings)
 
 
+class SignoEnSuPropiaColumna(unittest.TestCase):
+    """Banco Pichincha (Ecuador) imprime el signo como una letra suelta en su columna ('Tipo: D / C'), no pegado al
+    importe. Se lee de ahi; si la columna no es de letras, no da signo y la fila lo dice."""
+
+    def _tabla(self, tipos):
+        from tests.test_realworld import _l
+        lineas = [(1, _l(("FECHA", 40), ("CONCEPTO", 150), ("TIPO", 420), ("MONTO", 690), ("SALDO", 750)))]
+        for (d, desc, monto, saldo), t in zip([("24/12/2024", "DEPOSITO", "10.00", "10.00"),
+                                               ("23/12/2024", "TRANSFERENCIA", "4.00", "6.00")], tipos):
+            lineas.append((1, _l((d, 40), (desc, 150), (t, 420), (monto, 690), (saldo, 750))))
+        return lineas
+
+    def test_la_letra_de_la_columna_da_el_signo(self):
+        from extractos.parser import parse_lines
+        st = parse_lines(self._tabla(["C", "D"]))
+        self.assertEqual([t.amount for t in st.txns], [10, -4])
+        self.assertTrue(all("sign_por_dbcr" in t.flags for t in st.txns), [t.flags for t in st.txns])
+        self.assertTrue(st.verified, st.warnings)
+
+    def test_una_columna_tipo_con_palabras_no_da_signo(self):
+        """'Tipo' con palabras no es una columna de signo: la fila queda sin signo y el extracto lo dice."""
+        from extractos.parser import parse_lines
+        st = parse_lines(self._tabla(["CREDITO", "DEBITO"]))
+        self.assertFalse(any("sign_por_dbcr" in t.flags for t in st.txns), [t.flags for t in st.txns])
+
+    def test_el_signo_impreso_en_el_importe_manda_sobre_la_letra(self):
+        """Si el importe ya trae su signo, la letra de la columna no lo pisa."""
+        from tests.test_realworld import _l
+        from extractos.parser import parse_lines
+        lineas = [(1, _l(("FECHA", 40), ("CONCEPTO", 150), ("TIPO", 420), ("MONTO", 690), ("SALDO", 750))),
+                  (1, _l(("24/12/2024", 40), ("DEPOSITO", 150), ("D", 420), ("-10.00", 690), ("10.00", 750)))]
+        st = parse_lines(lineas)
+        self.assertEqual([t.amount for t in st.txns], [-10])
+        self.assertNotIn("sign_por_dbcr", st.txns[0].flags)
+
+
 class LosTextosConcuerdanConLaCantidad(unittest.TestCase):
     """Una pantalla que dice '1 movimientos' se lee como un producto a medio hacer: el plural sale de la cantidad."""
 
