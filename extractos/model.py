@@ -14,6 +14,10 @@ MARCAS_QUE_PRUEBAN = frozenset({
     "desc_linea_previa", "sign_por_dbcr", "sign_por_seccion", "sign_inferred", "signo_convencion_tarjeta",
     "cubierto_por_saldo_posterior", "cubierto_por_total", "cadena_descendente",
     "perfil_validado", "perfil_no_validado",
+    # el saldo viene impreso en un bloque aparte y se emparejo por el orden impreso (Unicaja): el importe y el
+    # saldo son los dos del documento, y la cadena es la que prueba. Si el emparejamiento estuviera corrido, la
+    # cadena no cerraria y la fila quedaria con balance_mismatch, que manda sobre esta marca.
+    "saldo_por_bloque",
 })
 
 SIN_PRUEBA_FUERTE = ("amount_from_balance", "repaired_by_model", "sin_saldo", "cubierto_por_total_extracto",

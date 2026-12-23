@@ -1252,6 +1252,7 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
         if sections[-2]["opening"] is None:
             sections[-2]["opening"] = sections[-1]["opening"]
         sections.pop()
+    _saldo_por_bloque(lines, sections, warnings)
     txns, summaries = [], []
     for n, sec in enumerate(sections):
         pre = f"[sección {n + 1}] " if len(sections) > 1 else ""
@@ -2237,6 +2238,43 @@ def _importe_por_saldos_vecinos(part, desc, warnings):
     return n
 
 
+def _saldo_por_bloque(lines, sections, warnings):
+    """Algunos bancos imprimen la columna de saldo aparte: un bloque con el encabezado 'Saldo' y un importe por
+    movimiento, en el mismo orden en que estan impresos (Unicaja: la pagina 1 trae los movimientos y la 2 el
+    bloque de saldos). Si la cantidad de saldos coincide exactamente con la de filas, se emparejan por posicion y
+    las filas quedan marcadas `saldo_por_bloque`; despues el juez de siempre decide que cierra. Si la cantidad no
+    coincide no se empareja nada: media columna de saldos corrida un lugar es peor que no tener saldos, porque
+    probaria cada fila contra el saldo de otra."""
+    filas = [r for sec in sections for r in sec["raw"] if "amount" in r["cells"]]
+    if not filas or any("balance" in r["cells"] for r in filas):
+        return False
+    por_pagina = {}
+    for pno, ws in lines:
+        por_pagina.setdefault(pno, []).append(ws)
+    for pno in sorted(por_pagina):
+        bloque, en_bloque = [], False
+        for ws in por_pagina[pno]:
+            textos = [w["text"] for w in ws]
+            if not en_bloque:
+                if len(textos) <= 2 and re.fullmatch(r"saldos?", norm(textos[0]).strip(" .:")):
+                    en_bloque = True                # encabezado del bloque ('Saldo Divisa')
+                continue
+            if _first_date(ws, None, False)[0] is not None:
+                break                               # volvio una fecha: el bloque termino
+            amts = [t for t in textos if looks_like_amount(t)]
+            if len(amts) != 1:
+                break                               # una linea que no es un saldo cierra el bloque
+            bloque.append(amts[0])
+        if len(bloque) == len(filas):
+            for r, txt in zip(filas, bloque):
+                r["cells"]["balance"] = txt
+                r["bloque_saldo"] = True
+            warnings.append(f"el documento imprime la columna de saldo en un bloque aparte: se emparejaron "
+                            f"{cant(len(filas), 'fila')} con {cant(len(bloque), 'saldo')} por el orden impreso")
+            return True
+    return False
+
+
 def _reconcile(raw, opening, dec):
     """Reconcilia la cadena de saldos. Algunos bancos (BBVA Espana) imprimen lo mas nuevo primero: ahi la
     relacion impresa es saldo[fila] = saldo[fila de abajo] + importe[fila], que es la misma cuenta leida al
@@ -2351,6 +2389,8 @@ def _reconcile_dir(raw, opening, dec):
         if "amount" not in c and FILLER_RE.match(str(r.get("desc", "")).strip()):
             continue                                  # 'Sin cargos No aplica': relleno, no un movimiento
         flags = ["desc_linea_previa"] if r.get("desc_prev") else []
+        if r.get("bloque_saldo"):
+            flags.append("saldo_por_bloque")
         bal = None
         if "balance" in c:
             try:
