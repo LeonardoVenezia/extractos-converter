@@ -1252,7 +1252,7 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
         if sections[-2]["opening"] is None:
             sections[-2]["opening"] = sections[-1]["opening"]
         sections.pop()
-    _saldo_por_bloque(lines, sections, warnings)
+    nota_bloque_saldo = _saldo_por_bloque(lines, sections)
     txns, summaries = [], []
     for n, sec in enumerate(sections):
         pre = f"[sección {n + 1}] " if len(sections) > 1 else ""
@@ -1509,7 +1509,7 @@ def parse_lines(lines, first_text="", profile=None, first_lineas=None, ai_kinds=
         proof["opening_derived"] = True      # el extracto no imprime el saldo inicial: se calcula del primer renglon
     # el periodo impreso solo se usa cuando no hay filas: con filas mandan las fechas leidas, y una linea
     # 'PERIODO ...' suelta puede referirse a otra cosa (Credicoop imprime un sub-periodo que no es el del extracto)
-    notas = [n for n in (nota_banco, nota_anexo, nota_cierre, nota_apertura) if n]
+    notas = [n for n in (nota_banco, nota_anexo, nota_cierre, nota_apertura, nota_bloque_saldo) if n]
     st = Statement(bank, dec, opening, closing, txns, warnings, proof=proof, notes=notas,
                    periodo_impreso=None if txns else _periodo_impreso(lines, year))
     st.sections = summaries
@@ -2238,7 +2238,7 @@ def _importe_por_saldos_vecinos(part, desc, warnings):
     return n
 
 
-def _saldo_por_bloque(lines, sections, warnings):
+def _saldo_por_bloque(lines, sections):
     """Algunos bancos imprimen la columna de saldo aparte: un bloque con el encabezado 'Saldo' y un importe por
     movimiento, en el mismo orden en que estan impresos (Unicaja: la pagina 1 trae los movimientos y la 2 el
     bloque de saldos). Si la cantidad de saldos coincide exactamente con la de filas, se emparejan por posicion y
@@ -2269,10 +2269,12 @@ def _saldo_por_bloque(lines, sections, warnings):
             for r, txt in zip(filas, bloque):
                 r["cells"]["balance"] = txt
                 r["bloque_saldo"] = True
-            warnings.append(f"el documento imprime la columna de saldo en un bloque aparte: se emparejaron "
-                            f"{cant(len(filas), 'fila')} con {cant(len(bloque), 'saldo')} por el orden impreso")
-            return True
-    return False
+            # Es un dato del documento, no una advertencia: si el emparejamiento estuviera corrido la cadena no
+            # cerraria y las filas quedarian marcadas. Una nota no le quita el veredicto a un extracto cuyas filas
+            # cerraron, igual que la nota del banco detectado por el codigo de la cuenta.
+            return (f"el documento imprime la columna de saldo en un bloque aparte: se emparejaron "
+                    f"{cant(len(filas), 'fila')} con {cant(len(bloque), 'saldo')} por el orden impreso")
+    return None
 
 
 def _reconcile(raw, opening, dec):

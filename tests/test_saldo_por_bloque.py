@@ -20,7 +20,7 @@ FILAS = [("04/12/2024", "CERTIFICADOS DIVERSOS", "3,63"),
 SALDOS = ["917.551,16", "917.547,53", "1.117.547,53"]   # cada saldo menos el importe de su fila da el de abajo
 
 
-def _pdf(path, saldos):
+def _pdf(path, saldos, saldo_inicial=None):
     c = canvas.Canvas(path, pagesize=A4)
     W, H = A4
     c.setFont("Helvetica-Bold", 12)
@@ -30,6 +30,8 @@ def _pdf(path, saldos):
         c.drawString(x, H - 70, t)
     c.setFont("Helvetica", 9)
     y = H - 88
+    if saldo_inicial:
+        c.drawString(200, y, "Saldo inicial"); c.drawString(450, y, saldo_inicial); y -= 14
     for f, d, imp in FILAS:
         c.drawString(40, y, f); c.drawString(110, y, f); c.drawString(200, y, d)
         c.drawString(450, y, imp); c.drawString(520, y, "EUR")
@@ -60,6 +62,15 @@ class SaldoPorBloque(unittest.TestCase):
         # la primera fila impresa es la mas nueva: la cadena se lee al reves y la mas vieja queda sin saldo anterior
         self.assertEqual(st.proof_level, "parcial")
         self.assertEqual(st.proof["rows_parcial"], 2)
+
+    def test_con_saldo_inicial_impreso_cierra_y_la_nota_no_le_quita_el_verde(self):
+        p = os.path.join(self.dir, "c.pdf")
+        _pdf(p, SALDOS, saldo_inicial="917.547,53")
+        st = parse_pdf(p, ocr=False)
+        self.assertEqual(st.proof_level, "fila_por_fila")
+        self.assertTrue(st.verified)
+        self.assertTrue(any("bloque aparte" in n for n in st.notes))   # el dato queda dicho, en nota
+        self.assertEqual(st.warnings, [])
 
     def test_si_la_cantidad_no_coincide_no_empareja_nada(self):
         p = os.path.join(self.dir, "b.pdf")
