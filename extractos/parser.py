@@ -663,6 +663,16 @@ def parse_pdf_auto(path, vision_ask=None, max_pages=8, **kw):
     if not raw:
         st.notes.append("el respaldo por visión no propuso ninguna fila: se entrega la lectura de texto")
         return st, "texto"
+    # El saldo de cierre impreso no es el saldo de la ultima fila: si el documento imprime el saldo una vez por dia
+    # (Itau) o solo el total (BBVA Mexico), darlo por probado fila por fila seria mentir sobre lo que probamos. El
+    # lector de texto no lo hace; el modelo a veces se lo pega a la ultima fila, asi que se descarta antes de juzgar.
+    ultima_sin_saldo = bool(st.txns) and st.txns[-1].balance is None
+    if ultima_sin_saldo and st.closing is not None and raw:
+        try:
+            if _amt_or_none([{"text": raw[-1]["cells"].get("balance", "")}], st.decimal_sep) == st.closing:
+                raw[-1]["cells"].pop("balance", None)
+        except (KeyError, TypeError):
+            pass
     st2 = statement_from_rows(raw, opening=None, dec=st.decimal_sep, bank=st.bank,
                               nota="las filas se leyeron por visión de las páginas y se probaron contra el saldo impreso")
     probadas = lambda x: sum(1 for t in x.txns if row_level(t.flags) == "verificada")
